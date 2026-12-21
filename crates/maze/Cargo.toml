@@ -1,0 +1,26 @@
+[package]
+name = "maze"
+description = "A demo: a character walked around a block maze (okami's kinematic bodies). Its components and its blocks in the sim."
+edition.workspace = true
+version.workspace = true
+publish = false
+
+[dependencies]
+okami-block.workspace = true
+okami-engine.workspace = true
+okami-ecs.workspace = true
+# Keys (KeyEvent) for walking.
+okami-core.workspace = true
+# The scene's components (MeshDraw, Transform) and debug drawing.
+okami-visual.workspace = true
+# The sim's Game, step clock, colliders and kinematic bodies.
+okami-sim.workspace = true
+serde.workspace = true
+log.workspace = true
+
+[dev-dependencies]
+# Reading the scene file's maze in tests.
+toml = "1"
+# The snapshot example: the project rendered offscreen (okami's headless harness).
+okami-examples = { path = "../../.okami/crates/okami-examples" }
+image = { version = "0.25", default-features = false, features = ["png"] }

@@ -1,6 +1,7 @@
 # okami-demos
 
-An okami project holding demos of the engine. The first, **blocks**
+An okami project holding demos of the engine: **blocks**, a puzzle game,
+and **maze**, a character walked around a block maze (below). The first, **blocks**
 (`crates/blocks`, `content/scenes/level.scene.toml`), is a puzzle game. You are a cube rolling over a floating
 collection of blocks, with no gravity (walls and ceilings are floors
 too). You stand on every block face you touch: at the foot of a wall, both
@@ -77,6 +78,49 @@ Meshes and materials: `content/blocks.gen.toml`.
 <seconds> <out.png> ["x,y,z,up;..."] ["ArrowLeft,KeyW"]` renders the game
 offscreen at that moment, optionally sending the player from place to place
 and pressing keys first.
+
+## maze
+
+A character walked out of a block maze (`crates/maze`,
+`content/scenes/maze.scene.toml`), on okami's kinematic bodies: the
+character is a `KinematicBody` (mass 80) beside a capsule `Collider`, and
+okami's solver slides it along walls, steps it over curbs and onto the
+elevator, lets it push crates (bodies of mass 20) and carries it on the
+elevator (a body of infinite mass). Gravity and jumping are the game's.
+
+**Play:** `OKAMI_SCENE=scenes/maze.scene.toml cargo run -p app`, or ▶ in the
+scene editor with `maze.scene.toml` open (the maze is built when it starts,
+so until then only the character shows). WASD or the arrows walk, Space
+jumps. Pale low curbs are stepped over, the pale higher ledges jumped onto,
+crates pushed; the orange elevator goes up to the plateau with the goal
+(the pulsing ring). Stand on it to get out: it turns green, and the log
+says how long you took.
+
+**The game** (`crates/maze`):
+
+- `components.rs`: `Maze` (the layout as text rows, and its legend),
+  `Walker` (speed, acceleration, jump, gravity), `Facing` (the body that
+  turns to face where it walks), and what the maze puts on what it makes:
+  `Falls`, `Shuttle`, `Goal`.
+- `build.rs`: the text into pieces (runs of a block merged into the largest
+  boxes, so walls have no seams to catch on; unit-tested), then entities
+  under the maze.
+- `walk.rs`: the keys held into the walker's velocity (from last step's
+  `KinematicMotion`: what the velocity became, whether it's on the ground),
+  gravity for walkers and crates, turning the body.
+- `props.rs`: the elevators' run (`Shuttles`) and the goal (`Exit`).
+- `tests/scene.rs`: the scene's maze reads, the player stands on its `S`,
+  and the goal can be reached.
+
+The app registers both games' blocks; each acts only on its own
+components, so the scene decides which plays.
+
+**Look without a window:** `cargo run -p maze --example snapshot --
+<seconds> <out.png> ["KeyD:1.5,KeyW:1.0"] [--trace]` renders it offscreen at
+that moment, holding keys one after another first (`--trace` prints where
+the walker is every half second).
+
+## The project
 
 - `config/engine.toml`: which modules the engine creates, and their settings.
 - `content/`: textures, sounds and other assets.

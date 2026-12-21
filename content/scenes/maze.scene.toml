@@ -1,0 +1,107 @@
+# The maze demo (crates/maze): walk the character out of a block maze.
+# WASD or the arrows walk, Space jumps. Curbs (pale, low) are stepped over,
+# ledges (pale, higher) jumped onto, crates pushed; the orange elevator
+# carries you up to the plateau, where the goal is.
+#
+# Run it with `OKAMI_SCENE=scenes/maze.scene.toml cargo run -p app`, or ▶
+# here. The maze is built from `rows` when the game starts (the legend is
+# on the `Maze` component, crates/maze/src/components.rs), so until then
+# only the character shows.
+
+[[entity]]
+name = "sun"
+[entity.Transform]
+translation = [8, 6, 6]   # only where its icon is in the scene editor
+rotation_degrees = [-55, 30, 0]
+[entity.Light]
+kind = "directional"
+color = [1.0, 0.95, 0.88]
+intensity = 1.0
+shadows = true
+[entity.Ambient]
+color = [0.7, 0.8, 1.0]
+intensity = 0.35
+
+[[entity]]
+name = "maze"
+[entity.Transform]
+[entity.Maze]
+rows = [
+  "#################",
+  "#     #     #HHG#",
+  "# ### # ### #HHH#",
+  "#   #   #   #E  #",
+  "### ####### # ###",
+  "#   #     # #   #",
+  "# # #  c  #   # #",
+  "# #   ---- ## # #",
+  "# ##### #   # # #",
+  "#     # # = # # #",
+  "##### # # = #   #",
+  "#S      #       #",
+  "#################",
+]
+
+# The character, standing on S: its capsule (1.6 tall) is the kinematic
+# body; heavier than a crate, so it pushes them.
+[[entity]]
+name = "player"
+[entity.Transform]
+translation = [1, 0.02, 11]
+[entity.Collider]
+shape = { capsule = { radius = 0.3, half_height = 0.5 } }
+offset = [0, 0.8, 0]
+[entity.KinematicBody]
+mass = 80.0
+[entity.Walker]
+
+# What turns to face where it walks: the body and its eyes.
+[[entity]]
+name = "body"
+parent = "player"
+[entity.Transform]
+[entity.Facing]
+
+[[entity]]
+name = "torso"
+parent = "body"
+[entity.Transform]
+translation = [0, 0.8, 0]
+scale = [0.6, 1.6, 0.6]
+[entity.MeshDraw]
+mesh = "maze.gen.toml#character.mesh"
+material = "maze.gen.toml#character.material"
+color = [0.15, 0.75, 0.85, 1]
+
+[[entity]]
+name = "left eye"
+parent = "body"
+[entity.Transform]
+translation = [-0.11, 1.3, -0.24]
+scale = [0.12, 0.12, 0.12]
+[entity.MeshDraw]
+mesh = "maze.gen.toml#character.mesh"
+material = "maze.gen.toml#block.material"
+color = [0.02, 0.02, 0.03, 1]
+
+[[entity]]
+name = "right eye"
+parent = "body"
+[entity.Transform]
+translation = [0.11, 1.3, -0.24]
+scale = [0.12, 0.12, 0.12]
+[entity.MeshDraw]
+mesh = "maze.gen.toml#character.mesh"
+material = "maze.gen.toml#block.material"
+color = [0.02, 0.02, 0.03, 1]
+
+# The camera follows the character (a child: the body solver moves only
+# the character's translation), looking down over it along −z.
+[[entity]]
+name = "camera"
+parent = "player"
+[entity.Transform]
+translation = [0, 9, 4.6]
+rotation_degrees = [-63, 0, 0]
+[entity.Camera]
+tonemap = "aces"

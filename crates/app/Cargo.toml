@@ -14,3 +14,5 @@ okami-sim.workspace = true
 okami-editor.workspace = true
 # The game: its components and its blocks in the sim.
 blocks = { path = "../blocks" }
+# The maze demo: a character walked around a block maze.
+maze = { path = "../maze" }
