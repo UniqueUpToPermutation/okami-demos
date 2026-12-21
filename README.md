@@ -1,6 +1,7 @@
-# blocks-game
+# okami-demos
 
-An okami project: a puzzle game. You are a cube rolling over a floating
+An okami project holding demos of the engine. The first, **blocks**
+(`crates/blocks`, `content/scenes/level.scene.toml`), is a puzzle game. You are a cube rolling over a floating
 collection of blocks, with no gravity (walls and ceilings are floors
 too). You stand on every block face you touch: at the foot of a wall, both
 the floor and the wall, and you can roll on from either. Landing on a white face paints it your colour; landing on a painted
