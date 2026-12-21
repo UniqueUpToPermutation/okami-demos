@@ -16,7 +16,7 @@
 //! Scenes (content/scenes): `level.scene.toml` (the default scene: blocks,
 //! lights, and an instance of each of the next three), `player.scene.toml`,
 //! `controller.scene.toml`, `camera.scene.toml`. Which cells are solid comes
-//! from the blocks' `BoxCollider`s, through the sim's colliders' tree.
+//! from the blocks' `Collider`s, through the sim's collision world.
 
 pub mod behaviours;
 pub mod components;
@@ -31,7 +31,7 @@ use okami_engine::ModuleError;
 use okami_sim::Game;
 use okami_visual::okami_asset::{Asset, ContentPort, Material, Mesh, Resource, registry};
 
-/// The colliders' layer the level's blocks are on (`BoxCollider.layers`).
+/// The colliders' layer the level's blocks are on (`Collider.layers`).
 pub const LEVEL_LAYER: u32 = 1;
 
 /// What the sim runs: the game's components, and its blocks.

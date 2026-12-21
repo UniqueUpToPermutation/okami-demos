@@ -14,7 +14,7 @@
 
 use okami_block::{Block, In, Io, Out, Ports};
 use okami_ecs::{Query, WorldTransform};
-use okami_sim::{COLLIDERS, Colliders};
+use okami_sim::{COLLISION_WORLD, Collision};
 use okami_visual::{
     DebugDraw,
     glam::{Vec3, Vec4},
@@ -33,8 +33,8 @@ const WAY_HEIGHT: f32 = TILE_HEIGHT + 0.025;
 /// See the [module docs](self).
 #[derive(Ports, Default)]
 pub struct DrawHints {
-    #[input(requests = COLLIDERS)]
-    pub colliders: In<Colliders>,
+    #[input(requests = COLLISION_WORLD)]
+    pub collision: In<Collision>,
     #[input]
     pub controllers: In<Query<(CharacterController, PathHint)>>,
     #[input]
@@ -57,10 +57,10 @@ impl Block for DrawHints {
         }
         // Every face it would stand on there, not only the one rolled onto:
         // landing paints them all.
-        let colliders = io.read(self.colliders);
+        let collision = io.read(self.collision);
         let mut draw = io.write(self.draw);
         let color = state.color.color();
-        for face in grid::contacts(last.to, solid(&colliders)) {
+        for face in grid::contacts(last.to, solid(&collision)) {
             outline(&mut draw, face, settings.line_width * 1.6, color);
             fill(&mut draw, face, color.truncate().lerp(Vec3::ONE, 0.35).extend(1.0));
         }

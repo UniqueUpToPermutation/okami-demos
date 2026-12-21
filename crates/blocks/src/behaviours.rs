@@ -19,7 +19,7 @@ use std::f32::consts::FRAC_PI_2;
 
 use okami_engine::ModuleError;
 use okami_sim::{
-    BehaviourValue as Value, BlockArgs, BlockContext, BlockWrites, Colliders, Game, NewTimeline,
+    BehaviourValue as Value, BlockArgs, BlockContext, BlockWrites, Collision, Game, NewTimeline,
     behaviour_catalogue::{OpInfo, data, maybe},
 };
 use okami_visual::glam::{IVec3, Mat3, Quat, Vec3};
@@ -67,8 +67,8 @@ pub fn register(game: &mut Game<'_>) -> Result<(), ModuleError> {
 }
 
 /// Whether a cell holds one of the level's blocks.
-pub fn solid(colliders: &Colliders) -> impl Fn(IVec3) -> bool + '_ {
-    |cell| colliders.is_solid(cell.as_vec3(), LEVEL_LAYER)
+pub fn solid(collision: &Collision) -> impl Fn(IVec3) -> bool + '_ {
+    |cell| collision.is_solid(cell.as_vec3(), LEVEL_LAYER)
 }
 
 fn face_at<E>(_: &BlockContext<'_>, args: &BlockArgs<'_>) -> Vec<Value<E>> {
@@ -94,7 +94,7 @@ fn draw_path(cx: &BlockContext<'_>, args: &BlockArgs<'_>, writes: &mut BlockWrit
     let way = (|| {
         let cells = cells(args)?;
         let onto = args.vec3("onto").and_then(BlockFace::from_point);
-        rolls(*cells.first()?, &cells, onto, solid(cx.colliders()))
+        rolls(*cells.first()?, &cells, onto, solid(cx.collision()))
     })();
     writes.set(cx.me(), PathHint { rolls: way.unwrap_or_default() });
 }
@@ -105,7 +105,7 @@ fn roll_timeline(cx: &BlockContext<'_>, args: &BlockArgs<'_>) -> Option<NewTimel
         let (_, turned, at) = cx.world(entity)?.to_scale_rotation_translation();
         let cells = cells(args)?;
         let onto = args.vec3("onto").and_then(BlockFace::from_point);
-        let rolls = rolls(grid::cell_at(at)?, &cells, onto, solid(cx.colliders()))?;
+        let rolls = rolls(grid::cell_at(at)?, &cells, onto, solid(cx.collision()))?;
         let time = args.number("time").filter(|t| t.is_finite())?.max(0.01);
         let mut timeline = NewTimeline::new(entity, args.entity("in")?, poses(&rolls, turned, time));
         let faces: Vec<BlockFace> = rolls.iter().map(|m| m.onto()).collect();

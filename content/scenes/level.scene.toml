@@ -4,7 +4,7 @@
 # pillar, blue under the floor's middle, green on its left side.
 #
 # Each block is a cell: a `Block` (each face's paint and goal: `top`,
-# `top_goal`, ... by the world's axes, top = +y), a `BoxCollider`
+# `top_goal`, ... by the world's axes, top = +y), a `Collider`
 # (on layer 1: how the game knows the cell is solid) and a mesh. The player,
 # the character controller and the camera are instances of their own scenes.
 
@@ -61,7 +61,8 @@ translation = [-1, 0, -1]
 mesh = "blocks.gen.toml#block.mesh"
 material = "blocks.gen.toml#block.material"
 color = [0.16, 0.18, 0.24, 1]
-[entity.BoxCollider]
+[entity.Collider]
+shape = { box = { size = [1, 1, 1] } }
 layers = 1
 [entity.Block]
 
@@ -74,7 +75,8 @@ translation = [-1, 0, 0]
 mesh = "blocks.gen.toml#block.mesh"
 material = "blocks.gen.toml#block.material"
 color = [0.16, 0.18, 0.24, 1]
-[entity.BoxCollider]
+[entity.Collider]
+shape = { box = { size = [1, 1, 1] } }
 layers = 1
 [entity.Block]
 left_goal = "green"
@@ -88,7 +90,8 @@ translation = [-1, 0, 1]
 mesh = "blocks.gen.toml#block.mesh"
 material = "blocks.gen.toml#block.material"
 color = [0.16, 0.18, 0.24, 1]
-[entity.BoxCollider]
+[entity.Collider]
+shape = { box = { size = [1, 1, 1] } }
 layers = 1
 [entity.Block]
 top = "blue"
@@ -102,7 +105,8 @@ translation = [0, 0, -1]
 mesh = "blocks.gen.toml#block.mesh"
 material = "blocks.gen.toml#block.material"
 color = [0.16, 0.18, 0.24, 1]
-[entity.BoxCollider]
+[entity.Collider]
+shape = { box = { size = [1, 1, 1] } }
 layers = 1
 [entity.Block]
 top_goal = "red"
@@ -116,7 +120,8 @@ translation = [0, 0, 0]
 mesh = "blocks.gen.toml#block.mesh"
 material = "blocks.gen.toml#block.material"
 color = [0.16, 0.18, 0.24, 1]
-[entity.BoxCollider]
+[entity.Collider]
+shape = { box = { size = [1, 1, 1] } }
 layers = 1
 [entity.Block]
 bottom_goal = "blue"
@@ -130,7 +135,8 @@ translation = [0, 0, 1]
 mesh = "blocks.gen.toml#block.mesh"
 material = "blocks.gen.toml#block.material"
 color = [0.16, 0.18, 0.24, 1]
-[entity.BoxCollider]
+[entity.Collider]
+shape = { box = { size = [1, 1, 1] } }
 layers = 1
 [entity.Block]
 
@@ -143,7 +149,8 @@ translation = [1, 0, -1]
 mesh = "blocks.gen.toml#block.mesh"
 material = "blocks.gen.toml#block.material"
 color = [0.16, 0.18, 0.24, 1]
-[entity.BoxCollider]
+[entity.Collider]
+shape = { box = { size = [1, 1, 1] } }
 layers = 1
 [entity.Block]
 
@@ -156,7 +163,8 @@ translation = [1, 0, 0]
 mesh = "blocks.gen.toml#block.mesh"
 material = "blocks.gen.toml#block.material"
 color = [0.16, 0.18, 0.24, 1]
-[entity.BoxCollider]
+[entity.Collider]
+shape = { box = { size = [1, 1, 1] } }
 layers = 1
 [entity.Block]
 
@@ -169,7 +177,8 @@ translation = [1, 0, 1]
 mesh = "blocks.gen.toml#block.mesh"
 material = "blocks.gen.toml#block.material"
 color = [0.16, 0.18, 0.24, 1]
-[entity.BoxCollider]
+[entity.Collider]
+shape = { box = { size = [1, 1, 1] } }
 layers = 1
 [entity.Block]
 top_goal = "none"
@@ -184,7 +193,8 @@ translation = [1, 1, -1]
 mesh = "blocks.gen.toml#block.mesh"
 material = "blocks.gen.toml#block.material"
 color = [0.16, 0.18, 0.24, 1]
-[entity.BoxCollider]
+[entity.Collider]
+shape = { box = { size = [1, 1, 1] } }
 layers = 1
 [entity.Block]
 
@@ -197,7 +207,8 @@ translation = [1, 2, -1]
 mesh = "blocks.gen.toml#block.mesh"
 material = "blocks.gen.toml#block.material"
 color = [0.16, 0.18, 0.24, 1]
-[entity.BoxCollider]
+[entity.Collider]
+shape = { box = { size = [1, 1, 1] } }
 layers = 1
 [entity.Block]
 top_goal = "blue"

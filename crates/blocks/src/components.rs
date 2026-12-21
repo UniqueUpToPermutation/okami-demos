@@ -47,7 +47,7 @@ impl Paint {
 }
 
 /// A block of the level: one cell, at its entity's (integer) position. It
-/// needs a `BoxCollider` too: that's how the game knows the cell is solid.
+/// needs a `Collider` too: that's how the game knows the cell is solid.
 ///
 /// A field per face for its paint at the start (default white: the player
 /// paints it) and one for its goal (default none: anything goes), each a

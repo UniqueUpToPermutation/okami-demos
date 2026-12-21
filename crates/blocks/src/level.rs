@@ -3,7 +3,7 @@
 
 use okami_block::{Block as OkamiBlock, In, Io, Out, Ports};
 use okami_ecs::{Query, Spawn, Store, WorldTransform};
-use okami_sim::{COLLIDERS, Colliders};
+use okami_sim::{COLLISION_WORLD, Collision};
 use okami_visual::{
     DebugDraw, Transform,
     glam::{IVec3, Quat, Vec3, Vec4},
@@ -27,7 +27,7 @@ pub fn cell_of(world: &WorldTransform) -> IVec3 {
     world.matrix().w_axis.truncate().round().as_ivec3()
 }
 
-/// The level's block: once every [`Block`] is in the colliders' tree, it
+/// The level's block: once every [`Block`] is in the collision world, it
 /// makes a tile for each face with no block against it (a [`Tile`] with
 /// a thin box drawn on the face). Then, every step, it draws each goal on
 /// its face and says once when every goal is met.
@@ -37,8 +37,8 @@ pub struct Level {
     pub blocks: In<Query<(Block, WorldTransform)>>,
     #[input]
     pub tiles: In<Query<(Tile,)>>,
-    #[input(requests = COLLIDERS)]
-    pub colliders: In<Colliders>,
+    #[input(requests = COLLISION_WORLD)]
+    pub collision: In<Collision>,
     #[output]
     pub spawn: Out<Spawn>,
     #[output]
@@ -64,7 +64,7 @@ impl Level {
         Self {
             blocks: In::default(),
             tiles: In::default(),
-            colliders: In::default(),
+            collision: In::default(),
             spawn: Out::default(),
             set_tiles: Out::default(),
             set_transforms: Out::default(),
@@ -78,10 +78,10 @@ impl Level {
     }
 
     fn make_tiles(&mut self, io: &Io) {
-        let (blocks, colliders) = (io.read(self.blocks), io.read(self.colliders));
+        let (blocks, collision) = (io.read(self.blocks), io.read(self.collision));
         let blocks = blocks.view();
         // Wait for the tree: it's a step behind the blocks' transforms.
-        if blocks.is_empty() || !blocks.iter().all(|(entity, _)| colliders.contains(entity)) {
+        if blocks.is_empty() || !blocks.iter().all(|(entity, _)| collision.contains(entity)) {
             return;
         }
         let (mut spawn, mut tiles) = (io.write(self.spawn), io.write(self.set_tiles));
@@ -90,7 +90,7 @@ impl Level {
         for (_, (block, world)) in blocks.iter() {
             let cell = cell_of(world);
             for face in Face::ALL {
-                if colliders.is_solid((cell + face.normal()).as_vec3(), LEVEL_LAYER) {
+                if collision.is_solid((cell + face.normal()).as_vec3(), LEVEL_LAYER) {
                     continue; // against another block: never seen, never reached
                 }
                 let at = BlockFace { block: cell, face };
@@ -171,8 +171,10 @@ fn draw_goal(draw: &mut DebugDraw, at: BlockFace, want: Paint, met: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use okami_ecs::{Ecs, Entity};
-    use okami_sim::{BoxCollider, GameBlock, SimParallel, SimSettings};
+    use std::sync::Arc;
+
+    use okami_ecs::{DynamicDelta, Ecs, Entity, Parent, Prefab, Scene, SceneBackend};
+    use okami_sim::{Collider, GameBlock, SimParallel, SimSettings};
     use okami_visual::okami_asset::{ContentPort, Registry};
 
     /// The scene editor's ▶, ■, ▶: the same blocks, a new world each time.
@@ -187,11 +189,18 @@ mod tests {
         let mut sim = okami_sim::workstream_with_parallel(&settings, &ecs, parallel).unwrap();
         for play in 1..=3 {
             {
+                // The level's root, as a scene instance's (colliders need a
+                // scene above them): a `Prefab` of an empty scene.
+                let scene = registry.insert(&ContentPort::made_in_code(|_| {}), "gen:level", Scene::default(), DynamicDelta::new());
                 let mut world = ecs.world_mut();
+                world.set_asset(scene.key(), SceneBackend::Loaded(Arc::new(DynamicDelta::new())));
+                let level = world.spawn();
+                world.insert(level, Prefab::new(scene));
                 for x in 0..2 {
                     let block = world.spawn();
+                    world.insert(block, Parent::new(level));
                     world.insert(block, Block::default());
-                    world.insert(block, BoxCollider { layers: LEVEL_LAYER, ..BoxCollider::default() });
+                    world.insert(block, Collider::default().with_layers(LEVEL_LAYER));
                     world.insert(block, Transform::from_translation(Vec3::X * x as f32));
                 }
             }

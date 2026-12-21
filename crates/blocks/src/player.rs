@@ -7,7 +7,7 @@
 
 use okami_block::{Block, In, Io, Out, Ports};
 use okami_ecs::{Entity, Parent, Query, Store, WorldTransform};
-use okami_sim::{COLLIDERS, Colliders};
+use okami_sim::{COLLISION_WORLD, Collision};
 use okami_visual::{glam::IVec3, static_mesh::MeshDraw};
 
 use crate::{
@@ -25,8 +25,8 @@ pub type PlayerQuery = Query<(Player, WorldTransform, Option<PlayerState>, Optio
 /// entity, made the first step it's seen, from where the entity is.
 #[derive(Ports, Default)]
 pub struct PlayerPaint {
-    #[input(requests = COLLIDERS)]
-    pub colliders: In<Colliders>,
+    #[input(requests = COLLISION_WORLD)]
+    pub collision: In<Collision>,
     #[input]
     pub players: In<PlayerQuery>,
     #[input]
@@ -43,7 +43,7 @@ pub struct PlayerPaint {
 
 impl Block for PlayerPaint {
     fn process(&mut self, io: &Io) {
-        let colliders = io.read(self.colliders);
+        let collision = io.read(self.collision);
         let (players, bodies, tiles) = (io.read(self.players), io.read(self.bodies), io.read(self.tiles));
 
         for (entity, (player, world, before, standing)) in players.view().iter() {
@@ -52,7 +52,7 @@ impl Block for PlayerPaint {
             // Landed: every face since the one it stood on.
             for &onto in standing.map_or(&[][..], |s| landed_since(&s.landed, state.cell)) {
                 state.cell = onto.cell();
-                state.color = self.land(io, &tiles, onto, solid(&colliders), state.color);
+                state.color = self.land(io, &tiles, onto, solid(&collision), state.color);
             }
             if before != Some(&state) {
                 io.write(self.set_states).set(entity, state);
