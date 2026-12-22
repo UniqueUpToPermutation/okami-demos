@@ -115,7 +115,7 @@ impl OkamiBlock for BlockBrush {
         let mut made = io.write(self.made);
         for event in events.of(BLOCK) {
             if matches!(event.change, VoxelChange::Create | VoxelChange::NeighbourChanged { .. }) {
-                made.push(event.made(block(&event.voxels, event.cell, &self.assets)));
+                made.push(event.made(block(&event.now, event.cell, &self.assets)));
             }
         }
     }

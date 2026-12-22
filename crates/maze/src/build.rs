@@ -160,7 +160,7 @@ pub fn chunk(maze: &Maze, chunk: &BuildChunk, assets: &MazeAssets) -> Vec<MadeEn
         let floor_at = Vec3::new((lo.x + hi.x) as f32 * 0.5 * cell.x, base - 0.5, (lo.z + hi.z) as f32 * 0.5 * cell.z);
         let floor_size = Vec3::new(size.x as f32 * cell.x, 1.0, size.z as f32 * cell.z);
         out.push(assets.block(format!("floor {y}"), floor_at, floor_size, maze.floor_color, false, true));
-        let at = |x: i32, z: i32| chunk.voxels.kind_at(IVec3::new(x, y, z)).and_then(|k| Solid::of(k));
+        let at = |x: i32, z: i32| chunk.now.kind_at(IVec3::new(x, y, z)).and_then(|k| Solid::of(k));
         for (i, b) in merge((lo.x, lo.z), (size.x, size.z), at).into_iter().enumerate() {
             let h = b.solid.height(maze);
             let middle = Vec3::new(
@@ -238,7 +238,7 @@ impl Block for MazeBrush {
         for event in mine {
             if event.change == VoxelChange::Create {
                 let maze = mazes.get(event.grid).map_or(&defaults, |(m, _)| m);
-                made.push(event.made(self.make(maze, &event.voxels, event.cell)));
+                made.push(event.made(self.make(maze, &event.now, event.cell)));
             }
         }
         // A maze's settings changed: its cells of this type made again.
