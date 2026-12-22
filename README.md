@@ -17,7 +17,8 @@ reach, however far, and you roll there by the shortest way: under the mouse
 it fills with your colour, and a line shows the way you'll take, faint where
 blocks hide it. Every face you land on along the way counts. The arrows or
 WASD turn the camera a quarter around the level: left, right, over the top
-or underneath.
+or underneath. Q and E roll it a quarter about the third axis, the one those
+leave alone: Q to the left, E to the right.
 
 **The game** (`crates/blocks`):
 

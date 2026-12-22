@@ -1,7 +1,9 @@
 # The game's camera: placed in a level as a Prefab at the middle of what it
 # looks at. The arrows or WASD turn it a quarter about that middle: left and
 # right around it, up and down over the top and underneath (there's no up in
-# this game, so it goes all the way round).
+# this game, so it goes all the way round). Q and E roll it a quarter about
+# the third axis, the one the others leave alone (the rig's own Z): Q to
+# the left (counter-clockwise), E to the right.
 #
 # It turns about the level's own axes, so the blocks' grid looks the same from
 # every side. The `rig` is what turns (the behaviour `turn`); the camera
@@ -73,11 +75,15 @@ key_w = { op = "on_key", key = "KeyW", then = "up" }
 arrow_up = { op = "on_key", key = "ArrowUp", then = "up" }
 key_s = { op = "on_key", key = "KeyS", then = "down" }
 arrow_down = { op = "on_key", key = "ArrowDown", then = "down" }
+key_q = { op = "on_key", key = "KeyQ", then = "roll_left" }
+key_e = { op = "on_key", key = "KeyE", then = "roll_right" }
 
 left = { op = "send", signal = "turn", to = "self", value = [0, -1, 0], comment = "The camera goes left" }
 right = { op = "send", signal = "turn", to = "self", value = [0, 1, 0], comment = "Right" }
 up = { op = "send", signal = "turn", to = "self", value = [-1, 0, 0], comment = "Up and over" }
 down = { op = "send", signal = "turn", to = "self", value = [1, 0, 0], comment = "Down and under" }
+roll_left = { op = "send", signal = "turn", to = "self", value = [0, 0, 1], comment = "Rolls left: about the axis the others leave" }
+roll_right = { op = "send", signal = "turn", to = "self", value = [0, 0, -1], comment = "Rolls right" }
 
 level = { op = "parent" }
 asked = { op = "on", signal = "turn", then = "free" }
@@ -101,10 +107,14 @@ key_w = [0, 480]
 arrow_up = [0, 590]
 key_s = [0, 720]
 arrow_down = [0, 830]
+key_q = [0, 960]
+key_e = [0, 1070]
 left = [260, 40]
 right = [260, 280]
 up = [260, 520]
 down = [260, 760]
+roll_left = [260, 960]
+roll_right = [260, 1070]
 asked = [560, 300]
 free = [850, 247]
 "free.if" = [560, 450]
