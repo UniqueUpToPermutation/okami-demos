@@ -111,7 +111,8 @@ fn main() -> Result<(), String> {
         &project,
         move |game| {
             maze::game(game)?;
-            let script = Script {
+            let holds = holds.clone();
+            let script = move || Script {
                 step: In::default(),
                 key_input: Outbox::default(),
                 walkers: In::default(),

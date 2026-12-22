@@ -42,9 +42,9 @@ pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
         game.voxel_brush_fn(kind, 0, |_| Vec::new());
     }
     game.chunk_generator::<components::Maze>(move |maze, chunk| build::chunk(maze, chunk, &assets));
-    game.add("walk", walk::Walk::default());
-    game.add("shuttles", props::Shuttles::default());
-    game.add("exit", props::Exit::default());
+    game.add("walk", walk::Walk::default);
+    game.add("shuttles", props::Shuttles::default);
+    game.add("exit", props::Exit::default);
     Ok(())
 }
 

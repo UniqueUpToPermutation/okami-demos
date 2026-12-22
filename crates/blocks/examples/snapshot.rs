@@ -102,7 +102,8 @@ fn main() -> Result<(), String> {
         &project,
         move |game| {
             blocks::game(game)?;
-            let script = Script {
+            let (steps, keys) = (steps.clone(), keys.clone());
+            let script = move || Script {
                 step: In::default(),
                 players: In::default(),
                 timelines: In::default(),

@@ -60,3 +60,46 @@ fn the_levels_grid_makes_its_blocks_and_tiles_painted_as_the_overrides_say() {
     session.stop_play();
     session.stop();
 }
+
+/// In the scene editor, before anything plays, tiles are drawn in their
+/// paint (`Tiles` runs in the editor too), and the frame shows it.
+#[test]
+fn the_editor_draws_tiles_in_their_paint() {
+    let project = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let out = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("level-content-editor");
+    let mut registry = okami_engine::Registry::new();
+    okami_content::register(&mut registry);
+    okami_visual::register(&mut registry);
+    okami_sim::register_with_game(&mut registry, blocks::game);
+    let mut session = okami_editor::Session::start(&project, &registry, Some(&out), Some("scenes/level.scene.toml"))
+        .expect("the helper starts");
+    session.resize(320, 180);
+    let text = std::fs::read_to_string(project.join("content/scenes/level.scene.toml")).unwrap();
+    session.scene(&text).expect("the level loads");
+    let painted = |session: &okami_editor::Session| {
+        let world = session.world();
+        let tiles: Vec<_> = world.entities().filter_map(|e| Some((world.get::<Tile>(e)?, world.get::<okami_visual::static_mesh::MeshDraw>(e)?))).collect();
+        (tiles.len(), tiles.iter().filter(|(t, d)| d.color == t.paint.color()).count())
+    };
+    let mut image = None;
+    for _ in 0..200 {
+        thread::sleep(Duration::from_millis(10));
+        image = Some(session.render().unwrap());
+        let (tiles, drawn) = painted(&session);
+        if tiles > 0 && tiles == drawn && painted(&session).0 == 38 {
+            break;
+        }
+    }
+    assert_eq!(painted(&session), (38, 38), "every tile drawn in its paint");
+    if let Some(path) = std::env::var_os("LEVEL_EDITOR_PNG") {
+        // To look at: the meshes loaded too.
+        for _ in 0..100 {
+            thread::sleep(Duration::from_millis(20));
+            image = Some(session.render().unwrap());
+        }
+        let image = image.expect("a frame");
+        let png = image::RgbaImage::from_raw(image.width, image.height, image.pixels).expect("a whole image");
+        png.save(path).expect("saved");
+    }
+    session.stop();
+}

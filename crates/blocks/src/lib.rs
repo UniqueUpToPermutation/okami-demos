@@ -2,9 +2,9 @@
 //! their faces (no gravity: walls and ceilings too).
 //!
 //! - [`level::BlockBrush`] makes each block of the level's voxel grid and a
-//!   tile on every reachable face; [`level::Level`] draws tiles in their
-//!   paint and watches the
-//!   level's goals;
+//!   tile on every reachable face; [`level::Tiles`] draws tiles in their
+//!   paint and their goals (in the scene editor too); [`level::Level`]
+//!   says when every goal is met;
 //! - [`navigation::Navigation`] makes the graph of every way to roll;
 //! - [`player::PlayerPaint`] paints what the player lands on (or takes its
 //!   colour);
@@ -49,11 +49,12 @@ pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
         tile_material: load::<Material>(game, "blocks.gen.toml#tile.material")?,
     });
     game.voxel_brush(level::BLOCK, 1, move || level::BlockBrush::new(assets.clone()));
-    game.add("level", level::Level::default());
-    game.add("navigation", navigation::Navigation::default());
+    game.add("tiles", level::Tiles::default);
+    game.add("level", level::Level::default);
+    game.add("navigation", navigation::Navigation::default);
     behaviours::register(game)?;
-    game.add("player paint", player::PlayerPaint::default());
-    game.add("draw hints", controller::DrawHints::default());
+    game.add("player paint", player::PlayerPaint::default);
+    game.add("draw hints", controller::DrawHints::default);
     Ok(())
 }
 

@@ -116,17 +116,48 @@ impl OkamiBlock for BlockBrush {
     }
 }
 
-/// The level: each step, keeps every [`Tile`] drawn in its paint (the
-/// scene's overrides and the player change it), draws each goal on its
-/// face and says once when every goal is met.
+/// The tiles as they are: each step, keeps every [`Tile`] drawn in its
+/// paint (the scene's overrides and the player change it) and draws each
+/// goal on its face, filled once met. In the scene editor too, so what
+/// the overrides say shows while editing.
 #[derive(Ports, Default)]
-pub struct Level {
+pub struct Tiles {
     #[input]
     pub tiles: In<Query<(Tile, TileFace, WorldTransform, MeshDraw)>>,
     #[output]
     pub set_draws: Out<Store<MeshDraw>>,
     #[output]
     pub draw: Out<DebugDraw>,
+}
+
+impl OkamiBlock for Tiles {
+    fn in_editor(&self) -> bool {
+        true
+    }
+
+    fn process(&mut self, io: &Io) {
+        let tiles = io.read(self.tiles);
+        let tiles = tiles.view();
+        if tiles.is_empty() {
+            return;
+        }
+        let (mut draws, mut draw) = (io.write(self.set_draws), io.write(self.draw));
+        for (entity, (tile, face, world, mesh)) in tiles.iter() {
+            if mesh.color != tile.paint.color() {
+                draws.set(entity, MeshDraw { color: tile.paint.color(), ..mesh.clone() });
+            }
+            if let Some(want) = tile.goal.paint() {
+                draw_goal(&mut draw, face.at(world), want, tile.paint == want);
+            }
+        }
+    }
+}
+
+/// The level: says once when every goal is met. Only when played.
+#[derive(Ports, Default)]
+pub struct Level {
+    #[input]
+    pub tiles: In<Query<(Tile,)>>,
     /// Every goal was met (said once).
     #[state]
     complete: bool,
@@ -141,18 +172,8 @@ impl OkamiBlock for Level {
             self.complete = false;
             return;
         }
-        let (mut draws, mut draw) = (io.write(self.set_draws), io.write(self.draw));
-        let (mut goals, mut met) = (0, 0);
-        for (entity, (tile, face, world, mesh)) in tiles.iter() {
-            if mesh.color != tile.paint.color() {
-                draws.set(entity, MeshDraw { color: tile.paint.color(), ..mesh.clone() });
-            }
-            let Some(want) = tile.goal.paint() else { continue };
-            let done = tile.paint == want;
-            goals += 1;
-            met += done as usize;
-            draw_goal(&mut draw, face.at(world), want, done || self.complete);
-        }
+        let goals = tiles.iter().filter_map(|(_, (tile,))| tile.goal.paint().map(|want| tile.paint == want));
+        let (goals, met) = goals.fold((0, 0), |(n, met), done| (n + 1, met + done as usize));
         if goals > 0 && met == goals && !self.complete {
             self.complete = true;
             log::info!("level complete: all {goals} goals painted");
