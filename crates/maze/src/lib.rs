@@ -1,5 +1,6 @@
 //! A demo: a character walked around a block maze, on okami's kinematic
-//! bodies. WASD or the arrows walk, Space jumps. Low curbs are stepped
+//! bodies. WASD or the arrows walk, Space jumps, F digs out the wall
+//! faced and G builds one (the maze changed as it's played). Low curbs are stepped
 //! over, ledges jumped onto, crates pushed (they're kinematic bodies too,
 //! lighter than the player), and an elevator (a body of infinite mass)
 //! carries the player up to the plateau with the goal.
@@ -10,7 +11,9 @@
 //!   ([`build::MazeBrush`]) the crates, elevators and goal;
 //! - [`walk::Walk`] turns the keys into the [`components::Walker`]'s
 //!   velocity, adds gravity (the game's, not okami's) and turns its body;
-//! - [`props::Shuttles`] runs the elevators, [`props::Exit`] watches the goal.
+//! - [`props::Shuttles`] runs the elevators, [`props::Exit`] watches the goal;
+//! - [`dig::Dig`] digs and builds cells at run time (`SetVoxels`): the
+//!   chunk generator builds the maze again around them.
 //!
 //! Scene: `content/scenes/maze.scene.toml`. Run it with
 //! `OKAMI_SCENE=scenes/maze.scene.toml cargo run -p app`, or ▶ in the scene
@@ -19,6 +22,7 @@
 
 pub mod build;
 pub mod components;
+pub mod dig;
 pub mod props;
 pub mod walk;
 
@@ -45,6 +49,7 @@ pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
     game.add("walk", walk::Walk::default);
     game.add("shuttles", props::Shuttles::default);
     game.add("exit", props::Exit::default);
+    game.add("dig", dig::Dig::default);
     Ok(())
 }
 
