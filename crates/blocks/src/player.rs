@@ -12,7 +12,7 @@ use okami_visual::{glam::IVec3, static_mesh::MeshDraw};
 
 use crate::{
     behaviours::solid,
-    components::{Paint, Player, PlayerBody, PlayerState, Standing, Tile},
+    components::{Paint, Player, PlayerBody, PlayerState, Standing, Tile, TileFace},
     grid::{self, BlockFace},
     level::cell_of,
 };
@@ -32,7 +32,7 @@ pub struct PlayerPaint {
     #[input]
     pub bodies: In<Query<(PlayerBody, MeshDraw, Parent)>>,
     #[input]
-    pub tiles: In<Query<(Tile, MeshDraw)>>,
+    pub tiles: In<Query<(Tile, TileFace, WorldTransform, MeshDraw)>>,
     #[output]
     pub set_states: Out<Store<PlayerState>>,
     #[output]
@@ -86,7 +86,7 @@ impl PlayerPaint {
     fn land(
         &self,
         io: &Io,
-        tiles: &Query<(Tile, MeshDraw)>,
+        tiles: &Query<(Tile, TileFace, WorldTransform, MeshDraw)>,
         onto: BlockFace,
         solid: impl Fn(IVec3) -> bool,
         color: Paint,
@@ -95,11 +95,12 @@ impl PlayerPaint {
         let mut faces: Vec<_> = grid::contacts(onto.cell(), solid).collect();
         faces.sort_by_key(|&face| face != onto); // the one it rolled onto first
         // A face with no tile (not made yet): nothing to paint.
-        let landed: Vec<_> = faces.iter().filter_map(|&at| tiles.iter().find(|(_, (t, _))| t.at == at)).collect();
-        for &(entity, (tile, draw)) in landed.iter().filter(|(_, (t, _))| t.paint == Paint::White) {
+        let landed: Vec<_> =
+            faces.iter().filter_map(|&at| tiles.iter().find(|(_, (_, face, world, _))| face.at(world) == at)).collect();
+        for &(entity, (tile, _, _, draw)) in landed.iter().filter(|(_, (t, ..))| t.paint == Paint::White) {
             paint_tile(io, self.set_tiles, self.set_draws, entity, *tile, draw, color);
         }
-        color.after_landing(landed.iter().map(|(_, (t, _))| t.paint))
+        color.after_landing(landed.iter().map(|(_, (t, ..))| t.paint))
     }
 }
 

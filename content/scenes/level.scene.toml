@@ -3,10 +3,11 @@
 # its right side. Goals (the rings): red on the floor, blue on top of the
 # pillar, blue under the floor's middle, green on its left side.
 #
-# Each block is a cell of the voxel grid below: a `Block` (each face's
-# paint and goal: `top`, `top_goal`, ... by the world's axes, top = +y), a
-# `Collider` (on layer 1: how the game knows the cell is solid) and a
-# mesh, made by the game's `block` brush; the painted ones are overrides.
+# Each block is a cell of the voxel grid below, made by the game's `block`
+# brush: a `Block`, a `Collider` (on layer 1: how the game knows the cell
+# is solid), a mesh, and a `Tile` entity on each open face, which holds
+# its paint and goal (faces by the world's axes: top = +y, right = +x,
+# front = +z); the painted ones and the goals are overrides of tiles.
 # The player, the character controller and the camera are instances of
 # their own scenes.
 
@@ -70,59 +71,59 @@ chunk = [8, 8, 8]
 palette = { 1 = "block" }
 cells = "AQgAAAAIAAAACAAAAAQAAAD/////AAAAAP////8DAAAAxwEAAAAAAAABAAAAAQAAADgAAAAAAAAA/////wAAAAAAAAAABQAAAAcAAAAAAAAAAQAAAAEAAAA/AAAAAAAAAAEAAAABAAAAuAEAAAAAAAAAAAAAAAAAAP////8HAAAAwAEAAAAAAAACAAAAAQAAAAcAAAAAAAAAAQAAAAEAAAAHAAAAAAAAAAEAAAABAAAALgAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAgAAAAEAAAA+AAAAAAAAAAIAAAABAAAAvgEAAAAAAAA="
 
-# The blocks with paint or goals: overrides of what the grid makes for
-# their cells (`BrushOverride`), each with its own `Block`.
+# The painted faces and the goals: overrides of the tiles the grid's
+# blocks make (`BrushOverride`: the block's cell and the face's name, `top`,
+# `bottom`, `right`, `left`, `front` or `back`), each with its own `Tile`.
 [[entity]]
-name = "block -1 0 0"
-parent = "grid"
-[entity.BrushOverride]
-cell = [-1, 0, 0]
-name = "block"
-[entity.Block]
-left_goal = "green"
-
-[[entity]]
-name = "block -1 0 1"
+name = "blue source"
 parent = "grid"
 [entity.BrushOverride]
 cell = [-1, 0, 1]
-name = "block"
-[entity.Block]
-top = "blue"
+name = "top"
+[entity.Tile]
+paint = "blue"
 
 [[entity]]
-name = "block 0 0 -1"
-parent = "grid"
-[entity.BrushOverride]
-cell = [0, 0, -1]
-name = "block"
-[entity.Block]
-top_goal = "red"
-
-[[entity]]
-name = "block 0 0 0"
-parent = "grid"
-[entity.BrushOverride]
-cell = [0, 0, 0]
-name = "block"
-[entity.Block]
-bottom_goal = "blue"
-
-[[entity]]
-name = "block 1 0 1"
+name = "green source"
 parent = "grid"
 [entity.BrushOverride]
 cell = [1, 0, 1]
-name = "block"
-[entity.Block]
-top_goal = "none"
-right = "green"
+name = "right"
+[entity.Tile]
+paint = "green"
 
 [[entity]]
-name = "block 1 2 -1"
+name = "red goal"
+parent = "grid"
+[entity.BrushOverride]
+cell = [0, 0, -1]
+name = "top"
+[entity.Tile]
+goal = "red"
+
+[[entity]]
+name = "blue goal on the pillar"
 parent = "grid"
 [entity.BrushOverride]
 cell = [1, 2, -1]
-name = "block"
-[entity.Block]
-top_goal = "blue"
+name = "top"
+[entity.Tile]
+goal = "blue"
+
+[[entity]]
+name = "blue goal underneath"
+parent = "grid"
+[entity.BrushOverride]
+cell = [0, 0, 0]
+name = "bottom"
+[entity.Tile]
+goal = "blue"
+
+[[entity]]
+name = "green goal"
+parent = "grid"
+[entity.BrushOverride]
+cell = [-1, 0, 0]
+name = "left"
+[entity.Tile]
+goal = "green"

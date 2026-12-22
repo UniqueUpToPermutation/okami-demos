@@ -1,6 +1,7 @@
-//! The game's components: those scene files hold ([`Block`], [`Player`],
-//! [`PlayerBody`], [`CharacterController`]) and those the game's blocks
-//! put on entities as it runs ([`Tile`], [`PlayerState`], [`MoveOrder`]).
+//! The game's components: those scene files hold ([`Tile`] in overrides,
+//! [`Player`], [`PlayerBody`], [`CharacterController`]), those the level's
+//! brush makes ([`Block`], [`Tile`], [`TileFace`]) and those the game's
+//! blocks put on entities as it runs ([`PlayerState`], [`MoveOrder`]).
 
 use okami_ecs::Component;
 use okami_visual::glam::{IVec3, Vec4};
@@ -46,68 +47,15 @@ impl Paint {
     }
 }
 
-/// A block of the level: one cell, at its entity's (integer) position. It
-/// needs a `Collider` too: that's how the game knows the cell is solid.
-///
-/// A field per face for its paint at the start (default white: the player
-/// paints it) and one for its goal (default none: anything goes), each a
-/// drop-down in the scene editor's Properties. The faces by the world's
-/// axes: `top` +y, `bottom` −y, `right` +x, `left` −x, `front` +z,
-/// `back` −z.
-///
-/// ```toml
-/// [entity.Block]
-/// top = "blue"         # painted blue from the start
-/// right_goal = "red"   # the level asks for its right face in red
-/// ```
+/// A block of the level: one cell, at its entity's (integer) position,
+/// made by the level's `block` brush (a cell of its voxel grid). It needs
+/// a `Collider` too: that's how the game knows the cell is solid. Its
+/// faces are entities of their own, each a [`Tile`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, default)]
-pub struct Block {
-    pub top: Paint,
-    pub top_goal: Goal,
-    pub bottom: Paint,
-    pub bottom_goal: Goal,
-    pub right: Paint,
-    pub right_goal: Goal,
-    pub left: Paint,
-    pub left_goal: Goal,
-    pub front: Paint,
-    pub front_goal: Goal,
-    pub back: Paint,
-    pub back_goal: Goal,
-}
+#[serde(deny_unknown_fields)]
+pub struct Block {}
 
-impl Block {
-    /// `face`'s paint at the start.
-    pub fn paint(&self, face: Face) -> Paint {
-        match face {
-            Face::PosY => self.top,
-            Face::NegY => self.bottom,
-            Face::PosX => self.right,
-            Face::NegX => self.left,
-            Face::PosZ => self.front,
-            Face::NegZ => self.back,
-        }
-    }
-
-    /// What the level asks of `face`, if anything.
-    pub fn goal(&self, face: Face) -> Option<Paint> {
-        let goal = match face {
-            Face::PosY => self.top_goal,
-            Face::NegY => self.bottom_goal,
-            Face::PosX => self.right_goal,
-            Face::NegX => self.left_goal,
-            Face::PosZ => self.front_goal,
-            Face::NegZ => self.back_goal,
-        };
-        goal.paint()
-    }
-
-    /// Every face's goal.
-    pub fn goals(&self) -> impl Iterator<Item = (Face, Paint)> + '_ {
-        Face::ALL.into_iter().filter_map(|face| self.goal(face).map(|paint| (face, paint)))
-    }
-}
+impl Component for Block {}
 
 /// A face's goal: a colour, or none (a [`Paint`] or nothing, as one
 /// drop-down).
@@ -141,7 +89,6 @@ impl Goal {
     }
 }
 
-impl Component for Block {}
 
 /// The player: on the root of the player's scene (`scenes/player.scene.toml`).
 /// Where it starts is where its entity is (rounded to a cell): an empty
@@ -205,15 +152,53 @@ impl Component for CharacterController {}
 
 // ---- made as the game runs ---------------------------------------------------------
 
-/// A block's face, as drawn: made by the level for every face a player
-/// could reach (one with no block against it).
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// A block's face, as drawn, and responsible for its colour: made by the
+/// `block` brush for every face with no block against it, a child of the
+/// grid; drawn in its `paint` (the level keeps the drawing in step). Its
+/// paint at the start and its goal are set in the scene by overriding it
+/// (a `BrushOverride` named for its face: `top`, `bottom`, `right`,
+/// `left`, `front`, `back`), each a drop-down in the scene editor's
+/// Properties. The player paints it as it lands.
+///
+/// ```toml
+/// [[entity]]
+/// name = "blue start"
+/// parent = "grid"
+/// [entity.BrushOverride]
+/// cell = [-1, 0, 1]
+/// name = "top"
+/// [entity.Tile]
+/// paint = "blue"        # painted blue from the start
+/// goal = "red"          # the level asks for it in red
+/// ```
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, default)]
 pub struct Tile {
-    pub at: BlockFace,
     pub paint: Paint,
+    pub goal: Goal,
 }
 
 impl Component for Tile {}
+
+/// Which face of its block a [`Tile`] is (the brush's; with where the tile
+/// is in the world, which block: [`TileFace::at`]).
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TileFace {
+    pub face: Face,
+}
+
+impl Component for TileFace {}
+
+impl TileFace {
+    /// The block face this tile is on, from where the tile is (its middle
+    /// on the face's).
+    pub fn at(self, world: &okami_ecs::WorldTransform) -> BlockFace {
+        let middle = world.matrix().w_axis.truncate();
+        let block = (middle - self.face.normal().as_vec3() * 0.5).round().as_ivec3();
+        BlockFace { block, face: self.face }
+    }
+}
 
 /// How far the player is on its way: given to it by the timeline that rolls
 /// it ([`roll_timeline`](crate::behaviours)), each time it lands; answered
@@ -263,18 +248,24 @@ mod tests {
     }
 
     #[test]
-    fn a_block_reads_its_faces_by_name_and_every_field_is_a_choice() {
-        let block: Block = toml::from_str("top = \"blue\"\nright_goal = \"red\"").unwrap();
-        assert_eq!(block.paint(Face::PosY), Paint::Blue);
-        assert_eq!(block.paint(Face::NegX), Paint::White);
-        assert_eq!(block.goals().collect::<Vec<_>>(), [(Face::PosX, Paint::Red)]);
+    fn a_tiles_paint_and_goal_are_choices() {
+        let tile: Tile = toml::from_str("paint = \"blue\"\ngoal = \"red\"").unwrap();
+        assert_eq!(tile, Tile { paint: Paint::Blue, goal: Goal::Red });
+        assert_eq!(toml::from_str::<Tile>("").unwrap(), Tile::default(), "white, no goal");
         // What the scene editor's Properties offers: a drop-down for each.
-        let choices = okami_ecs::field_choices::<Block>();
-        assert_eq!(choices.len(), 12);
-        assert_eq!(choices["top"][0], "white");
-        assert_eq!(choices["top_goal"][0], "none");
-        // And its defaults are written out whole (all twelve shown).
-        let defaults = toml::Value::try_from(Block::default()).unwrap();
-        assert_eq!(defaults.as_table().map(|t| t.len()), Some(12));
+        let choices = okami_ecs::field_choices::<Tile>();
+        assert_eq!(choices.len(), 2);
+        assert_eq!(choices["paint"][0], "white");
+        assert_eq!(choices["goal"][0], "none");
+    }
+
+    #[test]
+    fn a_tile_knows_its_block_from_where_it_is() {
+        let at = |x: f32, y: f32, z: f32, face| {
+            let world = okami_ecs::WorldTransform(okami_visual::glam::Mat4::from_translation(okami_visual::glam::Vec3::new(x, y, z)));
+            TileFace { face }.at(&world)
+        };
+        assert_eq!(at(0.0, 0.5, 0.0, Face::PosY), BlockFace { block: IVec3::ZERO, face: Face::PosY });
+        assert_eq!(at(-1.5, 0.0, 1.0, Face::NegX), BlockFace { block: IVec3::new(-1, 0, 1), face: Face::NegX });
     }
 }

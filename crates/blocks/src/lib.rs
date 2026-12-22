@@ -1,7 +1,9 @@
 //! The game: a cube rolling over a floating collection of blocks, painting
 //! their faces (no gravity: walls and ceilings too).
 //!
-//! - [`level::Level`] lays a tile on every reachable face and watches the
+//! - [`level::BlockBrush`] makes each block of the level's voxel grid and a
+//!   tile on every reachable face; [`level::Level`] draws tiles in their
+//!   paint and watches the
 //!   level's goals;
 //! - [`navigation::Navigation`] makes the graph of every way to roll;
 //! - [`player::PlayerPaint`] paints what the player lands on (or takes its
@@ -37,15 +39,17 @@ pub const LEVEL_LAYER: u32 = 1;
 /// What the sim runs: the game's components, and its blocks.
 pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
     register_components()?;
-    let tile_mesh = load::<Mesh>(game, "blocks.gen.toml#tile.mesh")?;
-    let tile_material = load::<Material>(game, "blocks.gen.toml#tile.material")?;
-    game.add("level", level::Level::new(tile_mesh, tile_material));
     // The level's blocks are a voxel grid's cells (okami's voxel brushes):
-    // each painted `block` makes a block; its faces' paint and goals are
-    // the scene's overrides (`BrushOverride`, with its own `Block`).
-    let block_mesh = load::<Mesh>(game, "blocks.gen.toml#block.mesh")?;
-    let block_material = load::<Material>(game, "blocks.gen.toml#block.material")?;
-    game.voxel_brush_fn("block", 0, move |event| vec![level::block(event, &block_mesh, &block_material)]);
+    // each painted `block` makes a block and a tile on each open face; the
+    // scene's overrides of tiles give them paint and goals.
+    let assets = std::sync::Arc::new(level::LevelAssets {
+        block_mesh: load::<Mesh>(game, "blocks.gen.toml#block.mesh")?,
+        block_material: load::<Material>(game, "blocks.gen.toml#block.material")?,
+        tile_mesh: load::<Mesh>(game, "blocks.gen.toml#tile.mesh")?,
+        tile_material: load::<Material>(game, "blocks.gen.toml#tile.material")?,
+    });
+    game.voxel_brush(level::BLOCK, 1, move || level::BlockBrush::new(assets.clone()));
+    game.add("level", level::Level::default());
     game.add("navigation", navigation::Navigation::default());
     behaviours::register(game)?;
     game.add("player paint", player::PlayerPaint::default());
@@ -59,6 +63,8 @@ fn register_components() -> Result<(), ModuleError> {
     let mut registry = okami_ecs::ComponentRegistry::global().write().unwrap_or_else(|p| p.into_inner());
     let err = |e: okami_ecs::ComponentError| -> ModuleError { e.to_string().into() };
     registry.add_with_defaults::<Block>("Block").map_err(err)?;
+    registry.add_with_defaults::<Tile>("Tile").map_err(err)?;
+    registry.add::<TileFace>("TileFace").map_err(err)?;
     registry.add_with_defaults::<Player>("Player").map_err(err)?;
     registry.add_with_defaults::<PlayerBody>("PlayerBody").map_err(err)?;
     registry.add_with_defaults::<RollGraph>("RollGraph").map_err(err)?;

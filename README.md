@@ -25,10 +25,12 @@ or underneath.
   over an edge) and
   how a roll turns. Plain maths, unit-tested.
 - `level.rs`: the `block` brush type (the level's blocks are a voxel
-  grid's cells, okami's voxel brushes; a block with paint or goals is an
-  override in the scene, `BrushOverride` with its own `Block`); lays a
-  tile on every reachable face, draws and checks goals. `tests/level.rs`
-  plays the level and checks its blocks and painted tiles.
+  grid's cells, okami's voxel brushes): a block and a `Tile` entity on each
+  open face, which holds its paint and goal; a painted face or a goal is an
+  override of its tile in the scene (`BrushOverride`: the cell and the
+  face's name, with its own `Tile`). `Level` draws tiles in their paint and
+  checks goals. `tests/level.rs` plays the level and checks its blocks and
+  tiles.
 - `signals.rs`: the signals behaviours send one another: an enum, with what
   each is for. Add a variant to have a new one; VS Code offers them in a
   drop-down, and a scene naming another doesn't load.
