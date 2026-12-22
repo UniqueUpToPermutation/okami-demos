@@ -42,6 +42,8 @@ fn register_components() -> Result<(), ModuleError> {
     let mut registry = okami_ecs::ComponentRegistry::global().write().unwrap_or_else(|p| p.into_inner());
     let err = |e: okami_ecs::ComponentError| -> ModuleError { e.to_string().into() };
     registry.add_with_defaults::<Maze>("Maze").map_err(err)?;
+    // Its walls are entities of the world: a dump writes them, not it.
+    registry.set_generates("Maze").map_err(err)?;
     registry.add_with_defaults::<Walker>("Walker").map_err(err)?;
     registry.add_with_defaults::<Facing>("Facing").map_err(err)?;
     registry.add_with_defaults::<Falls>("Falls").map_err(err)?;
