@@ -52,7 +52,8 @@ pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
         goal_material: load::<Material>(game, "blocks.gen.toml#goal.material")?,
     });
     let tiles = assets.clone();
-    game.voxel_brush(level::BLOCK, 1, move || level::BlockBrush::new(assets.clone()));
+    // In the `blocks` brush set: the level's grid is painted with it alone.
+    game.voxel_brush(level::BLOCK, 1, move || level::BlockBrush::new(assets.clone())).set("blocks");
     game.add("tiles", move || level::Tiles::new(tiles.clone()));
     game.add("level", level::Level::default);
     game.add("navigation", navigation::Navigation::default);
