@@ -4,9 +4,26 @@
 # carries you up to the plateau, where the goal is.
 #
 # Run it with `OKAMI_SCENE=scenes/maze.scene.toml cargo run -p app`, or ▶
-# here. The maze is built from `rows` when the game starts (the legend is
-# on the `Maze` component, crates/maze/src/components.rs), so until then
-# only the character shows.
+# here. The maze is a voxel grid (okami's voxel brushes): its palette's
+# types are the maze's (crates/maze/src/components.rs); the `Maze`
+# component is its chunk generator's settings. The cells are binary: until
+# the scene editor paints grids, draw a maze as text and turn it into a
+# grid with `cargo run -p maze --example rows -- <file>` (the legend:
+# crates/maze/src/build.rs, `legend`). This one:
+#
+#   #################
+#   #     #     #HHG#
+#   # ### # ### #HHH#
+#   #   #   #E  #
+#   ### ####### # ###
+#   #   #     # #   #
+#   # # #  c  #   # #
+#   # #   ---- ## # #
+#   # ##### #   # # #
+#   #     # # = # # #
+#   ##### # # = #   #
+#   #S      #       #
+#   #################
 
 [[entity]]
 name = "sun"
@@ -24,23 +41,16 @@ intensity = 0.35
 
 [[entity]]
 name = "maze"
+# Half a cell back: cell (x, 0, z) is centred on (x, 0, z).
 [entity.Transform]
+translation = [-0.5, 0, -0.5]
+[entity.VoxelGrid]
+cell = [1, 1, 1]
+chunk = [32, 4, 32]
+palette = { 1 = "wall", 2 = "curb", 3 = "ledge", 4 = "plateau", 5 = "goal", 6 = "elevator", 7 = "crate" }
+cells = "ASAAAAAEAAAAIAAAAAEAAAAAAAAAAAAAAAAAAAB8AAAAEQAAAAEAAABvAAAAAAAAAAEAAAABAAAABQAAAAAAAAABAAAAAQAAAAUAAAAAAAAAAQAAAAEAAAACAAAABAAAAAEAAAAFAAAAAQAAAAEAAABvAAAAAAAAAAEAAAABAAAAAQAAAAAAAAADAAAAAQAAAAEAAAAAAAAAAQAAAAEAAAABAAAAAAAAAAMAAAABAAAAAQAAAAAAAAABAAAAAQAAAAMAAAAEAAAAAQAAAAEAAABvAAAAAAAAAAEAAAABAAAAAwAAAAAAAAABAAAAAQAAAAMAAAAAAAAAAQAAAAEAAAADAAAAAAAAAAEAAAABAAAAAQAAAAYAAAACAAAAAAAAAAEAAAABAAAAbwAAAAAAAAADAAAAAQAAAAEAAAAAAAAABwAAAAEAAAABAAAAAAAAAAEAAAABAAAAAQAAAAAAAAADAAAAAQAAAG8AAAAAAAAAAQAAAAEAAAADAAAAAAAAAAEAAAABAAAABQAAAAAAAAABAAAAAQAAAAEAAAAAAAAAAQAAAAEAAAADAAAAAAAAAAEAAAABAAAAbwAAAAAAAAABAAAAAQAAAAEAAAAAAAAAAQAAAAEAAAABAAAAAAAAAAEAAAABAAAAAgAAAAAAAAABAAAABwAAAAIAAAAAAAAAAQAAAAEAAAADAAAAAAAAAAEAAAABAAAAAQAAAAAAAAABAAAAAQAAAG8AAAAAAAAAAQAAAAEAAAABAAAAAAAAAAEAAAABAAAAAwAAAAAAAAAEAAAAAgAAAAEAAAAAAAAAAgAAAAEAAAABAAAAAAAAAAEAAAABAAAAAQAAAAAAAAABAAAAAQAAAG8AAAAAAAAAAQAAAAEAAAABAAAAAAAAAAUAAAABAAAAAQAAAAAAAAABAAAAAQAAAAMAAAAAAAAAAQAAAAEAAAABAAAAAAAAAAEAAAABAAAAAQAAAAAAAAABAAAAAQAAAG8AAAAAAAAAAQAAAAEAAAAFAAAAAAAAAAEAAAABAAAAAQAAAAAAAAABAAAAAQAAAAEAAAAAAAAAAQAAAAMAAAABAAAAAAAAAAEAAAABAAAAAQAAAAAAAAABAAAAAQAAAAEAAAAAAAAAAQAAAAEAAABvAAAAAAAAAAUAAAABAAAAAQAAAAAAAAABAAAAAQAAAAEAAAAAAAAAAQAAAAEAAAABAAAAAAAAAAEAAAADAAAAAQAAAAAAAAABAAAAAQAAAAMAAAAAAAAAAQAAAAEAAABvAAAAAAAAAAEAAAABAAAABwAAAAAAAAABAAAAAQAAAAcAAAAAAAAAAQAAAAEAAABvAAAAAAAAABEAAAABAAAA7wkAAAAAAAA="
 [entity.Maze]
-rows = [
-  "#################",
-  "#     #     #HHG#",
-  "# ### # ### #HHH#",
-  "#   #   #   #E  #",
-  "### ####### # ###",
-  "#   #     # #   #",
-  "# # #  c  #   # #",
-  "# #   ---- ## # #",
-  "# ##### #   # # #",
-  "#     # # = # # #",
-  "##### # # = #   #",
-  "#S      #       #",
-  "#################",
-]
+rebuild_after = 1
 
 # The character, standing on S: its capsule (1.6 tall) is the kinematic
 # body; heavier than a crate, so it pushes them.

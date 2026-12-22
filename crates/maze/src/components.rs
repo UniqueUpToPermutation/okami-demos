@@ -1,43 +1,43 @@
 //! The maze's components: those scene files hold ([`Maze`], [`Walker`],
-//! [`Facing`]) and those [`crate::build::BuildMaze`] puts on what it makes
-//! ([`Falls`], [`Shuttle`], [`Goal`]).
+//! [`Facing`]) and those its brushes put on what they make ([`Falls`],
+//! [`Shuttle`], [`Goal`]).
 
 use okami_ecs::Component;
 use okami_visual::glam::{Vec3, Vec4};
 use serde::{Deserialize, Serialize};
 
-/// A maze laid out as text, a row per line: built as blocks under its
-/// entity when the game starts, one cell a unit, the first row at z 0
-/// running along +x, later rows towards +z. Cell (column, row) is at
-/// (column, row) in the entity's space. Its entity should be placed by a
-/// translation only (the elevators move in its space).
+/// A maze's look and its chunk generator's settings, on the entity of the
+/// maze's `VoxelGrid` (a layer of cells, one unit each; the palette's
+/// types below). Its chunk generator ([`crate::build::chunk`]) makes the
+/// floor and the static cells, runs of the same type merged into the
+/// largest boxes (no seams to catch on); its brush types
+/// ([`crate::build::MazeBrush`]) make the crates, elevators and goal.
 ///
-/// | | |
+/// | type | |
 /// |---|---|
-/// | `#` | wall, `wall_height` high (above a jump and the plateau) |
-/// | ` ` `.` `S` | floor (`S`: where the scene puts the player; only a note) |
-/// | `-` | curb, `curb_height`: low enough to step over |
-/// | `=` | ledge, `ledge_height`: jump onto it |
-/// | `H` | plateau, `plateau_height`: too high to jump; an elevator goes up |
-/// | `G` | plateau with the goal on it |
-/// | `E` | elevator: a platform going from the floor to `plateau_height` and back |
-/// | `c` | crate: pushed around (mass `crate_mass`), falls |
+/// | `wall` | `wall_height` high (above a jump and the plateau) |
+/// | `curb` | `curb_height`: low enough to step over |
+/// | `ledge` | `ledge_height`: jump onto it |
+/// | `plateau` | `plateau_height`: too high to jump; an elevator goes up |
+/// | `goal` | plateau with the goal on it |
+/// | `elevator` | a platform going from the floor to `plateau_height` and back |
+/// | `crate` | pushed around (mass `crate_mass`), falls |
 ///
-/// Runs of the same block are merged into the largest boxes covering them,
-/// so a wall is a few boxes, with no seams to catch on.
+/// The grid's entity should be placed by a translation only (the
+/// elevators move in its space).
 ///
 /// ```toml
+/// [entity.VoxelGrid]
+/// palette = { 1 = "wall", 2 = "crate" }
+/// cells = "…"
 /// [entity.Maze]
-/// rows = [
-///   "#####",
-///   "#S  #",
-///   "#####",
-/// ]
+/// wall_height = 1.4
 /// ```
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, default)]
 pub struct Maze {
-    pub rows: Vec<String>,
+    /// Edits a chunk waits for before it's built again (1: every edit).
+    pub rebuild_after: u32,
     pub wall_height: f32,
     pub curb_height: f32,
     pub ledge_height: f32,
@@ -52,7 +52,7 @@ pub struct Maze {
 impl Default for Maze {
     fn default() -> Self {
         Self {
-            rows: Vec::new(),
+            rebuild_after: 1,
             wall_height: 1.4,
             curb_height: 0.25,
             ledge_height: 0.6,
@@ -63,6 +63,13 @@ impl Default for Maze {
             crate_color: Vec4::new(0.45, 0.22, 0.07, 1.0),
             platform_color: Vec4::new(0.8, 0.4, 0.04, 1.0),
         }
+    }
+}
+
+/// The maze's chunks are built after `rebuild_after` edits.
+impl okami_sim::voxel::ChunkSettings for Maze {
+    fn policy(&self) -> okami_sim::voxel::ChunkPolicy {
+        okami_sim::voxel::ChunkPolicy { rebuild_after: self.rebuild_after }
     }
 }
 

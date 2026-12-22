@@ -4,15 +4,18 @@
 //! lighter than the player), and an elevator (a body of infinite mass)
 //! carries the player up to the plateau with the goal.
 //!
-//! - [`build::BuildMaze`] builds each [`components::Maze`] from its text;
+//! - the maze is a `VoxelGrid` (okami's voxel brushes): its chunk
+//!   generator ([`build::chunk`], settings [`components::Maze`]) makes the
+//!   floor and the static cells merged into boxes, its brush types
+//!   ([`build::MazeBrush`]) the crates, elevators and goal;
 //! - [`walk::Walk`] turns the keys into the [`components::Walker`]'s
 //!   velocity, adds gravity (the game's, not okami's) and turns its body;
 //! - [`props::Shuttles`] runs the elevators, [`props::Exit`] watches the goal.
 //!
 //! Scene: `content/scenes/maze.scene.toml`. Run it with
 //! `OKAMI_SCENE=scenes/maze.scene.toml cargo run -p app`, or ▶ in the scene
-//! editor. The maze is built when the game starts, so the scene editor
-//! shows only the character until then.
+//! editor, which shows the maze as the game makes it. `cargo run -p maze
+//! --example rows -- <file>` turns a maze drawn as text into its grid.
 
 pub mod build;
 pub mod components;
@@ -29,7 +32,16 @@ pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
     let cube = load::<Mesh>(game, "maze.gen.toml#block.mesh")?;
     let solid = load::<Material>(game, "maze.gen.toml#block.material")?;
     let glow = load::<Material>(game, "maze.gen.toml#glow.material")?;
-    game.add("build maze", build::BuildMaze::new(cube, solid, glow));
+    let assets = build::MazeAssets { cube, solid, glow };
+    for kind in build::THINGS {
+        let assets = assets.clone();
+        game.voxel_brush(kind, 0, move || build::MazeBrush::new(kind, assets.clone()));
+    }
+    // The static types are the chunk generator's: nothing made per cell.
+    for kind in build::STATIC.into_iter().filter(|k| !build::THINGS.contains(k)) {
+        game.voxel_brush_fn(kind, 0, |_| Vec::new());
+    }
+    game.chunk_generator::<components::Maze>(move |maze, chunk| build::chunk(maze, chunk, &assets));
     game.add("walk", walk::Walk::default());
     game.add("shuttles", props::Shuttles::default());
     game.add("exit", props::Exit::default());
@@ -42,8 +54,6 @@ fn register_components() -> Result<(), ModuleError> {
     let mut registry = okami_ecs::ComponentRegistry::global().write().unwrap_or_else(|p| p.into_inner());
     let err = |e: okami_ecs::ComponentError| -> ModuleError { e.to_string().into() };
     registry.add_with_defaults::<Maze>("Maze").map_err(err)?;
-    // Its walls are entities of the world: a dump writes them, not it.
-    registry.set_generates("Maze").map_err(err)?;
     registry.add_with_defaults::<Walker>("Walker").map_err(err)?;
     registry.add_with_defaults::<Facing>("Facing").map_err(err)?;
     registry.add_with_defaults::<Falls>("Falls").map_err(err)?;

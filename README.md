@@ -89,8 +89,8 @@ elevator, lets it push crates (bodies of mass 20) and carries it on the
 elevator (a body of infinite mass). Gravity and jumping are the game's.
 
 **Play:** `OKAMI_SCENE=scenes/maze.scene.toml cargo run -p app`, or ▶ in the
-scene editor with `maze.scene.toml` open (the maze is built when it starts,
-so until then only the character shows). WASD or the arrows walk, Space
+scene editor with `maze.scene.toml` open (the editor shows the maze as the
+game makes it). WASD or the arrows walk, Space
 jumps. Pale low curbs are stepped over, the pale higher ledges jumped onto,
 crates pushed; the orange elevator goes up to the plateau with the goal
 (the pulsing ring). Stand on it to get out: it turns green, and the log
@@ -98,19 +98,30 @@ says how long you took.
 
 **The game** (`crates/maze`):
 
-- `components.rs`: `Maze` (the layout as text rows, and its legend),
-  `Walker` (speed, acceleration, jump, gravity), `Facing` (the body that
+The maze is a **voxel grid** (okami's voxel brushes,
+`.okami/docs/design/brushes.md`): a `VoxelGrid` whose palette names the
+maze's types (wall, curb, ledge, plateau, goal, elevator, crate). Its chunk
+generator makes the floor and the static cells; its brush types make the
+things. Until the scene editor paints grids, draw a maze as text and turn
+it into a grid's TOML with `cargo run -p maze --example rows -- <file>`
+(the scene's header has the maze drawn).
+
+- `components.rs`: `Maze` (the chunk generator's settings: heights,
+  colours, crate mass, `rebuild_after`), `Walker` (speed, acceleration, jump, gravity), `Facing` (the body that
   turns to face where it walks), and what the maze puts on what it makes:
   `Falls`, `Shuttle`, `Goal`.
-- `build.rs`: the text into pieces (runs of a block merged into the largest
-  boxes, so walls have no seams to catch on; unit-tested), then entities
-  under the maze.
+- `build.rs`: the chunk generator (`chunk`: a floor, and runs of a block
+  merged into the largest boxes, so walls have no seams to catch on;
+  `merge` unit-tested), the brush types' block (`MazeBrush`: a crate, an
+  elevator, a goal; made again when the `Maze` changes), and `legend`
+  (the text form's characters).
 - `walk.rs`: the keys held into the walker's velocity (from last step's
   `KinematicMotion`: what the velocity became, whether it's on the ground),
   gravity for walkers and crates, turning the body.
 - `props.rs`: the elevators' run (`Shuttles`) and the goal (`Exit`).
-- `tests/scene.rs`: the scene's maze reads, the player stands on its `S`,
-  and the goal can be reached.
+- `tests/scene.rs`: the scene's grid reads, the player stands on floor,
+  and the goal can be reached; `tests/dump.rs`: played and dumped, the
+  grid left out (its walls written), loaded again.
 
 The app registers both games' blocks; each acts only on its own
 components, so the scene decides which plays.

@@ -1,9 +1,11 @@
-//! The maze scene (content/scenes/maze.scene.toml) can be played: its maze
-//! reads, the player stands on its `S`, and the goal can be reached.
+//! The maze scene (content/scenes/maze.scene.toml) can be played: its grid
+//! reads, the player stands on floor inside it, and the goal can be
+//! reached.
 
 use std::collections::{HashSet, VecDeque};
 
-use maze::components::Maze;
+use okami_sim::voxel::VoxelGrid;
+use okami_visual::glam::IVec3;
 
 fn scene() -> toml::Table {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../content/scenes/maze.scene.toml");
@@ -16,39 +18,46 @@ fn entity<'a>(scene: &'a toml::Table, name: &str) -> &'a toml::Table {
 }
 
 #[test]
-fn the_player_starts_on_s_and_the_goal_can_be_reached() {
+fn the_player_starts_on_the_floor_and_the_goal_can_be_reached() {
     let scene = scene();
-    let maze: Maze = entity(&scene, "maze")["Maze"].clone().try_into().unwrap();
-    let grid: Vec<Vec<char>> = maze.rows.iter().map(|r| r.chars().collect()).collect();
-    let find = |ch: char| {
-        let found = grid.iter().enumerate().find_map(|(r, row)| row.iter().position(|&c| c == ch).map(|c| (c, r)));
-        found.unwrap_or_else(|| panic!("no {ch:?} in the maze"))
+    let maze = entity(&scene, "maze");
+    let grid: VoxelGrid = maze["VoxelGrid"].clone().try_into().unwrap();
+    assert!(maze.contains_key("Maze"), "the chunk generator's settings");
+    let kind = |(x, z): (i32, i32)| grid.kind_at(IVec3::new(x, 0, z)).map(|k| k.to_string());
+    let find = |name: &str| {
+        let found = grid.cells.painted().find(|(_, id)| grid.palette.kind(*id).is_some_and(|k| &**k == name));
+        let (cell, _) = found.unwrap_or_else(|| panic!("no {name} in the maze"));
+        (cell.x, cell.z)
     };
-    let start = find('S');
+    // The grid is half a cell back: a cell is centred on its coordinates.
     let at = entity(&scene, "player")["Transform"]["translation"].as_array().unwrap();
     let number = |v: &toml::Value| v.as_float().or(v.as_integer().map(|i| i as f64)).unwrap();
-    let (x, z) = (number(&at[0]), number(&at[2]));
-    assert_eq!((x as usize, z as usize), start, "the player stands on S");
+    let start = (number(&at[0]).round() as i32, number(&at[2]).round() as i32);
+    assert_eq!(kind(start), None, "the player stands on floor");
 
-    // Walking (crates pushed, curbs stepped, ledges jumped) reaches the elevator...
-    let cell = |(c, r): (usize, usize)| grid.get(r).and_then(|row| row.get(c)).copied().unwrap_or('#');
-    let flood = |from: (usize, usize), through: &dyn Fn(char) -> bool| {
+    // Walking (crates pushed, curbs stepped, ledges jumped) reaches the
+    // elevator, never leaving the maze (walls all round)...
+    let (lo, hi) = grid.cells.painted().fold((IVec3::MAX, IVec3::MIN), |(lo, hi), (c, _)| (lo.min(c), hi.max(c)));
+    let flood = |from: (i32, i32), through: &dyn Fn(Option<String>) -> bool| {
         let mut seen = HashSet::from([from]);
         let mut queue = VecDeque::from([from]);
-        while let Some((c, r)) = queue.pop_front() {
-            for next in [(c + 1, r), (c.wrapping_sub(1), r), (c, r + 1), (c, r.wrapping_sub(1))] {
-                if through(cell(next)) && seen.insert(next) {
+        while let Some((x, z)) = queue.pop_front() {
+            assert!((lo.x..=hi.x).contains(&x) && (lo.z..=hi.z).contains(&z), "walked out of the maze at {x}, {z}");
+            for next in [(x + 1, z), (x - 1, z), (x, z + 1), (x, z - 1)] {
+                if through(kind(next)) && seen.insert(next) {
                     queue.push_back(next);
                 }
             }
         }
         seen
     };
-    let walked = flood(start, &|ch| !"#HG".contains(ch));
-    let elevator = find('E');
+    let high = |k: &Option<String>| matches!(k.as_deref(), Some("wall" | "plateau" | "goal"));
+    let walked = flood(start, &|k| !high(&k));
+    let elevator = find("elevator");
     assert!(walked.contains(&elevator), "the elevator can be walked to");
     // ...which rises beside the plateau the goal is on.
-    let (c, r) = elevator;
-    let beside = [(c + 1, r), (c - 1, r), (c, r + 1), (c, r - 1)].into_iter().find(|&n| "HG".contains(cell(n))).unwrap();
-    assert!(flood(beside, &|ch| "HG".contains(ch)).contains(&find('G')), "the goal is on that plateau");
+    let (x, z) = elevator;
+    let plateau = |k: &Option<String>| matches!(k.as_deref(), Some("plateau" | "goal"));
+    let beside = [(x + 1, z), (x - 1, z), (x, z + 1), (x, z - 1)].into_iter().find(|&n| plateau(&kind(n))).unwrap();
+    assert!(flood(beside, &|k| plateau(&k)).contains(&find("goal")), "the goal is on that plateau");
 }
