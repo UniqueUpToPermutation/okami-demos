@@ -8,7 +8,8 @@
 //! `holds`: keys held one after another from 0.5 s, each for its seconds,
 //! e.g. `KeyD:1.2,KeyW:0.8,Space:0.1` (several at once with `+`:
 //! `KeyW+KeyD:0.5`). `--trace` prints where the walker's feet are every
-//! half second.
+//! half second. `OKAMI_SCENE=scenes/<a dump>.scene.toml` starts from
+//! another scene than the maze (a dump the scene editor saved).
 
 use std::path::PathBuf;
 
@@ -99,8 +100,11 @@ fn main() -> Result<(), String> {
     let holds = parse_holds(args.get(2).map_or("", String::as_str))?;
     let trace = args.iter().any(|a| a == "--trace");
 
-    // SAFETY: no other thread exists yet to read the environment at the same time.
-    unsafe { std::env::set_var(okami_engine::SCENE_VAR, "scenes/maze.scene.toml") };
+    // The maze, unless another scene is asked for (a dump, to see a bug again).
+    if std::env::var_os(okami_engine::SCENE_VAR).is_none_or(|s| s.is_empty()) {
+        // SAFETY: no other thread exists yet to read the environment at the same time.
+        unsafe { std::env::set_var(okami_engine::SCENE_VAR, "scenes/maze.scene.toml") };
+    }
     let project = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let content = project.join("target/snapshot-content");
     let image = okami_examples::headless::render_project(
