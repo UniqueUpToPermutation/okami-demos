@@ -24,7 +24,11 @@ or underneath.
 - `grid.rs`: the rules of moving (which faces it stands on, rolling flat or
   over an edge) and
   how a roll turns. Plain maths, unit-tested.
-- `level.rs`: lays a tile on every reachable face, draws and checks goals.
+- `level.rs`: the `block` brush type (the level's blocks are a voxel
+  grid's cells, okami's voxel brushes; a block with paint or goals is an
+  override in the scene, `BrushOverride` with its own `Block`); lays a
+  tile on every reachable face, draws and checks goals. `tests/level.rs`
+  plays the level and checks its blocks and painted tiles.
 - `signals.rs`: the signals behaviours send one another: an enum, with what
   each is for. Add a variant to have a new one; VS Code offers them in a
   drop-down, and a scene naming another doesn't load.

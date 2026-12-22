@@ -3,10 +3,12 @@
 # its right side. Goals (the rings): red on the floor, blue on top of the
 # pillar, blue under the floor's middle, green on its left side.
 #
-# Each block is a cell: a `Block` (each face's paint and goal: `top`,
-# `top_goal`, ... by the world's axes, top = +y), a `Collider`
-# (on layer 1: how the game knows the cell is solid) and a mesh. The player,
-# the character controller and the camera are instances of their own scenes.
+# Each block is a cell of the voxel grid below: a `Block` (each face's
+# paint and goal: `top`, `top_goal`, ... by the world's axes, top = +y), a
+# `Collider` (on layer 1: how the game knows the cell is solid) and a
+# mesh, made by the game's `block` brush; the painted ones are overrides.
+# The player, the character controller and the camera are instances of
+# their own scenes.
 
 [[entity]]
 name = "camera"
@@ -52,163 +54,75 @@ name = "blocks"
 navigation = true   # how the player finds it
 [entity.RollGraph]  # gets a NavGraph: every way to roll over the blocks
 
+# The blocks are a voxel grid's cells (okami's voxel brushes): each cell
+# painted `block` makes a block (crates/blocks/src/level.rs, `block`). The
+# grid sits half a cell back, so cell (x, y, z) is the block at (x, y, z):
+# the floor's nine at y 0, the pillar's two above (1, 0, -1). The cells
+# are binary (written by tools, not by hand).
 [[entity]]
-name = "block -1 0 -1"
+name = "grid"
 parent = "blocks"
 [entity.Transform]
-translation = [-1, 0, -1]
-[entity.MeshDraw]
-mesh = "blocks.gen.toml#block.mesh"
-material = "blocks.gen.toml#block.material"
-color = [0.16, 0.18, 0.24, 1]
-[entity.Collider]
-shape = { box = { size = [1, 1, 1] } }
-layers = 1
-[entity.Block]
+translation = [-0.5, -0.5, -0.5]
+[entity.VoxelGrid]
+cell = [1, 1, 1]
+chunk = [8, 8, 8]
+palette = { 1 = "block" }
+cells = "AQgAAAAIAAAACAAAAAQAAAD/////AAAAAP////8DAAAAxwEAAAAAAAABAAAAAQAAADgAAAAAAAAA/////wAAAAAAAAAABQAAAAcAAAAAAAAAAQAAAAEAAAA/AAAAAAAAAAEAAAABAAAAuAEAAAAAAAAAAAAAAAAAAP////8HAAAAwAEAAAAAAAACAAAAAQAAAAcAAAAAAAAAAQAAAAEAAAAHAAAAAAAAAAEAAAABAAAALgAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAgAAAAEAAAA+AAAAAAAAAAIAAAABAAAAvgEAAAAAAAA="
 
+# The blocks with paint or goals: overrides of what the grid makes for
+# their cells (`BrushOverride`), each with its own `Block`.
 [[entity]]
 name = "block -1 0 0"
-parent = "blocks"
-[entity.Transform]
-translation = [-1, 0, 0]
-[entity.MeshDraw]
-mesh = "blocks.gen.toml#block.mesh"
-material = "blocks.gen.toml#block.material"
-color = [0.16, 0.18, 0.24, 1]
-[entity.Collider]
-shape = { box = { size = [1, 1, 1] } }
-layers = 1
+parent = "grid"
+[entity.BrushOverride]
+cell = [-1, 0, 0]
+name = "block"
 [entity.Block]
 left_goal = "green"
 
 [[entity]]
 name = "block -1 0 1"
-parent = "blocks"
-[entity.Transform]
-translation = [-1, 0, 1]
-[entity.MeshDraw]
-mesh = "blocks.gen.toml#block.mesh"
-material = "blocks.gen.toml#block.material"
-color = [0.16, 0.18, 0.24, 1]
-[entity.Collider]
-shape = { box = { size = [1, 1, 1] } }
-layers = 1
+parent = "grid"
+[entity.BrushOverride]
+cell = [-1, 0, 1]
+name = "block"
 [entity.Block]
 top = "blue"
 
 [[entity]]
 name = "block 0 0 -1"
-parent = "blocks"
-[entity.Transform]
-translation = [0, 0, -1]
-[entity.MeshDraw]
-mesh = "blocks.gen.toml#block.mesh"
-material = "blocks.gen.toml#block.material"
-color = [0.16, 0.18, 0.24, 1]
-[entity.Collider]
-shape = { box = { size = [1, 1, 1] } }
-layers = 1
+parent = "grid"
+[entity.BrushOverride]
+cell = [0, 0, -1]
+name = "block"
 [entity.Block]
 top_goal = "red"
 
 [[entity]]
 name = "block 0 0 0"
-parent = "blocks"
-[entity.Transform]
-translation = [0, 0, 0]
-[entity.MeshDraw]
-mesh = "blocks.gen.toml#block.mesh"
-material = "blocks.gen.toml#block.material"
-color = [0.16, 0.18, 0.24, 1]
-[entity.Collider]
-shape = { box = { size = [1, 1, 1] } }
-layers = 1
+parent = "grid"
+[entity.BrushOverride]
+cell = [0, 0, 0]
+name = "block"
 [entity.Block]
 bottom_goal = "blue"
 
 [[entity]]
-name = "block 0 0 1"
-parent = "blocks"
-[entity.Transform]
-translation = [0, 0, 1]
-[entity.MeshDraw]
-mesh = "blocks.gen.toml#block.mesh"
-material = "blocks.gen.toml#block.material"
-color = [0.16, 0.18, 0.24, 1]
-[entity.Collider]
-shape = { box = { size = [1, 1, 1] } }
-layers = 1
-[entity.Block]
-
-[[entity]]
-name = "block 1 0 -1"
-parent = "blocks"
-[entity.Transform]
-translation = [1, 0, -1]
-[entity.MeshDraw]
-mesh = "blocks.gen.toml#block.mesh"
-material = "blocks.gen.toml#block.material"
-color = [0.16, 0.18, 0.24, 1]
-[entity.Collider]
-shape = { box = { size = [1, 1, 1] } }
-layers = 1
-[entity.Block]
-
-[[entity]]
-name = "block 1 0 0"
-parent = "blocks"
-[entity.Transform]
-translation = [1, 0, 0]
-[entity.MeshDraw]
-mesh = "blocks.gen.toml#block.mesh"
-material = "blocks.gen.toml#block.material"
-color = [0.16, 0.18, 0.24, 1]
-[entity.Collider]
-shape = { box = { size = [1, 1, 1] } }
-layers = 1
-[entity.Block]
-
-[[entity]]
 name = "block 1 0 1"
-parent = "blocks"
-[entity.Transform]
-translation = [1, 0, 1]
-[entity.MeshDraw]
-mesh = "blocks.gen.toml#block.mesh"
-material = "blocks.gen.toml#block.material"
-color = [0.16, 0.18, 0.24, 1]
-[entity.Collider]
-shape = { box = { size = [1, 1, 1] } }
-layers = 1
+parent = "grid"
+[entity.BrushOverride]
+cell = [1, 0, 1]
+name = "block"
 [entity.Block]
 top_goal = "none"
 right = "green"
 
 [[entity]]
-name = "block 1 1 -1"
-parent = "blocks"
-[entity.Transform]
-translation = [1, 1, -1]
-[entity.MeshDraw]
-mesh = "blocks.gen.toml#block.mesh"
-material = "blocks.gen.toml#block.material"
-color = [0.16, 0.18, 0.24, 1]
-[entity.Collider]
-shape = { box = { size = [1, 1, 1] } }
-layers = 1
-[entity.Block]
-
-[[entity]]
 name = "block 1 2 -1"
-parent = "blocks"
-[entity.Transform]
-translation = [1, 2, -1]
-[entity.MeshDraw]
-mesh = "blocks.gen.toml#block.mesh"
-material = "blocks.gen.toml#block.material"
-color = [0.16, 0.18, 0.24, 1]
-[entity.Collider]
-shape = { box = { size = [1, 1, 1] } }
-layers = 1
+parent = "grid"
+[entity.BrushOverride]
+cell = [1, 2, -1]
+name = "block"
 [entity.Block]
 top_goal = "blue"

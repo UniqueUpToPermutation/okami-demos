@@ -17,6 +17,25 @@ use crate::{
     grid::{BlockFace, Face},
 };
 
+/// What a painted `block` cell makes (the level's voxel brush type): a
+/// unit block centred in its cell, drawn, solid on [`LEVEL_LAYER`], a
+/// [`Block`] with nothing painted and no goals (the scene's overrides give
+/// its faces theirs).
+pub fn block(
+    event: &okami_sim::voxel::VoxelEvent,
+    mesh: &Resource<Mesh>,
+    material: &Resource<Material>,
+) -> okami_sim::voxel::MadeEntity {
+    let mut draw = MeshDraw::new(mesh.clone(), material.clone());
+    draw.color = Vec4::new(0.16, 0.18, 0.24, 1.0);
+    let collider = okami_sim::Collider { layers: LEVEL_LAYER, ..okami_sim::Collider::cuboid(Vec3::ONE) };
+    okami_sim::voxel::MadeEntity::new("block")
+        .with(Transform::from_translation(event.voxels.centre(event.cell)))
+        .with(draw)
+        .with(collider)
+        .with(Block::default())
+}
+
 /// How far a tile stands off its face (half its thickness).
 pub const TILE_HEIGHT: f32 = 0.03;
 /// How much of the face a tile covers.

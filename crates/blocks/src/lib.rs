@@ -40,6 +40,12 @@ pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
     let tile_mesh = load::<Mesh>(game, "blocks.gen.toml#tile.mesh")?;
     let tile_material = load::<Material>(game, "blocks.gen.toml#tile.material")?;
     game.add("level", level::Level::new(tile_mesh, tile_material));
+    // The level's blocks are a voxel grid's cells (okami's voxel brushes):
+    // each painted `block` makes a block; its faces' paint and goals are
+    // the scene's overrides (`BrushOverride`, with its own `Block`).
+    let block_mesh = load::<Mesh>(game, "blocks.gen.toml#block.mesh")?;
+    let block_material = load::<Material>(game, "blocks.gen.toml#block.material")?;
+    game.voxel_brush_fn("block", 0, move |event| vec![level::block(event, &block_mesh, &block_material)]);
     game.add("navigation", navigation::Navigation::default());
     behaviours::register(game)?;
     game.add("player paint", player::PlayerPaint::default());

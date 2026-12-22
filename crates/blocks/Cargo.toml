@@ -26,3 +26,6 @@ toml = "1"
 # The snapshot example: the project rendered offscreen (okami's headless harness).
 okami-examples = { path = "../../.okami/crates/okami-examples" }
 image = { version = "0.25", default-features = false, features = ["png"] }
+# The level test: the scene played in the scene editor's helper.
+okami-editor.workspace = true
+okami-content.workspace = true
