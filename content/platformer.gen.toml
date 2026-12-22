@@ -1,0 +1,24 @@
+# The platformer demo's materials (crates/platformer): named
+# "platformer.gen.toml#<generator>.<output>" (okami's
+# docs/design/scene-generators.md).
+
+# ------------------------------------------------------------------------
+[generators.tile]
+# Every tile: a sprite showing its part of the atlas (`SpriteDraw.uv_rect`),
+# cut out where it's transparent.
+
+[generators.tile.parameters]
+image = { type = "texture", default = "icons/platformer.png" }
+
+[generators.tile.nodes]
+texel = { op = "mul", a = { op = "sample", texture = "image", uv = "uv" }, b = "vertex_color" }
+
+[generators.tile.comments]
+what = { text = "A tile: its part of the atlas, tinted by the sprite's colour, cut out where transparent." }
+
+[generators.tile.outputs.material]
+kind = "material"
+domain = "sprite"
+blend = "opaque"
+color = "texel"
+discard = { op = "lt", a = "texel.a", b = 0.5 }

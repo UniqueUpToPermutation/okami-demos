@@ -1,0 +1,20 @@
+[package]
+name = "platformer"
+description = "A 2D demo (being built): a pixel grid painted with tiles. Its brush types for now."
+edition.workspace = true
+version.workspace = true
+publish = false
+
+[dependencies]
+okami-engine.workspace = true
+# Sprites (SpriteDraw, Transform).
+okami-visual.workspace = true
+# The sim's Game, pixel brushes.
+okami-sim.workspace = true
+
+[dev-dependencies]
+# Reading the scene file's grid in tests.
+toml = "1"
+# The snapshot example: the project rendered offscreen (okami's headless harness).
+okami-examples = { path = "../../.okami/crates/okami-examples" }
+image = { version = "0.25", default-features = false, features = ["png"] }

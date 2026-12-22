@@ -1,0 +1,51 @@
+# The 2D demo (crates/platformer), being built: a pixel grid painted with
+# tiles (okami's docs/design/2d.md). Open it in the scene editor and paint
+# with B: the Brush Palette shows the platformer's tiles (ground, dirt,
+# brick, coin, spike, flag). Nothing moves yet: the platformer itself comes after
+# the editor's 2D view.
+#
+# The camera is orthographic, looking down -Z at the grid's plane (z = 0);
+# `Scene2D` on the top entity says the scene is 2D. A tile is one unit,
+# 16 pixels of art.
+
+[[entity]]
+name = "level"
+[entity.Transform]
+[entity.Scene2D]
+pixels_per_unit = 16.0
+
+[[entity]]
+name = "camera"
+parent = "level"
+[entity.Transform]
+translation = [14.5, 5, 10]
+[entity.Camera]
+projection = "orthographic"
+height = 17.0
+
+[[entity]]
+name = "sky"
+parent = "level"
+[entity.Sky]
+material = "#sky.material"
+
+[[entity]]
+name = "tiles"
+parent = "level"
+[entity.Transform]
+[entity.PixelGrid]
+cell = [1.0, 1.0]
+chunk = [16, 16]
+palette = { 1 = "ground", 2 = "dirt", 3 = "brick", 4 = "coin", 5 = "spike", 6 = "flag" }
+cells = "ARAAAAAQAAAAAQAAAAIAAAAAAAAAAAAAAAAAAAARAAAACwAAAAIAAAACAAAAAAAAAAMAAAACAAAACwAAAAEAAAACAAAAAAAAAAMAAAABAAAABAAAAAAAAAADAAAAAwAAAAcAAAAAAAAAAgAAAAUAAAAFAAAAAAAAAAEAAAAEAAAAFQAAAAAAAAAFAAAAAwAAAA4AAAAAAAAAAQAAAAQAAAChAAAAAAAAAAEAAAAAAAAAAAAAABQAAAANAAAAAgAAAAMAAAAAAAAADQAAAAEAAAAHAAAAAAAAAAcAAAADAAAADQAAAAAAAAADAAAAAwAAAAUAAAAAAAAABAAAAAMAAAAFAAAAAAAAAAIAAAADAAAABQAAAAAAAAABAAAABAAAAAEAAAAAAAAAAQAAAAQAAAAGAAAAAAAAAAIAAAADAAAADwAAAAAAAAABAAAABgAAAJUAAAAAAAAA"
+sets = ["platformer"]
+
+# ------------------------------------------------------------------------
+[generators.sky]
+# A plain sky blue (an orthographic camera looks the same way everywhere,
+# so a gradient by direction would be one colour anyway).
+
+[generators.sky.outputs.material]
+kind = "material"
+domain = "sky"
+color = [0.42, 0.68, 0.95]

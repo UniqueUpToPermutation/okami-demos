@@ -16,3 +16,5 @@ okami-editor.workspace = true
 blocks = { path = "../blocks" }
 # The maze demo: a character walked around a block maze.
 maze = { path = "../maze" }
+# The 2D demo (being built): a pixel grid painted with tiles.
+platformer = { path = "../platformer" }

@@ -1,0 +1,3 @@
+# The platformer's tiles: pixel art, drawn by sprites at a few texels per
+# screen pixel. No smaller levels: they'd mix neighbouring tiles of the atlas.
+mips = false

@@ -15,12 +15,13 @@ fn main() -> std::process::ExitCode {
     okami_ui::register(&mut registry);
     okami_content::register(&mut registry);
     okami_visual::register(&mut registry);
-    // The sim, with the games' blocks: the blocks puzzle (crates/blocks) and
-    // the maze demo (crates/maze). Each acts only on its own components, so
-    // the scene decides which one plays.
+    // The sim, with the games' blocks: the blocks puzzle (crates/blocks),
+    // the maze demo (crates/maze) and the 2D demo (crates/platformer). Each
+    // acts only on its own components, so the scene decides which one plays.
     okami_sim::register_with_game(&mut registry, |game| {
         blocks::game(game)?;
-        maze::game(game)
+        maze::game(game)?;
+        platformer::game(game)
     });
     okami_editor::main(registry)
 }
