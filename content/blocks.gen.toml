@@ -60,3 +60,34 @@ value = { op = "cube", size = 0.86 }
 kind = "material"
 domain = "mesh"
 color = { op = "add", a = "lit", b = { op = "mul", a = "vertex_color.rgb", b = { op = "add", a = 0.15, b = "rim" } } }
+
+# ------------------------------------------------------------------------
+[generators.goal]
+# A goal on a face: a flat square laid just over its tile, drawn in the
+# goal's colour (the draw's) as rings radiating from its middle: a sine
+# wave of the distance from the middle, in the face's plane (`r`), its phase
+# moving with time so the crests travel outward. Unlit; fades to nothing
+# before the square's edge. The game colours it (white once it's met).
+
+[generators.goal.comments]
+what = { text = "A goal: rings in the draw's colour radiating from the middle, fading out before the edge." }
+
+[generators.goal.nodes]
+# 0 in the middle, 1 at the middle of an edge.
+r     = { op = "mul", a = { op = "distance", a = "uv", b = { op = "vec2", x = 0.5, y = 0.5 } }, b = 2.0 }
+# sin(k·r − ω·t): a crest at k·r = ω·t + c moves outward as time goes on.
+wave  = { op = "sin", x = { op = "sub", a = { op = "mul", a = "r", b = 14.0 }, b = { op = "mul", a = "time", b = 4.0 } } }
+# 0 to 1, sharpened: thin bright rings with clear gaps between them.
+pulse = { op = "mul", a = { op = "add", a = 0.5, b = { op = "mul", a = "wave", b = 0.5 } }, b = { op = "add", a = 0.5, b = { op = "mul", a = "wave", b = 0.5 } } }
+fade  = { op = "sub", a = 1.0, b = { op = "smoothstep", low = 0.7, high = 1.0, x = "r" } }
+
+[generators.goal.outputs.mesh]
+kind = "mesh"
+value = { op = "quad", size = 1.0 }
+
+[generators.goal.outputs.material]
+kind = "material"
+domain = "mesh"
+blend = "alpha"
+color = "vertex_color.rgb"
+opacity = { op = "mul", a = "pulse", b = "fade" }

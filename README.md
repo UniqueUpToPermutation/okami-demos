@@ -7,7 +7,7 @@ collection of blocks, with no gravity (walls and ceilings are floors
 too). You stand on every block face you touch: at the foot of a wall, both
 the floor and the wall, and you can roll on from either. Landing on a white face paints it your colour; landing on a painted
 face gives you its colour. A level asks for certain faces in certain
-colours (the rings); paint them all to finish it. Landing on several faces
+colours (rings pulsing out from the middle, white once met); paint them all to finish it. Landing on several faces
 at once paints all the white ones in the colour you came with; a painted one
 gives you its colour (if several are, the one you rolled onto first).
 
@@ -29,9 +29,12 @@ leave alone: Q to the left, E to the right.
   grid's cells, okami's voxel brushes): a block and a `Tile` entity on each
   open face, which holds its paint and goal; a painted face or a goal is an
   override of its tile in the scene (`BrushOverride`: the cell and the
-  face's name, with its own `Tile`). `Level` draws tiles in their paint and
-  checks goals. `tests/level.rs` plays the level and checks its blocks and
-  tiles.
+  face's name, with its own `Tile`). `Tiles` (in the scene editor too)
+  keeps tiles drawn in their paint and a pulse under each goal
+  (`GoalPulse`, the `goal` material in `blocks.gen.toml`: a sine wave of the
+  distance from the face's middle, its phase moving with time); `Level`
+  says when every goal is met. `tests/level.rs` plays the level and checks
+  its blocks, tiles and goals.
 - `signals.rs`: the signals behaviours send one another: an enum, with what
   each is for. Add a variant to have a new one; VS Code offers them in a
   drop-down, and a scene naming another doesn't load.

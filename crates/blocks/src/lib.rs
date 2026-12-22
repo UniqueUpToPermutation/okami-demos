@@ -3,7 +3,8 @@
 //!
 //! - [`level::BlockBrush`] makes each block of the level's voxel grid and a
 //!   tile on every reachable face; [`level::Tiles`] draws tiles in their
-//!   paint and their goals (in the scene editor too); [`level::Level`]
+//!   paint and their goals (pulsing rings, the `goal` material; in the
+//!   scene editor too); [`level::Level`]
 //!   says when every goal is met;
 //! - [`navigation::Navigation`] makes the graph of every way to roll;
 //! - [`player::PlayerPaint`] paints what the player lands on (or takes its
@@ -47,9 +48,12 @@ pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
         block_material: load::<Material>(game, "blocks.gen.toml#block.material")?,
         tile_mesh: load::<Mesh>(game, "blocks.gen.toml#tile.mesh")?,
         tile_material: load::<Material>(game, "blocks.gen.toml#tile.material")?,
+        goal_mesh: load::<Mesh>(game, "blocks.gen.toml#goal.mesh")?,
+        goal_material: load::<Material>(game, "blocks.gen.toml#goal.material")?,
     });
+    let tiles = assets.clone();
     game.voxel_brush(level::BLOCK, 1, move || level::BlockBrush::new(assets.clone()));
-    game.add("tiles", level::Tiles::default);
+    game.add("tiles", move || level::Tiles::new(tiles.clone()));
     game.add("level", level::Level::default);
     game.add("navigation", navigation::Navigation::default);
     behaviours::register(game)?;
@@ -66,6 +70,7 @@ fn register_components() -> Result<(), ModuleError> {
     registry.add_with_defaults::<Block>("Block").map_err(err)?;
     registry.add_with_defaults::<Tile>("Tile").map_err(err)?;
     registry.add::<TileFace>("TileFace").map_err(err)?;
+    registry.add_with_defaults::<GoalPulse>("GoalPulse").map_err(err)?;
     registry.add_with_defaults::<Player>("Player").map_err(err)?;
     registry.add_with_defaults::<PlayerBody>("PlayerBody").map_err(err)?;
     registry.add_with_defaults::<RollGraph>("RollGraph").map_err(err)?;

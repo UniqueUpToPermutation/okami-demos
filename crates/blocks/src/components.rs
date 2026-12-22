@@ -190,6 +190,16 @@ pub struct TileFace {
 
 impl Component for TileFace {}
 
+/// On the entity that draws a tile's goal ([`Tiles`](crate::level::Tiles)
+/// makes one under each tile with a goal: the `goal` material's pulsing
+/// rings). Registered so a dump writes it and loading the dump reuses it
+/// rather than making a second.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GoalPulse {}
+
+impl Component for GoalPulse {}
+
 impl TileFace {
     /// The block face this tile is on, from where the tile is (its middle
     /// on the face's).

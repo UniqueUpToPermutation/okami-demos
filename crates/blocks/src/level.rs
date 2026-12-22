@@ -3,16 +3,16 @@
 //! on every face a player could reach; [`Level`] keeps each tile drawn in
 //! its paint and watches the goals.
 
-use std::sync::Arc;
+use std::{collections::HashMap, sync::Arc};
 
 use okami_block::{Block as OkamiBlock, In, Io, Out, Ports};
-use okami_ecs::{Query, Store, WorldTransform};
+use okami_ecs::{Despawn, Entity, Parent, Query, Spawn, Store, WorldTransform};
 use okami_sim::{
     Collider,
     voxel::{MadeEntity, VOXEL_EVENTS, VoxelChange, VoxelEvents, VoxelGrid, VoxelMade},
 };
 use okami_visual::{
-    DebugDraw, Transform,
+    Transform,
     glam::{IVec3, Quat, Vec3, Vec4},
     okami_asset::{Material, Mesh, Resource},
     static_mesh::MeshDraw,
@@ -20,12 +20,14 @@ use okami_visual::{
 
 use crate::{
     LEVEL_LAYER,
-    components::{Block, Paint, Tile, TileFace},
-    grid::{BlockFace, Face},
+    components::{Block, GoalPulse, Paint, Tile, TileFace},
+    grid::Face,
 };
 
 /// How far a tile stands off its face (half its thickness).
 pub const TILE_HEIGHT: f32 = 0.03;
+/// How far a goal's rings lie over their tile's outer side.
+const GOAL_LIFT: f32 = 0.004;
 /// How much of the face a tile covers.
 const TILE_SIZE: f32 = 0.86;
 /// How a block is drawn under its tiles (the gaps between them).
@@ -46,6 +48,9 @@ pub struct LevelAssets {
     pub block_material: Resource<Material>,
     pub tile_mesh: Resource<Mesh>,
     pub tile_material: Resource<Material>,
+    /// A goal's square and its rings (`blocks.gen.toml#goal`).
+    pub goal_mesh: Resource<Mesh>,
+    pub goal_material: Resource<Material>,
 }
 
 /// The name of the tile on `face` (what an override of it names).
@@ -117,17 +122,57 @@ impl OkamiBlock for BlockBrush {
 }
 
 /// The tiles as they are: each step, keeps every [`Tile`] drawn in its
-/// paint (the scene's overrides and the player change it) and draws each
-/// goal on its face, filled once met. In the scene editor too, so what
+/// paint (the scene's overrides and the player change it), and under each
+/// tile with a goal an entity drawing it ([`GoalPulse`]: the `goal`
+/// material's rings, laid just over the tile, in the goal's colour, white
+/// once it's met), gone when the goal is. In the scene editor too, so what
 /// the overrides say shows while editing.
-#[derive(Ports, Default)]
+#[derive(Ports)]
 pub struct Tiles {
     #[input]
     pub tiles: In<Query<(Tile, TileFace, WorldTransform, MeshDraw)>>,
+    #[input]
+    pub pulses: In<Query<(GoalPulse, Parent, Option<MeshDraw>)>>,
     #[output]
     pub set_draws: Out<Store<MeshDraw>>,
     #[output]
-    pub draw: Out<DebugDraw>,
+    pub spawn: Out<Spawn>,
+    #[output]
+    pub despawn: Out<Despawn>,
+    #[output]
+    pub parents: Out<Store<Parent>>,
+    #[output]
+    pub transforms: Out<Store<Transform>>,
+    #[output]
+    pub marks: Out<Store<GoalPulse>>,
+    assets: Arc<LevelAssets>,
+}
+
+impl Tiles {
+    pub fn new(assets: Arc<LevelAssets>) -> Self {
+        Self {
+            tiles: In::default(),
+            pulses: In::default(),
+            set_draws: Out::default(),
+            spawn: Out::default(),
+            despawn: Out::default(),
+            parents: Out::default(),
+            transforms: Out::default(),
+            marks: Out::default(),
+            assets,
+        }
+    }
+
+    /// A goal's draw: the `goal` material in `color`.
+    fn pulse_draw(&self, color: Vec4) -> MeshDraw {
+        MeshDraw { color, ..MeshDraw::new(self.assets.goal_mesh.clone(), self.assets.goal_material.clone()) }
+    }
+}
+
+/// Where a goal's square lies under its tile, in the tile's space (a unit
+/// cube flattened onto the face): just over its outer side.
+fn pulse_place() -> Transform {
+    Transform::from_translation(Vec3::new(0.0, 0.0, 0.5 + GOAL_LIFT / (TILE_HEIGHT * 2.0)))
 }
 
 impl OkamiBlock for Tiles {
@@ -136,18 +181,44 @@ impl OkamiBlock for Tiles {
     }
 
     fn process(&mut self, io: &Io) {
-        let tiles = io.read(self.tiles);
-        let tiles = tiles.view();
-        if tiles.is_empty() {
-            return;
-        }
-        let (mut draws, mut draw) = (io.write(self.set_draws), io.write(self.draw));
-        for (entity, (tile, face, world, mesh)) in tiles.iter() {
-            if mesh.color != tile.paint.color() {
-                draws.set(entity, MeshDraw { color: tile.paint.color(), ..mesh.clone() });
+        let (tiles, pulses) = (io.read(self.tiles), io.read(self.pulses));
+        let (tiles, pulses) = (tiles.view(), pulses.view());
+        let mut draws = io.write(self.set_draws);
+        // Each tile's pulse (the first; any more are spares), and pulses whose tile has no goal now.
+        let mut pulse_of: HashMap<Entity, (Entity, Option<&MeshDraw>)> = HashMap::new();
+        let mut gone = Vec::new();
+        for (pulse, (_, parent, draw)) in pulses.iter() {
+            let tile = parent.get();
+            let wanted = tiles.get(tile).is_some_and(|(t, ..)| t.goal.paint().is_some());
+            if !wanted || pulse_of.contains_key(&tile) {
+                gone.push(pulse);
+            } else {
+                pulse_of.insert(tile, (pulse, draw));
             }
-            if let Some(want) = tile.goal.paint() {
-                draw_goal(&mut draw, face.at(world), want, tile.paint == want);
+        }
+        if !gone.is_empty() {
+            let mut despawn = io.write(self.despawn);
+            for pulse in gone {
+                despawn.despawn(pulse);
+            }
+        }
+        for (tile, (paint, _, _, mesh)) in tiles.iter() {
+            if mesh.color != paint.paint.color() {
+                draws.set(tile, MeshDraw { color: paint.paint.color(), ..mesh.clone() });
+            }
+            let Some(want) = paint.goal.paint() else { continue };
+            // Met: white rings over the goal's colour.
+            let color = if paint.paint == want { Vec4::ONE } else { want.color() };
+            match pulse_of.get(&tile) {
+                Some(&(_, Some(draw))) if draw.color == color => {}
+                Some(&(pulse, _)) => draws.set(pulse, self.pulse_draw(color)),
+                None => {
+                    let pulse = io.write(self.spawn).spawn();
+                    io.write(self.parents).set(pulse, Parent::new(tile));
+                    io.write(self.transforms).set(pulse, pulse_place());
+                    io.write(self.marks).set(pulse, GoalPulse {});
+                    draws.set(pulse, self.pulse_draw(color));
+                }
             }
         }
     }
@@ -181,26 +252,10 @@ impl OkamiBlock for Level {
     }
 }
 
-/// A goal on its face: a ring in the colour asked for, just above the
-/// tile; filled white in the middle once it's met.
-fn draw_goal(draw: &mut DebugDraw, at: BlockFace, want: Paint, met: bool) {
-    let n = at.face.normal().as_vec3();
-    let center = at.center() + n * (TILE_HEIGHT + 0.006);
-    let (u, v) = at.tangents();
-    let square = |half: f32| [center + (u + v) * half, center + (u - v) * half, center - (u + v) * half, center - (u - v) * half];
-    let ring = square(0.24);
-    for i in 0..4 {
-        draw.line_width(ring[i], ring[(i + 1) % 4], 5.0, want.color());
-    }
-    if met {
-        let [a, b, c, d] = square(0.1);
-        draw.triangle(a, b, c, Vec4::ONE).triangle(a, c, d, Vec4::ONE);
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::grid::BlockFace;
 
     use okami_ecs::Ecs;
     use okami_sim::{SimParallel, SimSettings, voxel::VoxelTypes};
@@ -218,6 +273,8 @@ mod tests {
             block_material: material("gen:block.material"),
             tile_mesh: mesh("gen:tile.mesh"),
             tile_material: material("gen:tile.material"),
+            goal_mesh: mesh("gen:goal.mesh"),
+            goal_material: material("gen:goal.material"),
         })
     }
 

@@ -91,6 +91,21 @@ fn the_editor_draws_tiles_in_their_paint() {
         }
     }
     assert_eq!(painted(&session), (38, 38), "every tile drawn in its paint");
+    // A goal's pulse under each goal tile, in its colour (none is met yet).
+    for _ in 0..3 {
+        session.render().unwrap();
+    }
+    {
+        let world = session.world();
+        let pulses: Vec<_> = world.entities().filter(|&e| world.get::<blocks::components::GoalPulse>(e).is_some()).collect();
+        assert_eq!(pulses.len(), 4, "one per goal");
+        for pulse in pulses {
+            let tile = world.get::<okami_ecs::Parent>(pulse).expect("under its tile").get();
+            let want = world.get::<Tile>(tile).and_then(|t| t.goal.paint()).expect("a goal tile's");
+            let draw = world.get::<okami_visual::static_mesh::MeshDraw>(pulse).expect("drawn");
+            assert_eq!(draw.color, want.color(), "in the goal's colour");
+        }
+    }
     if let Some(path) = std::env::var_os("LEVEL_EDITOR_PNG") {
         // To look at: the meshes loaded too.
         for _ in 0..100 {
