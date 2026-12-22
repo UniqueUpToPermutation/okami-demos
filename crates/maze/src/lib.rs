@@ -39,11 +39,17 @@ pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
     let assets = build::MazeAssets { cube, solid, glow };
     for kind in build::THINGS {
         let assets = assets.clone();
-        game.voxel_brush(kind, 0, move || build::MazeBrush::new(kind, assets.clone()));
+        let brush = game.voxel_brush(kind, 0, move || build::MazeBrush::new(kind, assets.clone()));
+        if let Some(icon) = icon(kind) {
+            brush.icon(icon);
+        }
     }
     // The static types are the chunk generator's: nothing made per cell.
     for kind in build::STATIC.into_iter().filter(|k| !build::THINGS.contains(k)) {
-        game.voxel_brush_fn(kind, 0, |_| Vec::new());
+        let brush = game.voxel_brush_fn(kind, 0, |_| Vec::new());
+        if let Some(icon) = icon(kind) {
+            brush.icon(icon);
+        }
     }
     game.chunk_generator::<components::Maze>(move |maze, chunk| build::chunk(maze, chunk, &assets));
     game.add("walk", walk::Walk::default);
@@ -51,6 +57,14 @@ pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
     game.add("exit", props::Exit::default);
     game.add("dig", dig::Dig::default);
     Ok(())
+}
+
+/// A brush type's icon in the scene editor's palette: its cell of
+/// `content/icons/maze.png` (4 × 2 icons of 32 pixels).
+fn icon(kind: &str) -> Option<okami_sim::voxel::BrushIcon> {
+    const ORDER: [&str; 7] = ["wall", "curb", "ledge", "plateau", "goal", "elevator", "crate"];
+    let at = ORDER.iter().position(|k| *k == kind)? as u32;
+    Some(okami_sim::voxel::BrushIcon::image("icons/maze.png").cell(at % 4, at / 4, 4, 2))
 }
 
 /// The components scene files can hold.

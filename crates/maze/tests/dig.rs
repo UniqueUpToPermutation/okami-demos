@@ -56,6 +56,11 @@ fn g_builds_a_wall_where_the_character_faces_and_f_digs_it_out() {
     okami_sim::register_with_game(&mut registry, maze::game);
     let mut session = Session::start(&project, &registry, Some(&out), Some("scenes/maze.scene.toml")).expect("the helper starts");
     session.resize(320, 180);
+    // Every brush type has an icon in the palette, from one atlas that's there.
+    let icons: Vec<&str> = session.voxel_icons.iter().map(|i| i.kind.as_str()).collect();
+    assert_eq!(icons.len(), 7, "{icons:?}");
+    assert!(session.voxel_icons.iter().all(|i| i.image == "icons/maze.png" && i.part.is_some()));
+    assert!(project.join("content/icons/maze.png").is_file());
     let text = std::fs::read_to_string(project.join("content/scenes/maze.scene.toml")).unwrap();
     session.scene(&text).expect("the maze loads");
     assert!(session.play(), "it plays");
