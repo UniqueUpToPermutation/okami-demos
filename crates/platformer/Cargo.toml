@@ -18,3 +18,7 @@ toml = "1"
 # The snapshot example: the project rendered offscreen (okami's headless harness).
 okami-examples = { path = "../../.okami/crates/okami-examples" }
 image = { version = "0.25", default-features = false, features = ["png"] }
+# The editor test: the scene editor's helper on the platformer's scene.
+okami-editor.workspace = true
+okami-content.workspace = true
+okami-protocol.workspace = true

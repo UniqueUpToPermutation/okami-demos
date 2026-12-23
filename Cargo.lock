@@ -2717,8 +2717,11 @@ name = "platformer"
 version = "0.1.0"
 dependencies = [
  "image",
+ "okami-content",
+ "okami-editor",
  "okami-engine",
  "okami-examples",
+ "okami-protocol",
  "okami-sim",
  "okami-visual",
  "toml",
