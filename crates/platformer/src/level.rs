@@ -7,7 +7,7 @@ use std::collections::HashSet;
 use okami_block::{Block, In, Io, Out, Outbox, Ports};
 use okami_ecs::{Entity, Query, Store, WorldTransform};
 use okami_sim::voxel::{BrushMade, BuildPixelChunk, MadeEntity, MadeKey, PIXEL_EDITS, PixelGrid, SetPixels};
-use okami_sim::{Collider, SIM_STEP, SimStep};
+use okami_sim::{Collider2D, SIM_STEP, SimStep};
 use okami_visual::{
     DebugDraw, Transform,
     glam::{IVec2, Vec2, Vec3, Vec4},
@@ -19,8 +19,8 @@ use crate::run::Restart;
 /// The tile types a runner stands on and runs into.
 pub const SOLID: [&str; 3] = ["ground", "dirt", "brick"];
 
-/// The chunk generator: the chunk's solid cells as boxes, each a cell
-/// deep around z = 0 (where the runner is): each row's runs, and a run
+/// The chunk generator: the chunk's solid cells as rectangles
+/// (`Collider2D`s): each row's runs, and a run
 /// carried up while the rows above have the very same run (fewer boxes,
 /// fewer seams to catch on). Only colliders: the tiles' sprites are their
 /// brushes'.
@@ -32,8 +32,8 @@ pub fn platforms(_: &Platforms, chunk: &BuildPixelChunk) -> Vec<MadeEntity> {
         .enumerate()
         .map(|(i, (min, size))| {
             let middle = (min.as_vec2() + size.as_vec2() * 0.5) * cell;
-            let extent = (size.as_vec2() * cell).extend(1.0);
-            MadeEntity::new(format!("solid {i}")).with(Transform::from_translation(middle.extend(0.0))).with(Collider::cuboid(extent))
+            let extent = size.as_vec2() * cell;
+            MadeEntity::new(format!("solid {i}")).with(Transform::from_translation(middle.extend(0.0))).with(Collider2D::rect(extent))
         })
         .collect()
 }

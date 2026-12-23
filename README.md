@@ -158,7 +158,8 @@ in the scene editor with `platformer.scene.toml` open. Paint the level with B
 - `lib.rs`: the level is a **pixel grid**, and each tile type is a pixel brush
   showing its part of `content/icons/platformer.png` (also its palette icon).
 - `level.rs`: the `platforms` chunk generator merges the solid tiles
-  (ground, dirt, brick) into box colliders. `Rules` takes coins (their
+  (ground, dirt, brick) into rectangles (okami's `Collider2D`: 3D colliders
+  flattened onto z = 0; a body with one never moves along z). `Rules` takes coins (their
   cells erased at run time) and restarts the runner on spikes or after a
   fall; the flag celebrates and starts the level again.
 - `run.rs`: `Run` turns the keys into the runner's velocity on a kinematic

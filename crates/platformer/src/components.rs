@@ -7,7 +7,7 @@ use okami_sim::voxel::{ChunkPolicy, ChunkSettings};
 use serde::{Deserialize, Serialize};
 
 /// The player: a `KinematicBody` the keys run (A/D or ←/→) and jump (Space,
-/// W or ↑), kept in the plane z = 0. A jump goes higher the longer it's
+/// W or ↑), beside a `Collider2D` (so it never moves along z). A jump goes higher the longer it's
 /// held (let go early: it falls `cut` times as hard while rising); a jump
 /// pressed a little before landing, or a little after running off an edge
 /// (`grace` seconds), still counts.
@@ -49,8 +49,8 @@ pub struct Look {}
 impl Component for Look {}
 
 /// The platformer's chunk generator's settings, on its `PixelGrid`'s
-/// entity: the solid tiles (ground, dirt, brick) merged into box colliders
-/// ([`crate::level::platforms`]), a cell deep around z = 0.
+/// entity: the solid tiles (ground, dirt, brick) merged into rectangles,
+/// `Collider2D`s ([`crate::level::platforms`]).
 ///
 /// ```toml
 /// [entity.Platforms]

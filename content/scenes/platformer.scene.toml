@@ -35,9 +35,9 @@ name = "runner"
 parent = "level"
 [entity.Transform]
 translation = [1.5, 2.02, 0]
-[entity.Collider]
+[entity.Collider2D]
 shape = { capsule = { radius = 0.35, half_height = 0.15 } }
-offset = [0, 0.5, 0]
+offset = [0, 0.5]
 [entity.KinematicBody]
 mass = 80.0
 [entity.Runner]
