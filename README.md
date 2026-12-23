@@ -1,7 +1,8 @@
 # okami-demos
 
 An okami project holding demos of the engine: **blocks**, a puzzle game,
-and **maze**, a character walked around a block maze (below). The first, **blocks**
+**maze**, a character walked around a block maze, and **platformer**, a 2D
+platformer (below). The first, **blocks**
 (`crates/blocks`, `content/scenes/level.scene.toml`), is a puzzle game. You are a cube rolling over a floating
 collection of blocks, with no gravity (walls and ceilings are floors
 too). You stand on every block face you touch: at the foot of a wall, both
@@ -140,6 +141,36 @@ components, so the scene decides which plays.
 <seconds> <out.png> ["KeyD:1.5,KeyW:1.0"] [--trace]` renders it offscreen at
 that moment, holding keys one after another first (`--trace` prints where
 the walker is every half second).
+
+## platformer
+
+A 2D platformer (`crates/platformer`, `content/scenes/platformer.scene.toml`;
+okami's docs/design/2d.md): the scene has a `Scene2D` and an orthographic
+camera, and the scene editor shows it flat. A/D or ←/→ run; Space, W or ↑
+jump (hold for a higher jump). Take the coins, keep off the spikes, reach the flag.
+
+**Play:** `OKAMI_SCENE=scenes/platformer.scene.toml cargo run -p app`, or ▶
+in the scene editor with `platformer.scene.toml` open. Paint the level with B
+(the tiles are in the Brush Palette).
+
+**The game** (`crates/platformer`):
+
+- `lib.rs`: the level is a **pixel grid**, and each tile type is a pixel brush
+  showing its part of `content/icons/platformer.png` (also its palette icon).
+- `level.rs`: the `platforms` chunk generator merges the solid tiles
+  (ground, dirt, brick) into box colliders. `Rules` takes coins (their
+  cells erased at run time) and restarts the runner on spikes or after a
+  fall; the flag celebrates and starts the level again.
+- `run.rs`: `Run` turns the keys into the runner's velocity on a kinematic
+  body (gravity, coyote time, a jump buffer, a jump cut when the key is
+  let go) and shows the runner's sprite. A restart is a `Teleport`.
+  `FollowRunner` moves the camera after the runner.
+
+**Tests:** `tests/play.rs` plays it by keys (land, run into the bricks,
+jump onto them for the coin, fall off and start again); `tests/editor.rs`
+opens it in the editor (flat).
+
+**Look without a window:** `cargo run -p platformer --example snapshot -- out.png`.
 
 ## The project
 

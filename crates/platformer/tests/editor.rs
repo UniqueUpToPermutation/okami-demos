@@ -31,12 +31,12 @@ fn the_scene_opens_flat_in_the_editor() {
     }
     let orbit = session.orbit();
     assert!(orbit.flat, "a 2D scene's view is flat");
-    assert!((orbit.half_height() - 8.5).abs() < 1e-3, "as tall as the scene's camera sees: {}", orbit.half_height());
+    assert!((orbit.half_height() - 6.0).abs() < 1e-3, "as tall as the scene's camera sees: {}", orbit.half_height());
     let tiles = image.pixels.chunks(4).filter(|p| !sky(p)).count();
     assert!(tiles > 10_000, "the tiles drawn: {tiles} pixels");
     if let Ok(path) = std::env::var("OKAMI_SAVE_EDITOR") {
         // The tiles' grid selected: the flat gizmo on it.
-        session.select(Some(3));
+        session.select(Some(5));
         for _ in 0..3 {
             image = session.render().unwrap();
         }

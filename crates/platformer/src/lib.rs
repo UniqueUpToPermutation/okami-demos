@@ -1,15 +1,35 @@
-//! A 2D demo, being built (okami's docs/design/2d.md): for now a pixel
-//! grid painted with tiles. Each tile is a brush type of a `PixelGrid`
-//! (okami's pixel brushes) making a sprite of its part of
-//! `content/icons/platformer.png`, which is also its icon in the scene
-//! editor's Brush Palette.
+//! A 2D demo (okami's docs/design/2d.md): a platformer. A/D or ←/→ run,
+//! Space, W or ↑ jump (higher the longer it's held). Take the coins, keep
+//! off the spikes, reach the flag.
+//!
+//! - the level is a `PixelGrid` (okami's pixel brushes): each tile type a
+//!   brush making a sprite of its part of `content/icons/platformer.png`
+//!   (also its icon in the scene editor's Brush Palette); the coins,
+//!   spikes and flag marked for the rules ([`components::Coin`],
+//!   [`components::Hazard`], [`components::Goal`]); its chunk generator
+//!   ([`level::platforms`], settings [`components::Platforms`]) merges the
+//!   solid tiles into box colliders;
+//! - [`run::Run`] turns the keys into the [`components::Runner`]'s velocity
+//!   on okami's kinematic bodies (gravity the game's) and shows it;
+//!   [`run::FollowRunner`] keeps the camera on it;
+//! - [`level::Rules`]: a coin touched is taken (its cell erased at run
+//!   time, `SetPixels`), spikes or falling off start again, the flag wins
+//!   (then the level starts again, the coins back).
 //!
 //! Scene: `content/scenes/platformer.scene.toml` (an orthographic camera,
-//! `Scene2D`, the grid). Open it in the scene editor and paint with B.
+//! `Scene2D`, the grid, the runner). ▶ in the scene editor, or
+//! `OKAMI_SCENE=scenes/platformer.scene.toml cargo run -p app`; paint the
+//! level with B.
+
+pub mod components;
+pub mod level;
+pub mod run;
 
 use okami_engine::ModuleError;
 use okami_sim::Game;
 use okami_sim::voxel::{BrushIcon, MadeEntity, PixelEvent};
+
+use components::{Coin, Goal, Hazard};
 use okami_visual::glam::{Vec2, Vec4};
 use okami_visual::okami_asset::{Asset, ContentPort, Material, Resource, registry};
 use okami_visual::Transform;
@@ -25,15 +45,42 @@ pub const TILES: [&str; 6] = ["ground", "dirt", "brick", "coin", "spike", "flag"
 /// The atlas's columns and rows.
 const ATLAS: (u32, u32) = (4, 2);
 
-/// What the sim runs for the platformer: its tile brushes.
+/// What the sim runs for the platformer: its components, tile brushes,
+/// chunk generator and blocks.
 pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
+    register_components()?;
     let material = load::<Material>(game, "platformer.gen.toml#tile.material")?;
     for (at, kind) in TILES.into_iter().enumerate() {
         let material = material.clone();
-        game.pixel_brush_fn(kind, 0, move |event| tile(event, &material, at as u32))
+        game.pixel_brush_fn(kind, 0, move |event| {
+            let made = tile(event, &material, at as u32);
+            // What the rules look for.
+            match kind {
+                "coin" => made.into_iter().map(|m| m.with(Coin {})).collect(),
+                "spike" => made.into_iter().map(|m| m.with(Hazard {})).collect(),
+                "flag" => made.into_iter().map(|m| m.with(Goal {})).collect(),
+                _ => made,
+            }
+        })
             .icon(BrushIcon::image("icons/platformer.png").cell(at as u32 % ATLAS.0, at as u32 / ATLAS.0, ATLAS.0, ATLAS.1))
             .set(SET);
     }
+    game.pixel_chunk_generator::<components::Platforms>(level::platforms);
+    game.add("run", run::Run::default);
+    game.add("follow runner", run::FollowRunner::default);
+    game.add("rules", level::Rules::default);
+    Ok(())
+}
+
+/// The components scene files can hold.
+fn register_components() -> Result<(), ModuleError> {
+    use components::*;
+    let mut registry = okami_ecs::ComponentRegistry::global().write().unwrap_or_else(|p| p.into_inner());
+    let err = |e: okami_ecs::ComponentError| -> ModuleError { e.to_string().into() };
+    registry.add_with_defaults::<Runner>("Runner").map_err(err)?;
+    registry.add_with_defaults::<Look>("Look").map_err(err)?;
+    registry.add_with_defaults::<Platforms>("Platforms").map_err(err)?;
+    registry.add_with_defaults::<Follow>("Follow").map_err(err)?;
     Ok(())
 }
 

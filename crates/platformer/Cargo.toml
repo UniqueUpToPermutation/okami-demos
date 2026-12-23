@@ -7,9 +7,15 @@ publish = false
 
 [dependencies]
 okami-engine.workspace = true
+okami-block.workspace = true
+okami-ecs.workspace = true
+# Keys (KeyEvent) for running.
+okami-core.workspace = true
+serde.workspace = true
+log.workspace = true
 # Sprites (SpriteDraw, Transform).
 okami-visual.workspace = true
-# The sim's Game, pixel brushes.
+# The sim's Game, pixel brushes, colliders and kinematic bodies.
 okami-sim.workspace = true
 
 [dev-dependencies]

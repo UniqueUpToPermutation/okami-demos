@@ -1,8 +1,11 @@
-# The 2D demo (crates/platformer), being built: a pixel grid painted with
-# tiles (okami's docs/design/2d.md). Open it in the scene editor and paint
-# with B: the Brush Palette shows the platformer's tiles (ground, dirt,
-# brick, coin, spike, flag). Nothing moves yet: the platformer itself comes after
-# the editor's 2D view.
+# The 2D demo (crates/platformer): a platformer. A/D or the arrows run,
+# Space, W or up jump (higher the longer it's held). Take the coins, keep
+# off the spikes, reach the flag.
+#
+# Run it with `OKAMI_SCENE=scenes/platformer.scene.toml cargo run -p app`,
+# or ▶ here. The level is a pixel grid (okami's docs/design/2d.md): paint
+# it with B, the Brush Palette showing the tiles (ground, dirt, brick,
+# coin, spike, flag); `Platforms` merges the solid ones into colliders.
 #
 # The camera is orthographic, looking down -Z at the grid's plane (z = 0);
 # `Scene2D` on the top entity says the scene is 2D. A tile is one unit,
@@ -18,10 +21,38 @@ pixels_per_unit = 16.0
 name = "camera"
 parent = "level"
 [entity.Transform]
-translation = [14.5, 5, 10]
+translation = [3.5, 4, 10]
 [entity.Camera]
 projection = "orthographic"
-height = 17.0
+height = 12.0
+# Keeps the runner in view (a little below the middle).
+[entity.Follow]
+offset = [2, 2]
+
+# The runner: its feet at its origin; a capsule a unit tall.
+[[entity]]
+name = "runner"
+parent = "level"
+[entity.Transform]
+translation = [1.5, 2.02, 0]
+[entity.Collider]
+shape = { capsule = { radius = 0.35, half_height = 0.15 } }
+offset = [0, 0.5, 0]
+[entity.KinematicBody]
+mass = 80.0
+[entity.Runner]
+
+# What it looks like: standing or jumping, facing the way it runs.
+[[entity]]
+name = "look"
+parent = "runner"
+[entity.Transform]
+[entity.SpriteDraw]
+material = "platformer.gen.toml#tile.material"
+size = [1, 1]
+anchor = [0.5, 0]
+uv_rect = [0.501953, 0.501953, 0.748047, 0.998047]
+[entity.Look]
 
 [[entity]]
 name = "sky"
@@ -39,6 +70,8 @@ chunk = [16, 16]
 palette = { 1 = "ground", 2 = "dirt", 3 = "brick", 4 = "coin", 5 = "spike", 6 = "flag" }
 cells = "ARAAAAAQAAAAAQAAAAIAAAAAAAAAAAAAAAAAAAARAAAACwAAAAIAAAACAAAAAAAAAAMAAAACAAAACwAAAAEAAAACAAAAAAAAAAMAAAABAAAABAAAAAAAAAADAAAAAwAAAAcAAAAAAAAAAgAAAAUAAAAFAAAAAAAAAAEAAAAEAAAAFQAAAAAAAAAFAAAAAwAAAA4AAAAAAAAAAQAAAAQAAAChAAAAAAAAAAEAAAAAAAAAAAAAABQAAAANAAAAAgAAAAMAAAAAAAAADQAAAAEAAAAHAAAAAAAAAAcAAAADAAAADQAAAAAAAAADAAAAAwAAAAUAAAAAAAAABAAAAAMAAAAFAAAAAAAAAAIAAAADAAAABQAAAAAAAAABAAAABAAAAAEAAAAAAAAAAQAAAAQAAAAGAAAAAAAAAAIAAAADAAAADwAAAAAAAAABAAAABgAAAJUAAAAAAAAA"
 sets = ["platformer"]
+# The solid tiles merged into colliders.
+[entity.Platforms]
 
 # ------------------------------------------------------------------------
 [generators.sky]
