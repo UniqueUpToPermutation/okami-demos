@@ -46,9 +46,9 @@ columns = 4
 rows = 4
 
 [generators.tiles.nodes.sheet.tiles]
-0 = { name = "ground", type = "collider", look = "subtiles", joins = ["dirt", "brick"] }
-2 = { name = "dirt", type = "collider" }
-3 = { name = "brick", type = "collider" }
+0 = { name = "ground", type = "collider", look = "subtiles", joins = ["dirt", "brick"], layers = ["level"] }
+2 = { name = "dirt", type = "collider", layers = ["level"] }
+3 = { name = "brick", type = "collider", layers = ["level"] }
 6 = { name = "coin", type = "pickup", value = 1 }
 7 = { name = "spike", type = "hazard" }
 10 = { name = "flag", type = "goal" }

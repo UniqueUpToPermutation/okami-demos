@@ -59,6 +59,15 @@ fn the_runner_runs_jumps_takes_a_coin_and_starts_again() {
     session.resize(320, 180);
     let text = std::fs::read_to_string(project.join("content/scenes/platformer.scene.toml")).unwrap();
     session.scene(&text).expect("the scene loads");
+    // The project's collision layers: the runner is on `player`, which
+    // hits the level (config/engine.toml's matrix), and the ground's on `level`.
+    {
+        let world = session.world();
+        let runner = world.entities().find(|&e| world.get::<platformer::components::Runner>(e).is_some()).unwrap();
+        let collider = world.get::<okami_sim::Collider2D>(runner).unwrap().as_3d();
+        assert_eq!(collider.layers.names().unwrap(), ["player"]);
+        assert_eq!(collider.hits().names().unwrap(), ["level"]);
+    }
     assert!(session.play(), "it plays");
 
     // On the ground: the top of the ground row, y = 2.

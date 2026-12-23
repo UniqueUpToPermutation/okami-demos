@@ -34,8 +34,15 @@ use okami_engine::ModuleError;
 use okami_sim::Game;
 use okami_visual::okami_asset::{Asset, ContentPort, Material, Mesh, Resource, registry};
 
-/// The colliders' layer the level's blocks are on (`Collider.layers`).
-pub const LEVEL_LAYER: u32 = 1;
+/// The collision layer the level's blocks are on (`Collider.layers`): the
+/// project's `level` (`[modules.sim.collision_layers]`; every layer if it
+/// has none).
+pub fn level_layer() -> okami_sim::CollisionLayers {
+    okami_sim::CollisionLayers::named(["level"]).unwrap_or_else(|err| {
+        eprintln!("blocks: {err}: the level's blocks are on every layer");
+        okami_sim::CollisionLayers::ALL
+    })
+}
 
 /// What the sim runs: the game's components, and its blocks.
 pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {

@@ -19,7 +19,7 @@ use okami_visual::{
 };
 
 use crate::{
-    LEVEL_LAYER,
+    level_layer,
     components::{Block, GoalPulse, Paint, Tile, TileFace},
     grid::Face,
 };
@@ -66,14 +66,14 @@ pub fn face_name(face: Face) -> &'static str {
 }
 
 /// What a `block` cell makes, in the grid's space: the block (centred in
-/// its cell, drawn, solid on [`LEVEL_LAYER`]) and a white [`Tile`] with no
+/// its cell, drawn, solid on [`level_layer`]) and a white [`Tile`] with no
 /// goal on each face with no block against it (named by [`face_name`]:
 /// the scene's overrides give them paint and goals).
 pub fn block(voxels: &VoxelGrid, cell: IVec3, assets: &LevelAssets) -> Vec<MadeEntity> {
     let centre = voxels.centre(cell);
     let mut draw = MeshDraw::new(assets.block_mesh.clone(), assets.block_material.clone());
     draw.color = BLOCK_COLOR;
-    let collider = Collider { layers: LEVEL_LAYER, ..Collider::cuboid(Vec3::ONE) };
+    let collider = Collider::cuboid(Vec3::ONE).with_layers(level_layer());
     let mut made =
         vec![MadeEntity::new("block").with(Transform::from_translation(centre)).with(draw).with(collider).with(Block {})];
     for face in Face::ALL {

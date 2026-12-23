@@ -25,7 +25,7 @@ use okami_sim::{
 use okami_visual::glam::{IVec3, Mat3, Quat, Vec3};
 
 use crate::{
-    LEVEL_LAYER,
+    level_layer,
     components::{PathHint, Standing},
     grid::{self, BlockFace, Face, Move},
     signals::Signal,
@@ -68,7 +68,8 @@ pub fn register(game: &mut Game<'_>) -> Result<(), ModuleError> {
 
 /// Whether a cell holds one of the level's blocks.
 pub fn solid(collision: &Collision) -> impl Fn(IVec3) -> bool + '_ {
-    |cell| collision.is_solid(cell.as_vec3(), LEVEL_LAYER)
+    let level = level_layer();
+    move |cell| collision.is_solid(cell.as_vec3(), level)
 }
 
 fn face_at<E>(_: &BlockContext<'_>, args: &BlockArgs<'_>) -> Vec<Value<E>> {

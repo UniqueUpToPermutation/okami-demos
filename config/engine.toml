@@ -53,6 +53,14 @@ clear_color = [0.02, 0.02, 0.04] # linear RGB behind everything
 scene = "scenes/level.scene.toml" # the scene the game starts with
 tags = ["player", "navigation"]    # what entities can be tagged (Tags, in Properties) and behaviours look for (`child`)
 
+# Which colliders hit which (Project Settings: Collision Layers). Colliders
+# name theirs (`layers = ["player"]`); one without a `mask` hits what its
+# layers hit here, both ways counted. A collider naming none is on every
+# layer and hits everything.
+[modules.sim.collision_layers]
+level = { hits = ["player"] }
+player = {}
+
 [vscode]
 # Where the okami VS Code extension listens ("off" to not connect). The
 # OKAMI_VSCODE environment variable overrides this.
