@@ -1,4 +1,4 @@
-# The character controller: placed in a level as a Prefab beside the
+# The character controller: placed in a level by a PrefabInstance beside the
 # player's, it lets you steer the player with the mouse. The place under the mouse is filled in the player's
 # colour, with a line along the way it would take (the behaviour `hints`,
 # drawn by crates/blocks/src/controller.rs); a click sends the player there

@@ -1,4 +1,4 @@
-# The game's camera: placed in a level as a Prefab at the middle of what it
+# The game's camera: placed in a level by a PrefabInstance at the middle of what it
 # looks at. The arrows or WASD turn it a quarter about that middle: left and
 # right around it, up and down over the top and underneath (there's no up in
 # this game, so it goes all the way round). Q and E roll it a quarter about

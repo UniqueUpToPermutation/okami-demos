@@ -1,5 +1,5 @@
 # The player: a cube that rolls over the level's faces, painting them.
-# Placed in a level as a Prefab: where its instance is, it starts (rounded
+# Placed in a level by a PrefabInstance: where its instance is, it starts (rounded
 # to a cell). Its behaviour, `move`, takes it where it's told, by the
 # signal `move`; the game (crates/blocks/src/player.rs) paints the faces it
 # lands on and colours `body`; the state machine, `player`, animates the
