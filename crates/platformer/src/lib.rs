@@ -37,7 +37,7 @@ use components::{Coin, Goal, Hazard};
 pub const BRUSHES: &str = "platformer.gen.toml#tiles.brushes";
 
 /// A `pickup` brush's properties: what its coin is worth.
-#[derive(Debug, Clone, serde::Deserialize)]
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Pickup {
     pub value: u32,
@@ -50,7 +50,7 @@ impl Default for Pickup {
 }
 
 /// A brush type that takes no properties.
-#[derive(Debug, Clone, Default, serde::Deserialize)]
+#[derive(Debug, Clone, Default, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct NoProperties {}
 
