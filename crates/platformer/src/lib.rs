@@ -5,10 +5,9 @@
 //! - the level is a `PixelGrid` painted with content brushes (okami's
 //!   docs/design/content-brushes.md): `content/platformer.gen.toml`'s
 //!   tileset cuts `content/icons/platformer.png` into tiles, each a brush
-//!   of a type (also its icon in the scene editor's Brush Palette): ground
-//!   the engine's `surface` (dirt under anything solid, its corners and
-//!   edges where it meets the air: variant tiles),
-//!   dirt and brick its `collider`; the coins, spikes and flag
+//!   of a type (also its icon in the scene editor's Brush Palette): ground,
+//!   dirt and brick the engine's `collider` (ground drawn in subtiles,
+//!   its corners and edges chosen by its neighbours); the coins, spikes and flag
 //!   this crate's `pickup`, `hazard` and `goal`, marked for the rules
 //!   ([`components::Coin`], [`components::Hazard`], [`components::Goal`]);
 //! - [`run::Run`] turns the keys into the [`components::Runner`]'s velocity
@@ -57,8 +56,8 @@ impl Default for Pickup {
 pub struct NoProperties {}
 
 /// What the sim runs for the platformer: its components, the brush types
-/// its tiles are (`pickup`, `hazard`, `goal`; ground is the engine's
-/// `surface`, dirt and brick its `collider`), and its blocks.
+/// its tiles are (`pickup`, `hazard`, `goal`; ground, dirt and brick are
+/// the engine's `collider`), and its blocks.
 pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
     register_components()?;
     game.pixel_brush_type::<Pickup>("pickup", |p, tile, event| marked(tile, event, Coin { value: p.value }));
@@ -72,7 +71,7 @@ pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
 
 /// The tile's sprite, marked with `mark` for the rules.
 fn marked<C: okami_ecs::Component>(tile: &Tile<'_>, event: &PixelEvent, mark: C) -> Vec<MadeEntity> {
-    tile.sprite(event).map(|m| m.with(mark)).into_iter().collect()
+    tile.sprite(event).with(mark).into()
 }
 
 /// The components scene files can hold.
@@ -156,13 +155,15 @@ ddddddddddd  dddddddddddddddd
         let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../content/platformer.gen.toml");
         let file: toml::Table = toml::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
         let tiles = &file["generators"]["tiles"]["nodes"]["sheet"]["tiles"];
-        let found: Vec<(&str, &str)> = (0..6)
+        let found: Vec<(&str, &str)> = [0, 2, 3, 6, 7, 10]
+            .iter()
             .map(|i| {
                 let tile = &tiles[i.to_string().as_str()];
                 (tile["name"].as_str().unwrap(), tile["type"].as_str().unwrap())
             })
             .collect();
-        let types = ["surface", "collider", "collider", "pickup", "hazard", "goal"];
+        let types = ["collider", "collider", "collider", "pickup", "hazard", "goal"];
         assert_eq!(found, TILES.into_iter().zip(types).collect::<Vec<_>>());
+        assert_eq!(tiles["0"]["look"].as_str(), Some("subtiles"), "ground in subtiles");
     }
 }

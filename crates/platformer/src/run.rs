@@ -32,8 +32,8 @@ pub struct Restart {}
 impl Component for Restart {}
 
 /// The atlas's cells of the runner: standing, jumping.
-pub const STANDING: u32 = 6;
-pub const JUMPING: u32 = 7;
+pub const STANDING: u32 = 11;
+pub const JUMPING: u32 = 12;
 
 /// Which way the keys run: −1, 0 or 1.
 pub fn direction(held: &HashSet<Key>) -> f32 {
