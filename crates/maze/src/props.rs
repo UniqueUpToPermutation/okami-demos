@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 
 use okami_block::{Block, In, Io, Out, Ports};
 use okami_ecs::{Entity, Query, Store, WorldTransform};
-use okami_sim::{KinematicBody, SIM_STEP, SimStep};
+use okami_sim::{BodyCommands, KinematicBody, SIM_STEP, SimStep};
 use okami_visual::{
     DebugDraw, Transform,
     glam::{Vec3, Vec4},
@@ -24,9 +24,7 @@ struct Run {
 
 /// Each [`Shuttle`]'s velocity: towards the end it's going to, slowing to
 /// arrive exactly, waiting there, then back.
-///
-/// The velocity set now moves it next step (this step's move uses the
-/// one set last step), so it aims from where that one leaves it.
+/// The velocity sent moves it this step (`BodyCommands`, to the solver).
 #[derive(Ports, Default)]
 pub struct Shuttles {
     #[input(requests = SIM_STEP)]
@@ -34,7 +32,7 @@ pub struct Shuttles {
     #[input]
     pub shuttles: In<Query<(Shuttle, KinematicBody, Transform)>>,
     #[output]
-    pub bodies: Out<Store<KinematicBody>>,
+    pub commands: Out<BodyCommands>,
     #[state]
     runs: HashMap<Entity, Run>,
 }
@@ -45,19 +43,18 @@ impl Block for Shuttles {
         let shuttles = io.read(self.shuttles);
         let shuttles = shuttles.view();
         self.runs.retain(|e, _| shuttles.get(*e).is_some());
-        let mut bodies = io.write(self.bodies);
+        let mut commands = io.write(self.commands);
         for (entity, (shuttle, body, transform)) in shuttles.iter() {
             let run = self.runs.entry(entity).or_insert(Run { start: transform.translation, out: true, waiting: shuttle.wait });
             if dt <= 0.0 {
                 continue;
             }
-            let next = transform.translation + body.velocity * dt;
             let velocity = if run.waiting > 0.0 {
                 run.waiting -= dt;
                 Vec3::ZERO
             } else {
                 let end = if run.out { run.start + shuttle.to } else { run.start };
-                let gap = end - next;
+                let gap = end - transform.translation;
                 if gap.length() < 1e-4 {
                     run.out = !run.out;
                     run.waiting = shuttle.wait;
@@ -66,9 +63,7 @@ impl Block for Shuttles {
                     gap.normalize() * shuttle.speed.min(gap.length() / dt)
                 }
             };
-            if velocity != body.velocity {
-                bodies.set(entity, KinematicBody { velocity, ..*body });
-            }
+            commands.add_velocity(entity, velocity - body.velocity);
         }
     }
 }

@@ -5,7 +5,8 @@
 //!
 //! The game's part of okami's kinematic bodies: read last step's
 //! `KinematicMotion` (what the velocity became, whether it's on the
-//! ground), set this step's `KinematicBody::velocity`.
+//! ground), send the solver this step's change to the velocity
+//! (`BodyCommands`: what's wanted less `KinematicBody::velocity`).
 
 use std::collections::{HashMap, HashSet};
 
@@ -13,7 +14,7 @@ use okami_block::{Block, In, Inbox, Io, Out, Ports};
 use okami_core::{Key, KeyEvent};
 use okami_ecs::{Entity, Parent, Query, Store};
 use okami_engine::input::KEY_INPUT;
-use okami_sim::{KinematicBody, KinematicMotion, SIM_STEP, SimStep};
+use okami_sim::{BodyCommands, KinematicBody, KinematicMotion, SIM_STEP, SimStep};
 use okami_visual::{
     Transform,
     glam::{Quat, Vec2, Vec3},
@@ -69,8 +70,9 @@ pub struct Walk {
     pub bodies: In<Bodies>,
     #[input]
     pub faces: In<Query<(Facing, Parent, Transform)>>,
+    /// Velocity changes, to the solver (this step's move).
     #[output]
-    pub set_bodies: Out<Store<KinematicBody>>,
+    pub commands: Out<BodyCommands>,
     #[output]
     pub set_transforms: Out<Store<Transform>>,
     /// The keys held now.
@@ -95,7 +97,7 @@ impl Block for Walk {
         }
         let wish = direction(&self.held);
         let bodies = io.read(self.bodies);
-        let mut set = io.write(self.set_bodies);
+        let mut commands = io.write(self.commands);
         let none = KinematicMotion::default();
         for (entity, (body, walker, falls, last)) in bodies.view().iter() {
             let last = last.unwrap_or(&none);
@@ -117,9 +119,7 @@ impl Block for Walk {
                 }
                 (None, None) => continue,
             };
-            if velocity != body.velocity {
-                set.set(entity, KinematicBody { velocity, ..*body });
-            }
+            commands.add_velocity(entity, velocity - body.velocity);
         }
         let faces = io.read(self.faces);
         let mut transforms = io.write(self.set_transforms);

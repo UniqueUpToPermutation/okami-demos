@@ -163,7 +163,7 @@ in the scene editor with `platformer.scene.toml` open. Paint the level with B
   fall; the flag celebrates and starts the level again.
 - `run.rs`: `Run` turns the keys into the runner's velocity on a kinematic
   body (gravity, coyote time, a jump buffer, a jump cut when the key is
-  let go) and shows the runner's sprite. A restart is a `Teleport`.
+  let go) and shows the runner's sprite. Velocities and the restart's teleport go to okami's body solver as `BodyCommands`.
   `FollowRunner` moves the camera after the runner.
 
 **Tests:** `tests/play.rs` plays it by keys (land, run into the bricks,

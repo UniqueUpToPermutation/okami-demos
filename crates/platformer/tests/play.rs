@@ -75,13 +75,19 @@ fn the_runner_runs_jumps_takes_a_coin_and_starts_again() {
 
     // A jump onto them: the coin over them (cell 5, 3) taken.
     assert!(coin_at(&session, IVec2::new(5, 3)));
+    // A short hop: let go once above the bricks (the jump cut), or it
+    // sails over the coin.
     key(&mut session, "Space", true);
     let mut highest = at_wall.y;
+    until(&mut session, 1.0, |s| {
+        highest = highest.max(feet(s).y);
+        highest > 3.1
+    });
+    key(&mut session, "Space", false);
     let taken = until(&mut session, 3.0, |s| {
         highest = highest.max(feet(s).y);
         !coin_at(s, IVec2::new(5, 3))
     });
-    key(&mut session, "Space", false);
     key(&mut session, "KeyD", false);
     assert!(highest > 3.0, "jumped onto the bricks: {highest}");
     assert!(taken, "the coin taken: {}", feet(&session));
@@ -96,3 +102,4 @@ fn the_runner_runs_jumps_takes_a_coin_and_starts_again() {
     session.stop_play();
     session.stop();
 }
+
