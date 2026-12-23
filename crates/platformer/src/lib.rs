@@ -5,8 +5,9 @@
 //! - the level is a `PixelGrid` painted with content brushes (okami's
 //!   docs/design/content-brushes.md): `content/platformer.gen.toml`'s
 //!   tileset cuts `content/icons/platformer.png` into tiles, each a brush
-//!   of a type (also its icon in the scene editor's Brush Palette): ground,
-//!   dirt and brick the engine's `collider`; the coins, spikes and flag
+//!   of a type (also its icon in the scene editor's Brush Palette): ground
+//!   the engine's `surface` (dirt while anything is painted above it),
+//!   dirt and brick its `collider`; the coins, spikes and flag
 //!   this crate's `pickup`, `hazard` and `goal`, marked for the rules
 //!   ([`components::Coin`], [`components::Hazard`], [`components::Goal`]);
 //! - [`run::Run`] turns the keys into the [`components::Runner`]'s velocity
@@ -55,8 +56,8 @@ impl Default for Pickup {
 pub struct NoProperties {}
 
 /// What the sim runs for the platformer: its components, the brush types
-/// its tiles are (`pickup`, `hazard`, `goal`; ground, dirt and brick are
-/// the engine's `collider`), and its blocks.
+/// its tiles are (`pickup`, `hazard`, `goal`; ground is the engine's
+/// `surface`, dirt and brick its `collider`), and its blocks.
 pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
     register_components()?;
     game.pixel_brush_type::<Pickup>("pickup", |p, tile, event| marked(tile, event, Coin { value: p.value }));
@@ -160,7 +161,7 @@ ddddddddddd  dddddddddddddddd
                 (tile["name"].as_str().unwrap(), tile["type"].as_str().unwrap())
             })
             .collect();
-        let types = ["collider", "collider", "collider", "pickup", "hazard", "goal"];
+        let types = ["surface", "collider", "collider", "pickup", "hazard", "goal"];
         assert_eq!(found, TILES.into_iter().zip(types).collect::<Vec<_>>());
     }
 }
