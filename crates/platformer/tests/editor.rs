@@ -18,6 +18,22 @@ fn the_scene_opens_flat_in_the_editor() {
     session.resize(640, 360);
     let text = std::fs::read_to_string(project.join("content/scenes/platformer.scene.toml")).unwrap();
     session.scene(&text).expect("the scene loads");
+    // The grid's content brush set reaches the palette, each tile an
+    // icon cut from the atlas.
+    for _ in 0..200 {
+        if !session.brush_sets.is_empty() {
+            break;
+        }
+        session.step(true);
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    let said = session.brush_sets.first().cloned();
+    let (sets, icons) = said.expect("the grid's brush sets said");
+    assert_eq!(sets.len(), 1);
+    assert_eq!(sets[0].name, platformer::BRUSHES);
+    assert_eq!(sets[0].kinds, ["ground", "dirt", "brick", "coin", "spike", "flag"]);
+    assert_eq!(icons.len(), 6);
+    assert!(icons.iter().all(|i| i.image.ends_with("platformer.png") && i.part.is_some()), "{icons:?}");
     session.home();
     // Until the tiles are drawn (their material and atlas loaded).
     let sky = |p: &[u8]| p[2] > 200 && p[0] < 200;

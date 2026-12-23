@@ -5,7 +5,7 @@
 # Run it with `OKAMI_SCENE=scenes/platformer.scene.toml cargo run -p app`,
 # or ▶ here. The level is a pixel grid (okami's docs/design/2d.md): paint
 # it with B, the Brush Palette showing the tiles (ground, dirt, brick,
-# coin, spike, flag); `Platforms` merges the solid ones into colliders.
+# coin, spike, flag): content brushes, `platformer.gen.toml`'s `tiles`.
 #
 # The camera is orthographic, looking down -Z at the grid's plane (z = 0);
 # `Scene2D` on the top entity says the scene is 2D. A tile is one unit,
@@ -69,9 +69,7 @@ cell = [1.0, 1.0]
 chunk = [16, 16]
 palette = { 1 = "ground", 2 = "dirt", 3 = "brick", 4 = "coin", 5 = "spike", 6 = "flag" }
 cells = "ARAAAAAQAAAAAQAAAAIAAAAAAAAAAAAAAAAAAAARAAAACwAAAAIAAAACAAAAAAAAAAMAAAACAAAACwAAAAEAAAACAAAAAAAAAAMAAAABAAAABAAAAAAAAAADAAAAAwAAAAcAAAAAAAAAAgAAAAUAAAAFAAAAAAAAAAEAAAAEAAAAFQAAAAAAAAAFAAAAAwAAAA4AAAAAAAAAAQAAAAQAAAChAAAAAAAAAAEAAAAAAAAAAAAAABQAAAANAAAAAgAAAAMAAAAAAAAADQAAAAEAAAAHAAAAAAAAAAcAAAADAAAADQAAAAAAAAADAAAAAwAAAAUAAAAAAAAABAAAAAMAAAAFAAAAAAAAAAIAAAADAAAABQAAAAAAAAABAAAABAAAAAEAAAAAAAAAAQAAAAQAAAAGAAAAAAAAAAIAAAADAAAADwAAAAAAAAABAAAABgAAAJUAAAAAAAAA"
-sets = ["platformer"]
-# The solid tiles merged into colliders.
-[entity.Platforms]
+sets = ["platformer.gen.toml#tiles.brushes"]
 
 # ------------------------------------------------------------------------
 [generators.sky]

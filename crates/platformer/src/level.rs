@@ -1,72 +1,18 @@
-//! The level: its solid tiles merged into colliders ([`platforms`], the
-//! grid's chunk generator), and its rules ([`Rules`]: coins, spikes,
-//! falling off, the flag).
-
-use std::collections::HashSet;
+//! The level's rules ([`Rules`]: coins, spikes, falling off, the flag).
+//! Its solid tiles are the engine's `collider` brushes (each a box the
+//! size of its cell).
 
 use okami_block::{Block, In, Io, Out, Outbox, Ports};
 use okami_ecs::{Entity, Query, Store, WorldTransform};
-use okami_sim::voxel::{BrushMade, BuildPixelChunk, MadeEntity, MadeKey, PIXEL_EDITS, PixelGrid, SetPixels};
-use okami_sim::{Collider2D, SIM_STEP, SimStep};
+use okami_sim::voxel::{BrushMade, MadeKey, PIXEL_EDITS, PixelGrid, SetPixels};
+use okami_sim::{SIM_STEP, SimStep};
 use okami_visual::{
-    DebugDraw, Transform,
+    DebugDraw,
     glam::{IVec2, Vec2, Vec3, Vec4},
 };
 
-use crate::components::{Coin, Goal, Hazard, Platforms, Runner};
+use crate::components::{Coin, Goal, Hazard, Runner};
 use crate::run::Restart;
-
-/// The tile types a runner stands on and runs into.
-pub const SOLID: [&str; 3] = ["ground", "dirt", "brick"];
-
-/// The chunk generator: the chunk's solid cells as rectangles
-/// (`Collider2D`s): each row's runs, and a run
-/// carried up while the rows above have the very same run (fewer boxes,
-/// fewer seams to catch on). Only colliders: the tiles' sprites are their
-/// brushes'.
-pub fn platforms(_: &Platforms, chunk: &BuildPixelChunk) -> Vec<MadeEntity> {
-    let cell = chunk.cell();
-    let solid: HashSet<IVec2> = chunk.painted().filter(|(_, kind)| SOLID.contains(&&***kind)).map(|(c, _)| c).collect();
-    boxes(&solid)
-        .into_iter()
-        .enumerate()
-        .map(|(i, (min, size))| {
-            let middle = (min.as_vec2() + size.as_vec2() * 0.5) * cell;
-            let extent = size.as_vec2() * cell;
-            MadeEntity::new(format!("solid {i}")).with(Transform::from_translation(middle.extend(0.0))).with(Collider2D::rect(extent))
-        })
-        .collect()
-}
-
-/// `cells` as boxes (`min` cell, size in cells): runs along x, each grown
-/// up over the rows that have the same run.
-pub fn boxes(cells: &HashSet<IVec2>) -> Vec<(IVec2, IVec2)> {
-    let mut sorted: Vec<IVec2> = cells.iter().copied().collect();
-    sorted.sort_by_key(|c| (c.y, c.x));
-    // Each row's runs: (y, x start, length).
-    let mut runs: Vec<(i32, i32, i32)> = Vec::new();
-    for c in sorted {
-        match runs.last_mut() {
-            Some((y, x, n)) if *y == c.y && *x + *n == c.x => *n += 1,
-            _ => runs.push((c.y, c.x, 1)),
-        }
-    }
-    let mut used = vec![false; runs.len()];
-    let mut out = Vec::new();
-    for i in 0..runs.len() {
-        if used[i] {
-            continue;
-        }
-        let (y, x, n) = runs[i];
-        let mut height = 1;
-        while let Some(j) = runs.iter().position(|&r| r == (y + height, x, n)) {
-            used[j] = true;
-            height += 1;
-        }
-        out.push((IVec2::new(x, y), IVec2::new(n, height)));
-    }
-    out
-}
 
 /// Below this, a runner has fallen off the level.
 const FALLEN: f32 = -12.0;
@@ -198,20 +144,5 @@ impl Block for Rules {
                 restart.set(runner, Restart {});
             }
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn runs_are_merged_into_boxes_and_carried_up() {
-        // Two rows of 0..4, a lone cell above, a gap.
-        let cells: HashSet<IVec2> =
-            [(0, 0), (1, 0), (2, 0), (3, 0), (0, 1), (1, 1), (2, 1), (3, 1), (2, 2), (6, 0)].map(|(x, y)| IVec2::new(x, y)).into();
-        let mut found = boxes(&cells);
-        found.sort_by_key(|(m, _)| (m.y, m.x));
-        assert_eq!(found, [(IVec2::new(0, 0), IVec2::new(4, 2)), (IVec2::new(6, 0), IVec2::ONE), (IVec2::new(2, 2), IVec2::ONE)]);
     }
 }

@@ -174,7 +174,7 @@ impl Block for Run {
         for (entity, (_, parent, sprite)) in looks.view().iter() {
             let Some(state) = self.states.get(&parent.get()) else { continue };
             let grounded = bodies.get(parent.get()).and_then(|(_, _, _, m, _)| m).is_some_and(|m| m.grounded);
-            let [u0, v0, u1, v1] = crate::uv_rect(if grounded { STANDING } else { JUMPING });
+            let [u0, v0, u1, v1] = uv_rect(if grounded { STANDING } else { JUMPING });
             let uv_rect = if state.left { [u1, v0, u0, v1] } else { [u0, v0, u1, v1] };
             if sprite.uv_rect != uv_rect {
                 set_looks.set(entity, SpriteDraw { uv_rect, ..sprite.clone() });
@@ -214,6 +214,18 @@ impl Block for FollowRunner {
             }
         }
     }
+}
+
+/// The atlas's columns and rows (`content/icons/platformer.png`, 256 × 128).
+const ATLAS: (u32, u32) = (4, 2);
+
+/// The atlas's cell `at` as `[u0, v0, u1, v1]`, (u0, v0) its top left;
+/// half a texel in from its edges, so filtering never reaches a neighbour.
+fn uv_rect(at: u32) -> [f32; 4] {
+    const TEXEL: (f32, f32) = (0.5 / 256.0, 0.5 / 128.0);
+    let (w, h) = (1.0 / ATLAS.0 as f32, 1.0 / ATLAS.1 as f32);
+    let (u, v) = ((at % ATLAS.0) as f32 * w, (at / ATLAS.0) as f32 * h);
+    [u + TEXEL.0, v + TEXEL.1, u + w - TEXEL.0, v + h - TEXEL.1]
 }
 
 #[cfg(test)]

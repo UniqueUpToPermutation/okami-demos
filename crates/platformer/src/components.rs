@@ -1,9 +1,8 @@
 //! The platformer's components: those scene files hold ([`Runner`],
-//! [`Platforms`], [`Follow`], [`Look`]) and those its brushes put on what
-//! they make ([`Coin`], [`Hazard`], [`Goal`]).
+//! [`Follow`], [`Look`]) and those its brush types put on what they make
+//! ([`Coin`], [`Hazard`], [`Goal`]).
 
 use okami_ecs::Component;
-use okami_sim::voxel::{ChunkPolicy, ChunkSettings};
 use serde::{Deserialize, Serialize};
 
 /// The player: a `KinematicBody` the keys run (A/D or ←/→) and jump (Space,
@@ -48,29 +47,6 @@ pub struct Look {}
 
 impl Component for Look {}
 
-/// The platformer's chunk generator's settings, on its `PixelGrid`'s
-/// entity: the solid tiles (ground, dirt, brick) merged into rectangles,
-/// `Collider2D`s ([`crate::level::platforms`]).
-///
-/// ```toml
-/// [entity.Platforms]
-/// rebuild_after = 1
-/// ```
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, default)]
-pub struct Platforms {
-    #[serde(flatten)]
-    pub policy: ChunkPolicy,
-}
-
-impl Component for Platforms {}
-
-impl ChunkSettings for Platforms {
-    fn policy(&self) -> ChunkPolicy {
-        self.policy
-    }
-}
-
 /// Keeps its entity (the camera) on the [`Runner`], smoothly: `ease` is
 /// how much of the gap it closes in a second (the gap left after a second
 /// is `1 − ease` of it). Its z stays.
@@ -95,9 +71,12 @@ impl Default for Follow {
 
 impl Component for Follow {}
 
-/// A coin a brush made: a runner touching it takes it (its cell erased).
+/// A coin a `pickup` brush made: a runner touching it takes it (its cell
+/// erased). `value`: its brush's property, what it's worth.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Coin {}
+pub struct Coin {
+    pub value: u32,
+}
 
 impl Component for Coin {}
 

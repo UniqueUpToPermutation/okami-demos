@@ -22,3 +22,33 @@ domain = "sprite"
 blend = "opaque"
 color = "texel"
 discard = { op = "lt", a = "texel.a", b = 0.5 }
+
+# ------------------------------------------------------------------------
+[generators.tiles]
+# The level's brushes (okami's docs/design/content-brushes.md): the atlas
+# cut into its 4 × 2 tiles, each tile a brush of a type the game has
+# (crates/platformer: `pickup`, `hazard`, `goal`) or the engine's
+# (`collider`: the tile and a box the size of its cell). The level's grid
+# names this set; the Brush Palette shows its tiles.
+
+[generators.tiles.parameters]
+image = { type = "texture", default = "icons/platformer.png" }
+
+[generators.tiles.nodes.sheet]
+op = "tileset"
+texture = "image"
+columns = 4
+rows = 2
+
+[generators.tiles.nodes.sheet.tiles]
+0 = { name = "ground", type = "collider" }
+1 = { name = "dirt", type = "collider" }
+2 = { name = "brick", type = "collider" }
+3 = { name = "coin", type = "pickup", value = 1 }
+4 = { name = "spike", type = "hazard" }
+5 = { name = "flag", type = "goal" }
+
+[generators.tiles.outputs.brushes]
+kind = "brushes"
+tiles = "sheet"
+material = "#tile.material"
