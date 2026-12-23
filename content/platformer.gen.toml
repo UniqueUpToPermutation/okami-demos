@@ -26,12 +26,14 @@ discard = { op = "lt", a = "texel.a", b = 0.5 }
 # ------------------------------------------------------------------------
 [generators.tiles]
 # The level's brushes (okami's docs/design/content-brushes.md): the atlas
-# cut into its 4 × 2 tiles, each tile a brush of a type the game has
+# cut into its 4 × 4 tiles, each tile a brush of a type the game has
 # (crates/platformer: `pickup`, `hazard`, `goal`) or the engine's
-# (`collider`: the tile and a box the size of its cell; `surface`: one
-# showing `covered`'s tile while something is painted above it: ground
-# is dirt unless it's on top). The level's grid
-# names this set; the Brush Palette shows its tiles.
+# (`collider`: the tile and a box the size of its cell; `surface`: a
+# collider showing the variant its solid neighbours choose). Ground is
+# a surface: dirt under anything solid, its corners and edges where it
+# meets the air (tiles 8 to 15: variants only, not brushes). Tiles 6 and
+# 7 are the runner's (crates/platformer/src/run.rs). The level's grid
+# names this set; the Brush Palette shows its brushes.
 
 [generators.tiles.parameters]
 image = { type = "texture", default = "icons/platformer.png" }
@@ -40,15 +42,23 @@ image = { type = "texture", default = "icons/platformer.png" }
 op = "tileset"
 texture = "image"
 columns = 4
-rows = 2
+rows = 4
 
 [generators.tiles.nodes.sheet.tiles]
-0 = { name = "ground", type = "surface", covered = "dirt" }
-1 = { name = "dirt", type = "collider" }
+0 = { name = "ground", type = "surface" }
+1 = { name = "dirt", type = "collider", variant_of = "ground", above = "filled" }
 2 = { name = "brick", type = "collider" }
 3 = { name = "coin", type = "pickup", value = 1 }
 4 = { name = "spike", type = "hazard" }
 5 = { name = "flag", type = "goal" }
+8 = { variant_of = "ground", above = "empty", left = "empty" }
+9 = { variant_of = "ground", above = "empty", right = "empty" }
+10 = { variant_of = "ground", above = "filled", left = "empty" }
+11 = { variant_of = "ground", above = "filled", right = "empty" }
+12 = { variant_of = "ground", above_left = "empty", above = "filled", left = "filled" }
+13 = { variant_of = "ground", above = "filled", above_right = "empty", right = "filled" }
+14 = { variant_of = "ground", above = "empty", left = "empty", right = "empty" }
+15 = { variant_of = "ground", above = "filled", left = "empty", right = "empty" }
 
 [generators.tiles.outputs.brushes]
 kind = "brushes"

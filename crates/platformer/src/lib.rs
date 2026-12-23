@@ -6,7 +6,8 @@
 //!   docs/design/content-brushes.md): `content/platformer.gen.toml`'s
 //!   tileset cuts `content/icons/platformer.png` into tiles, each a brush
 //!   of a type (also its icon in the scene editor's Brush Palette): ground
-//!   the engine's `surface` (dirt while anything is painted above it),
+//!   the engine's `surface` (dirt under anything solid, its corners and
+//!   edges where it meets the air: variant tiles),
 //!   dirt and brick its `collider`; the coins, spikes and flag
 //!   this crate's `pickup`, `hazard` and `goal`, marked for the rules
 //!   ([`components::Coin`], [`components::Hazard`], [`components::Goal`]);
