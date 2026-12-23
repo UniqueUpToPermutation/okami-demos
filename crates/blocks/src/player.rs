@@ -1,7 +1,7 @@
 //! The player's colours: paints the faces it lands on (all those around its
 //! cell) or takes their colour, and its body wears it.
 //!
-//! Its moving is its scene's behaviour, `move` (`player.scene.toml`): the
+//! Its moving is its scene's behaviour, `move` (`player.prefab.toml`): the
 //! timeline that makes says where it has landed with a [`Standing`] each
 //! time a roll ends, and this block answers it.
 

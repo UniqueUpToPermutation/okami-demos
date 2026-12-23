@@ -17,8 +17,8 @@
 //!   turns it when a key is pressed.
 //!
 //! Scenes (content/scenes): `level.scene.toml` (the default scene: blocks,
-//! lights, and an instance of each of the next three), `player.scene.toml`,
-//! `controller.scene.toml`, `camera.scene.toml`. Which cells are solid comes
+//! lights, and an instance of each of the next three), `player.prefab.toml`,
+//! `controller.prefab.toml`, `camera.prefab.toml`. Which cells are solid comes
 //! from the blocks' `Collider`s, through the sim's collision world.
 
 pub mod behaviours;

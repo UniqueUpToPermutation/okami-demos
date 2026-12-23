@@ -3,7 +3,7 @@
 //! the faces it rolls across.
 //!
 //! What to draw is a [`PathHint`], kept on the controller by its scene's
-//! behaviour, `hints` (`controller.scene.toml`): the mouse moves, a
+//! behaviour, `hints` (`controller.prefab.toml`): the mouse moves, a
 //! `raycast`, `find_path`, and the game's `draw_path`
 //! ([`behaviours`](crate::behaviours)). The way is the one a click takes:
 //! the player's behaviour asks the same `find_path`, and its rolls are made

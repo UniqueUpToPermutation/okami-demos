@@ -264,10 +264,10 @@ mod tests {
             okami_sim::behaviour_catalogue::register(info).unwrap();
         }
         let scenes = [
-            ("move", include_str!("../../../content/prefabs/player.scene.toml")),
-            ("turn", include_str!("../../../content/prefabs/camera.scene.toml")),
-            ("steer", include_str!("../../../content/prefabs/controller.scene.toml")),
-            ("hints", include_str!("../../../content/prefabs/controller.scene.toml")),
+            ("move", include_str!("../../../content/prefabs/player.prefab.toml")),
+            ("turn", include_str!("../../../content/prefabs/camera.prefab.toml")),
+            ("steer", include_str!("../../../content/prefabs/controller.prefab.toml")),
+            ("hints", include_str!("../../../content/prefabs/controller.prefab.toml")),
         ];
         for (name, text) in scenes {
             let scene: toml::Table = text.parse().unwrap();

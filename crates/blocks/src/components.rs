@@ -90,7 +90,7 @@ impl Goal {
 }
 
 
-/// The player: on the root of the player's scene (`scenes/player.scene.toml`).
+/// The player: on the root of the player's scene (`prefabs/player.prefab.toml`).
 /// Where it starts is where its entity is (rounded to a cell): an empty
 /// cell beside a block.
 ///
@@ -128,7 +128,7 @@ pub struct RollGraph {}
 
 impl Component for RollGraph {}
 
-/// The character controller (`scenes/controller.scene.toml`): shows where
+/// The character controller (`prefabs/controller.prefab.toml`): shows where
 /// the player can go. Of its scene's behaviours, `steer` sends it there,
 /// `hints` says what to show.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]

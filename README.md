@@ -53,18 +53,18 @@ leave alone: Q to the left, E to the right.
 **Moving is three behaviours**, graphs in the scenes, edited in VS Code's
 Behaviours tab:
 
-- `steer` (`controller.scene.toml`): a click → `raycast` → `face_at` → the
+- `steer` (`controller.prefab.toml`): a click → `raycast` → `face_at` → the
   signal `move` to the player (beside it in the level, found by its tag,
   `player`: tags are declared in `config/engine.toml`). Then it waits for
   `arrived` (or `refused`). Its state machine, `controller`, remembers which
   (`ready` or `waiting`: a click counts only in `ready`, asked with
   `in_state`) and hides the way meanwhile: its states' animations key
   `CharacterController.show`.
-- `hints` (`controller.scene.toml`, on the same entity as `steer`): the mouse
+- `hints` (`controller.prefab.toml`, on the same entity as `steer`): the mouse
   moves → `raycast` → `face_at` → `find_path` from where the player is →
   `draw_path`. It's asked again when the player has `arrived`, as the mouse
   may not have moved.
-- `move` (`player.scene.toml`): on `move`, if its state machine, `player`,
+- `move` (`player.prefab.toml`): on `move`, if its state machine, `player`,
   is `idle` (otherwise it answers `refused`), it finds the way with okami's
   `find_path` (A* through the `NavGraph` on the level's `blocks`, found by its
   tag, `navigation`), and makes one timeline in the level for all of it, which also says
@@ -72,7 +72,7 @@ Behaviours tab:
   over (`roll_timeline`'s `then` waits for it), it answers `arrived` to
   whoever asked. How long each roll takes is its variable `roll_time`.
 
-**The camera is another**, `turn` (`camera.scene.toml`): each key sends it the
+**The camera is another**, `turn` (`camera.prefab.toml`): each key sends it the
 signal `turn` with the axis to turn about; `quarter_turn` makes the timeline.
 Pressed while it's turning (its state machine, `camera`, says so), the last
 key is kept in `next` and done after. `turn_time` is how long a quarter takes.
@@ -80,9 +80,9 @@ It turns about where its instance is in the level.
 
 **Scenes** (`content/scenes`): `level.scene.toml` (the default: blocks,
 each a `Block` + `BoxCollider` + mesh; lights; one instance each of
-the next three), `player.scene.toml` (the player and its *idle*/*rolling*
-state machine), `controller.scene.toml` (the controller's settings),
-`camera.scene.toml` (the camera, on the rig that turns it).
+the next three), `player.prefab.toml` (the player and its *idle*/*rolling*
+state machine), `controller.prefab.toml` (the controller's settings),
+`camera.prefab.toml` (the camera, on the rig that turns it).
 Meshes and materials: `content/blocks.gen.toml`.
 
 **Look without a window:** `cargo run -p blocks --example snapshot --

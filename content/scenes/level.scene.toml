@@ -16,7 +16,7 @@ name = "camera"
 [entity.Transform]
 translation = [0, 1, 0]   # the middle of the level: what it turns around
 [entity.Prefab]
-scene = "prefabs/camera.scene.toml"
+scene = "prefabs/camera.prefab.toml"
 
 # A sun from above and to the front, casting shadows; a soft ambient so
 # undersides and ceilings aren't black.
@@ -39,14 +39,14 @@ name = "player"
 [entity.Transform]
 translation = [0, 1, 0]
 [entity.Prefab]
-scene = "prefabs/player.scene.toml"
+scene = "prefabs/player.prefab.toml"
 
 [[entity]]
 name = "controller"
 [entity.Transform]    # only where its icon is in the scene editor
 translation = [-2, 2, 0]
 [entity.Prefab]
-scene = "prefabs/controller.scene.toml"
+scene = "prefabs/controller.prefab.toml"
 
 [[entity]]
 name = "blocks"
