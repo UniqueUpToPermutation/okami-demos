@@ -42,13 +42,14 @@
       "problemMatcher": []
     },
     {
-      // Into VS Code's default profile: every window has it. Needs the
-      // `code` command ("Shell Command: Install 'code' command in PATH").
+      // Into the "okami" VS Code profile, the one this project's window
+      // uses (into the default profile, this window wouldn't see it). Needs
+      // the `code` command ("Shell Command: Install 'code' command in PATH").
       "label": "okami: install extension",
       "dependsOn": "okami: package extension (.vsix)",
       "type": "shell",
       "command": "code",
-      "args": ["--install-extension", "${workspaceFolder}/.okami/tools/okami-vscode/okami-vscode.vsix", "--force"],
+      "args": ["--install-extension", "${workspaceFolder}/.okami/tools/okami-vscode/okami-vscode.vsix", "--force", "--profile", "okami"],
       "problemMatcher": []
     },
     {
