@@ -37,6 +37,7 @@ pub struct Shuttles {
     runs: HashMap<Entity, Run>,
 }
 
+#[okami_block::block]
 impl Block for Shuttles {
     fn process(&mut self, io: &Io) {
         let dt = io.read(self.step).dt;
@@ -90,6 +91,7 @@ pub struct Exit {
     reached: HashSet<Entity>,
 }
 
+#[okami_block::block]
 impl Block for Exit {
     fn process(&mut self, io: &Io) {
         let time = io.read(self.step).time;

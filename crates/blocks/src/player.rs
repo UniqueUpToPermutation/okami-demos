@@ -41,6 +41,7 @@ pub struct PlayerPaint {
     pub set_draws: Out<Store<MeshDraw>>,
 }
 
+#[okami_block::block]
 impl Block for PlayerPaint {
     fn process(&mut self, io: &Io) {
         let collision = io.read(self.collision);

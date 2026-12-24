@@ -65,6 +65,7 @@ pub struct Dig {
     pub draw: Out<DebugDraw>,
 }
 
+#[okami_block::block]
 impl Block for Dig {
     fn process(&mut self, io: &Io) {
         let (mut dig, mut build) = (false, false);

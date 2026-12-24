@@ -121,6 +121,7 @@ pub struct Run {
     states: HashMap<Entity, State>,
 }
 
+#[okami_block::block]
 impl Block for Run {
     fn process(&mut self, io: &Io) {
         let dt = io.read(self.step).dt;
@@ -196,6 +197,7 @@ pub struct FollowRunner {
     pub transforms: Out<Store<Transform>>,
 }
 
+#[okami_block::block]
 impl Block for FollowRunner {
     fn process(&mut self, io: &Io) {
         let dt = io.read(self.step).dt;

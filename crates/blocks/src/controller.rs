@@ -43,6 +43,7 @@ pub struct DrawHints {
     pub draw: Out<DebugDraw>,
 }
 
+#[okami_block::block]
 impl Block for DrawHints {
     fn process(&mut self, io: &Io) {
         let (controllers, players) = (io.read(self.controllers), io.read(self.players));

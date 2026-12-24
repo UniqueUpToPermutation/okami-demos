@@ -34,6 +34,7 @@ pub struct Navigation {
     made: BTreeSet<[i32; 3]>,
 }
 
+#[okami_block::block]
 impl OkamiBlock for Navigation {
     fn process(&mut self, io: &Io) {
         let (blocks, graphs) = (io.read(self.blocks), io.read(self.graphs));

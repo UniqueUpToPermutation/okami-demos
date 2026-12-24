@@ -47,6 +47,7 @@ impl Script {
     }
 }
 
+#[okami_block::block]
 impl Block for Script {
     fn process(&mut self, io: &Io) {
         let time = io.read(self.step).time;

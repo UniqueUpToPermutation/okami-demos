@@ -223,6 +223,7 @@ impl MazeBrush {
     }
 }
 
+#[okami_block::block]
 impl Block for MazeBrush {
     fn process(&mut self, io: &Io) {
         let events = io.read(self.events);

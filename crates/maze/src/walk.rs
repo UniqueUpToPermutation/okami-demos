@@ -83,6 +83,7 @@ pub struct Walk {
     facing: HashMap<Entity, f32>,
 }
 
+#[okami_block::block]
 impl Block for Walk {
     fn process(&mut self, io: &Io) {
         let dt = io.read(self.step).dt;

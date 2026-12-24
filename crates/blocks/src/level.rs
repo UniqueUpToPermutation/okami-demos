@@ -109,6 +109,7 @@ impl BlockBrush {
     }
 }
 
+#[okami_block::block]
 impl OkamiBlock for BlockBrush {
     fn process(&mut self, io: &Io) {
         let events = io.read(self.events);
@@ -175,6 +176,7 @@ fn pulse_place() -> Transform {
     Transform::from_translation(Vec3::new(0.0, 0.0, 0.5 + GOAL_LIFT / (TILE_HEIGHT * 2.0)))
 }
 
+#[okami_block::block]
 impl OkamiBlock for Tiles {
     fn in_editor(&self) -> bool {
         true
@@ -234,6 +236,7 @@ pub struct Level {
     complete: bool,
 }
 
+#[okami_block::block]
 impl OkamiBlock for Level {
     fn process(&mut self, io: &Io) {
         let tiles = io.read(self.tiles);

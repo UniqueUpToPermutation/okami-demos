@@ -78,6 +78,7 @@ impl Rules {
     }
 }
 
+#[okami_block::block]
 impl Block for Rules {
     fn process(&mut self, io: &Io) {
         let time = io.read(self.step).time;
