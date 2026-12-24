@@ -3,7 +3,7 @@
 //! size of its cell).
 
 use okami_block::{Block, In, Io, Out, Outbox, Ports};
-use okami_ecs::{Entity, Query, Store, WorldTransform};
+use okami_ecs::{Entity, ParentQuery, Query, Store, WorldTransform};
 use okami_sim::voxel::{BrushMade, MadeKey, PIXEL_EDITS, PixelGrid, SetPixels};
 use okami_sim::{SIM_STEP, SimStep};
 use okami_visual::{
@@ -46,16 +46,20 @@ pub struct Rules {
     pub edits: Outbox<SetPixels>,
     #[output]
     pub restart: Out<Store<Restart>>,
+    /// Which scene the flag is in: the celebration is drawn in its views.
+    #[input]
+    pub parents: In<ParentQuery>,
     #[output]
     pub draw: Out<DebugDraw>,
     /// The coins taken (grid, cell, palette number), to put back.
     #[state]
     taken: Vec<(Entity, IVec2, u32)>,
-    /// When the level began (scene time), and when it was won.
+    /// When the level began (scene time), and when it was won (where the
+    /// flag is, and its scene).
     #[state]
     began: Option<f64>,
     #[state]
-    won: Option<(f64, Vec3)>,
+    won: Option<(f64, Vec3, Entity)>,
 }
 
 impl Rules {
@@ -89,9 +93,10 @@ impl Block for Rules {
         let all: Vec<Entity> = runners.iter().map(|r| r.0).collect();
 
         // Won: celebrated, then the level again.
-        if let Some((at, flag)) = self.won {
+        if let Some((at, flag, scene)) = self.won {
             let t = (time - at) as f32;
             let mut draw = io.write(self.draw);
+            let draw = draw.scene(scene);
             for k in 0..3 {
                 let r = (t * 3.0 + k as f32 * 0.7) % 2.1;
                 draw.on_top.circle(flag, Vec3::Z, r, Vec4::new(1.0, 0.85, 0.2, 1.0 - r / 2.1));
@@ -129,10 +134,10 @@ impl Block for Rules {
                 log::info!("platformer: {} — back to the start", if spiked { "spiked" } else { "fell off" });
                 fallen.push(runner);
             }
-            if let Some((_, (_, w))) = goals.view().iter().find(|(_, (_, w))| touches(w.matrix().w_axis.truncate(), Vec2::new(0.2, 0.5))) {
+            if let Some((goal, (_, w))) = goals.view().iter().find(|(_, (_, w))| touches(w.matrix().w_axis.truncate(), Vec2::new(0.2, 0.5))) {
                 let flag = w.matrix().w_axis.truncate();
                 log::info!("platformer: the flag, in {:.1} s, with {} coins", time - began, self.taken.len() + taking.len());
-                self.won = Some((time, flag));
+                self.won = Some((time, flag, io.read(self.parents).view().scene_of(goal)));
             }
         }
         for &(grid, cell, _) in &taking {

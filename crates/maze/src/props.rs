@@ -4,7 +4,7 @@
 use std::collections::{HashMap, HashSet};
 
 use okami_block::{Block, In, Io, Out, Ports};
-use okami_ecs::{Entity, Query, Store, WorldTransform};
+use okami_ecs::{Entity, ParentQuery, Query, Store, WorldTransform};
 use okami_sim::{BodyCommands, KinematicBody, SIM_STEP, SimStep};
 use okami_visual::{
     DebugDraw, Transform,
@@ -82,6 +82,9 @@ pub struct Exit {
     pub walkers: In<Query<(Walker, WorldTransform)>>,
     #[output]
     pub draws: Out<Store<MeshDraw>>,
+    /// Which scene each goal is in: its pulse is drawn in its views.
+    #[input]
+    pub parents: In<ParentQuery>,
     #[output]
     pub draw: Out<DebugDraw>,
     /// When each goal's maze started (scene time), and the goals reached.
@@ -107,7 +110,8 @@ impl Block for Exit {
                 continue;
             }
             let pulse = 0.5 + 0.5 * (time as f32 * 4.0).sin();
-            draw.circle(pad + Vec3::Y * (0.05 + 0.25 * pulse), Vec3::Y, 0.45, Vec4::new(1.0, 0.8, 0.2, 1.0 - 0.6 * pulse));
+            let scene = draw.scene(io.read(self.parents).view().scene_of(goal));
+            scene.circle(pad + Vec3::Y * (0.05 + 0.25 * pulse), Vec3::Y, 0.45, Vec4::new(1.0, 0.8, 0.2, 1.0 - 0.6 * pulse));
             let on = walkers.view().iter().any(|(_, (_, w))| {
                 let feet = w.matrix().w_axis.truncate();
                 let off = feet - pad;

@@ -10,7 +10,7 @@
 
 use okami_block::{Block, In, Inbox, Io, Out, Outbox, Ports};
 use okami_core::{Key, KeyEvent};
-use okami_ecs::{Parent, Query, WorldTransform};
+use okami_ecs::{Parent, ParentQuery, Query, WorldTransform};
 use okami_engine::input::KEY_INPUT;
 use okami_sim::KinematicBody;
 use okami_sim::voxel::{SetVoxels, VOXEL_EDITS, VoxelGrid};
@@ -61,6 +61,9 @@ pub struct Dig {
     pub bodies: In<Query<(KinematicBody, WorldTransform)>>,
     #[outbox(requests = VOXEL_EDITS)]
     pub edits: Outbox<SetVoxels>,
+    /// Which scene each grid is in: the targeted cell is drawn in its views.
+    #[input]
+    pub parents: In<ParentQuery>,
     #[output]
     pub draw: Out<DebugDraw>,
 }
@@ -100,10 +103,11 @@ impl Block for Dig {
                         off.length() > ROOM || p.y > high.y || p.y + 1.6 < low.y
                     })
                 };
+                let scene = draw.scene(io.read(self.parents).view().scene_of(grid_entity));
                 if diggable {
-                    draw.box_lines_width(box_world(target), 2.5, DIG);
+                    scene.box_lines_width(box_world(target), 2.5, DIG);
                 } else if free {
-                    draw.box_lines_width(box_world(target), 2.5, BUILD);
+                    scene.box_lines_width(box_world(target), 2.5, BUILD);
                 }
                 if dig && diggable {
                     io.send(self.edits, SetVoxels { grid: grid_entity, cells: vec![(target, 0)] });
