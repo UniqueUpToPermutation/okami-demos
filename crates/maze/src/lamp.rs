@@ -10,7 +10,7 @@ use okami_visual::{
 };
 
 /// A lamp's properties.
-#[derive(Debug, Clone, serde::Deserialize)]
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Lamp {
     /// The light's colour (linear RGB).
