@@ -151,3 +151,14 @@ impl Component for Shuttle {}
 pub struct Goal {}
 
 impl Component for Goal {}
+
+/// How a [`Goal`]'s run goes, on the goal ([`Exit`](crate::props::Exit)):
+/// when its maze started (scene time), and whether a walker got out.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GoalRun {
+    pub started: f64,
+    pub reached: bool,
+}
+
+impl Component for GoalRun {}

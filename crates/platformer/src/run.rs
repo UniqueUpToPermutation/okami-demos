@@ -184,7 +184,8 @@ impl Block for Run {
     }
 }
 
-/// Each [`Follow`] (the camera) eased towards the first [`Runner`].
+/// Each [`Follow`] (the camera) eased towards the first [`Runner`] of its
+/// own scene.
 #[derive(Ports, Default)]
 pub struct FollowRunner {
     #[input(requests = SIM_STEP)]
@@ -202,10 +203,13 @@ impl Block for FollowRunner {
     fn process(&mut self, io: &Io) {
         let dt = io.read(self.step).dt;
         let runners = io.read(self.runners);
-        let Some(at) = runners.view().iter().next().map(|(_, (_, w))| w.matrix().w_axis.truncate()) else { return };
+        let runners = runners.view();
         let followers = io.read(self.followers);
+        let followers = followers.view();
         let mut transforms = io.write(self.transforms);
-        for (entity, (follow, transform)) in followers.view().iter() {
+        for (entity, (follow, transform)) in followers.iter() {
+            let first = runners.in_scene(followers.scene_of(entity)).next();
+            let Some(at) = first.map(|(_, (_, w))| w.matrix().w_axis.truncate()) else { continue };
             let want = at.truncate() + Vec2::from(follow.offset);
             let now = transform.translation.truncate();
             // The gap left after `dt` seconds: (1 − ease)^dt of it.

@@ -10,7 +10,7 @@
 
 use okami_block::{Block, In, Inbox, Io, Out, Outbox, Ports};
 use okami_core::{Key, KeyEvent};
-use okami_ecs::{Parent, ParentQuery, Query, WorldTransform};
+use okami_ecs::{Parent, Query, WorldTransform};
 use okami_engine::input::KEY_INPUT;
 use okami_sim::KinematicBody;
 use okami_sim::voxel::{SetVoxels, VOXEL_EDITS, VoxelGrid};
@@ -61,9 +61,6 @@ pub struct Dig {
     pub bodies: In<Query<(KinematicBody, WorldTransform)>>,
     #[outbox(requests = VOXEL_EDITS)]
     pub edits: Outbox<SetVoxels>,
-    /// Which scene each grid is in: the targeted cell is drawn in its views.
-    #[input]
-    pub parents: In<ParentQuery>,
     #[output]
     pub draw: Out<DebugDraw>,
 }
@@ -80,13 +77,16 @@ impl Block for Dig {
         }
         let (grids, walkers, faces, bodies) =
             (io.read(self.grids), io.read(self.walkers), io.read(self.faces), io.read(self.bodies));
-        let faces = faces.view();
+        let (faces, grids, bodies) = (faces.view(), grids.view(), bodies.view());
+        let walkers = walkers.view();
         let mut draw = io.write(self.draw);
-        for (walker, (_, at)) in walkers.view().iter() {
+        for (walker, (_, at)) in walkers.iter() {
+            // Its own scene's grids and bodies.
+            let scene = walkers.scene_of(walker);
             let feet = at.matrix().w_axis.truncate();
             let turn = faces.iter().find(|(_, (_, parent, _))| parent.get() == walker).map(|(_, (_, _, w))| w.matrix());
             let forward = turn.map_or(Vec3::NEG_Z, |m| m.transform_vector3(Vec3::NEG_Z));
-            for (grid_entity, (grid, _, placed)) in grids.view().iter() {
+            for (grid_entity, (grid, _, placed)) in grids.in_scene(scene) {
                 let to_grid = placed.matrix().inverse();
                 // The cell the feet are in (a little up: standing on the floor is layer 0).
                 let local = to_grid.transform_point3(feet + Vec3::Y * 0.3) / grid.cell;
@@ -96,18 +96,17 @@ impl Block for Dig {
                 let box_world = |cell: IVec3| placed.matrix() * Mat4::from_translation(grid.centre(cell)) * Mat4::from_scale(grid.cell);
                 let free = kind.is_none() && {
                     let (low, high) = (grid.corner(target), grid.corner(target) + grid.cell);
-                    bodies.view().iter().all(|(_, (_, body))| {
+                    bodies.in_scene(scene).all(|(_, (_, body))| {
                         let p = to_grid.transform_point3(body.matrix().w_axis.truncate());
                         let near = p.clamp(low, high);
                         let off = Vec3::new(p.x - near.x, 0.0, p.z - near.z);
                         off.length() > ROOM || p.y > high.y || p.y + 1.6 < low.y
                     })
                 };
-                let scene = draw.scene(io.read(self.parents).view().scene_of(grid_entity));
                 if diggable {
-                    scene.box_lines_width(box_world(target), 2.5, DIG);
+                    draw.scene(scene).box_lines_width(box_world(target), 2.5, DIG);
                 } else if free {
-                    scene.box_lines_width(box_world(target), 2.5, BUILD);
+                    draw.scene(scene).box_lines_width(box_world(target), 2.5, BUILD);
                 }
                 if dig && diggable {
                     io.send(self.edits, SetVoxels { grid: grid_entity, cells: vec![(target, 0)] });

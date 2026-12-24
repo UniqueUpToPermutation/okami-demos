@@ -81,6 +81,7 @@ fn register_components() -> Result<(), ModuleError> {
     registry.add_with_defaults::<Falls>("Falls").map_err(err)?;
     registry.add_with_defaults::<Shuttle>("Shuttle").map_err(err)?;
     registry.add_with_defaults::<Goal>("Goal").map_err(err)?;
+    registry.add::<GoalRun>("GoalRun").map_err(err)?;
     Ok(())
 }
 

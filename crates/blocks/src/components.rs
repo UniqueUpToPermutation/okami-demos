@@ -190,6 +190,27 @@ pub struct TileFace {
 
 impl Component for TileFace {}
 
+/// On a scene's root: the cells of the scene's blocks its roll graphs
+/// were made from ([`Navigation`](crate::navigation::Navigation): made
+/// again when they change). Sorted, so the same blocks make the same graph.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RollCells {
+    pub cells: std::collections::BTreeSet<[i32; 3]>,
+}
+
+impl Component for RollCells {}
+
+/// On a scene's root: whether its level is complete
+/// ([`Level`](crate::level::Level): said once).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LevelProgress {
+    pub complete: bool,
+}
+
+impl Component for LevelProgress {}
+
 /// On the entity that draws a tile's goal ([`Tiles`](crate::level::Tiles)
 /// makes one under each tile with a goal: the `goal` material's pulsing
 /// rings). Registered so a dump writes it and loading the dump reuses it

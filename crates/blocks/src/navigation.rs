@@ -10,7 +10,7 @@ use okami_sim::{NavEdge, NavGraph};
 use okami_visual::glam::{IVec3, Mat4};
 
 use crate::{
-    components::{Block, RollGraph},
+    components::{Block, RollCells, RollGraph},
     grid::{self, Face},
     level::cell_of,
 };
@@ -18,35 +18,42 @@ use crate::{
 /// The entities to give a graph: where each is, the one it has.
 pub type GraphQuery = Query<(RollGraph, Option<WorldTransform>, Option<NavGraph>)>;
 
-/// Gives each [`RollGraph`]'s entity its [`NavGraph`] ([`roll_graph`]), and
-/// again whenever a block is somewhere else.
+/// Gives each [`RollGraph`]'s entity its [`NavGraph`] ([`roll_graph`]) from
+/// its own scene's blocks, and again whenever one of them is somewhere
+/// else. The cells a scene's graphs were made from are a [`RollCells`] on
+/// its root.
 #[derive(Ports, Default)]
 pub struct Navigation {
     #[input]
     pub blocks: In<Query<(Block, WorldTransform)>>,
     #[input]
     pub graphs: In<GraphQuery>,
+    #[input]
+    pub made: In<Query<(RollCells,)>>,
     #[output]
     pub set_graphs: Out<Store<NavGraph>>,
-    /// The blocks' cells the graphs were made from (sorted, so the same
-    /// blocks make the same graph).
-    #[state]
-    made: BTreeSet<[i32; 3]>,
+    #[output]
+    pub set_made: Out<Store<RollCells>>,
 }
 
 #[okami_block::block]
 impl OkamiBlock for Navigation {
     fn process(&mut self, io: &Io) {
-        let (blocks, graphs) = (io.read(self.blocks), io.read(self.graphs));
-        let cells: BTreeSet<[i32; 3]> = blocks.view().iter().map(|(_, (_, world))| cell_of(world).to_array()).collect();
-        let changed = cells != self.made;
-        for (entity, (_, placed, graph)) in graphs.view().iter() {
-            if changed || graph.is_none() {
-                let placed = placed.map_or(Mat4::IDENTITY, |w| w.matrix());
-                io.write(self.set_graphs).set(entity, roll_graph(&cells, placed));
+        let (blocks, graphs, made) = (io.read(self.blocks), io.read(self.graphs), io.read(self.made));
+        let (blocks, made) = (blocks.view(), made.view());
+        for (scene, graphs) in graphs.view().by_scene() {
+            let cells: BTreeSet<[i32; 3]> = blocks.in_scene(scene).map(|(_, (_, world))| cell_of(world).to_array()).collect();
+            let changed = made.get(scene).is_none_or(|(m,)| m.cells != cells);
+            for (entity, (_, placed, graph)) in graphs {
+                if changed || graph.is_none() {
+                    let placed = placed.map_or(Mat4::IDENTITY, |w| w.matrix());
+                    io.write(self.set_graphs).set(entity, roll_graph(&cells, placed));
+                }
+            }
+            if changed {
+                io.write(self.set_made).set(scene, RollCells { cells });
             }
         }
-        self.made = cells;
     }
 }
 

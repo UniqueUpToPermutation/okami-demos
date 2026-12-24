@@ -47,13 +47,16 @@ impl Block for PlayerPaint {
         let collision = io.read(self.collision);
         let (players, bodies, tiles) = (io.read(self.players), io.read(self.bodies), io.read(self.tiles));
 
-        for (entity, (player, world, before, standing)) in players.view().iter() {
+        let players = players.view();
+        for (entity, (player, world, before, standing)) in players.iter() {
+            // Its own scene's level and tiles.
+            let scene = players.scene_of(entity);
             let mut state =
                 before.copied().unwrap_or_else(|| PlayerState { cell: cell_of(world), color: player.color });
             // Landed: every face since the one it stood on.
             for &onto in standing.map_or(&[][..], |s| landed_since(&s.landed, state.cell)) {
                 state.cell = onto.cell();
-                state.color = self.land(io, &tiles, onto, solid(&collision), state.color);
+                state.color = self.land(io, &tiles, scene, onto, solid(collision.in_scene(scene)), state.color);
             }
             if before != Some(&state) {
                 io.write(self.set_states).set(entity, state);
@@ -81,13 +84,14 @@ fn landed_since(landed: &[BlockFace], cell: IVec3) -> &[BlockFace] {
 
 impl PlayerPaint {
     /// Landing with `color` after rolling onto `onto`, on every face around
-    /// the cell there: the white ones are painted that colour; a painted one
+    /// the cell there (in `scene`, its root): the white ones are painted that colour; a painted one
     /// gives the player its colour ([`Paint::after_landing`]). Returns the
     /// player's colour now.
     fn land(
         &self,
         io: &Io,
         tiles: &Query<(Tile, TileFace, WorldTransform, MeshDraw)>,
+        scene: Entity,
         onto: BlockFace,
         solid: impl Fn(IVec3) -> bool,
         color: Paint,
@@ -97,7 +101,7 @@ impl PlayerPaint {
         faces.sort_by_key(|&face| face != onto); // the one it rolled onto first
         // A face with no tile (not made yet): nothing to paint.
         let landed: Vec<_> =
-            faces.iter().filter_map(|&at| tiles.iter().find(|(_, (_, face, world, _))| face.at(world) == at)).collect();
+            faces.iter().filter_map(|&at| tiles.in_scene(scene).find(|(_, (_, face, world, _))| face.at(world) == at)).collect();
         for &(entity, (tile, _, _, draw)) in landed.iter().filter(|(_, (t, ..))| t.paint == Paint::White) {
             paint_tile(io, self.set_tiles, self.set_draws, entity, *tile, draw, color);
         }

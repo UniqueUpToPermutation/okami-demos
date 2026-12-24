@@ -13,7 +13,7 @@
 //! the behaviour says what, when it changes, and this draws it every step.
 
 use okami_block::{Block, In, Io, Out, Ports};
-use okami_ecs::{ParentQuery, Query, WorldTransform};
+use okami_ecs::{Query, WorldTransform};
 use okami_sim::{COLLISION_WORLD, Collision};
 use okami_visual::{
     DebugDraw, SceneDraw,
@@ -39,9 +39,6 @@ pub struct DrawHints {
     pub controllers: In<Query<(CharacterController, PathHint)>>,
     #[input]
     pub players: In<Query<(PlayerState, WorldTransform)>>,
-    /// Which scene the player is in: the hints are drawn in its views.
-    #[input]
-    pub parents: In<ParentQuery>,
     #[output]
     pub draw: Out<DebugDraw>,
 }
@@ -51,25 +48,28 @@ impl Block for DrawHints {
     fn process(&mut self, io: &Io) {
         let (controllers, players) = (io.read(self.controllers), io.read(self.players));
         let (controllers, players) = (controllers.view(), players.view());
-        let Some((_, (settings, PathHint { rolls }))) = controllers.iter().next() else { return };
-        let Some((player, (state, world))) = players.iter().next() else { return };
-        let (Some(first), Some(last)) = (rolls.first(), rolls.last()) else { return };
-        // Only from where it stands: not on its way, nor a way from before.
-        let at = world.matrix().w_axis.truncate();
-        if !settings.show || first.from != state.cell || !at.abs_diff_eq(state.cell.as_vec3(), 1e-3) {
-            return;
-        }
-        // Every face it would stand on there, not only the one rolled onto:
-        // landing paints them all.
         let collision = io.read(self.collision);
         let mut draw = io.write(self.draw);
-        let draw = draw.scene(io.read(self.parents).view().scene_of(player));
-        let color = state.color.color();
-        for face in grid::contacts(last.to, solid(&collision)) {
-            outline(draw, face, settings.line_width * 1.6, color);
-            fill(draw, face, color.truncate().lerp(Vec3::ONE, 0.35).extend(1.0));
+        // Each scene's player, by its own controller, against its own level.
+        for (scene, players) in players.by_scene() {
+            let Some(&(_, (state, world))) = players.first() else { continue };
+            let Some((_, (settings, PathHint { rolls }))) = controllers.in_scene(scene).next() else { continue };
+            let (Some(first), Some(last)) = (rolls.first(), rolls.last()) else { continue };
+            // Only from where it stands: not on its way, nor a way from before.
+            let at = world.matrix().w_axis.truncate();
+            if !settings.show || first.from != state.cell || !at.abs_diff_eq(state.cell.as_vec3(), 1e-3) {
+                continue;
+            }
+            // Every face it would stand on there, not only the one rolled
+            // onto: landing paints them all.
+            let draw = draw.scene(scene);
+            let color = state.color.color();
+            for face in grid::contacts(last.to, solid(collision.in_scene(scene))) {
+                outline(draw, face, settings.line_width * 1.6, color);
+                fill(draw, face, color.truncate().lerp(Vec3::ONE, 0.35).extend(1.0));
+            }
+            draw_way(draw, rolls, settings.line_width * 2.0, color);
         }
-        draw_way(draw, rolls, settings.line_width * 2.0, color);
     }
 }
 

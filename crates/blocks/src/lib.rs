@@ -78,6 +78,8 @@ fn register_components() -> Result<(), ModuleError> {
     registry.add_with_defaults::<Block>("Block").map_err(err)?;
     registry.add_with_defaults::<Tile>("Tile").map_err(err)?;
     registry.add::<TileFace>("TileFace").map_err(err)?;
+    registry.add::<RollCells>("RollCells").map_err(err)?;
+    registry.add::<LevelProgress>("LevelProgress").map_err(err)?;
     registry.add_with_defaults::<GoalPulse>("GoalPulse").map_err(err)?;
     registry.add_with_defaults::<Player>("Player").map_err(err)?;
     registry.add_with_defaults::<PlayerBody>("PlayerBody").map_err(err)?;

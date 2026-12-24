@@ -20,7 +20,7 @@ use okami_visual::{
 
 use crate::{
     level_layer,
-    components::{Block, GoalPulse, Paint, Tile, TileFace},
+    components::{Block, GoalPulse, LevelProgress, Paint, Tile, TileFace},
     grid::Face,
 };
 
@@ -226,31 +226,31 @@ impl OkamiBlock for Tiles {
     }
 }
 
-/// The level: says once when every goal is met. Only when played.
+/// Each scene's level: says once when every goal is met (a
+/// [`LevelProgress`] on the scene's root). Only when played.
 #[derive(Ports, Default)]
 pub struct Level {
     #[input]
     pub tiles: In<Query<(Tile,)>>,
-    /// Every goal was met (said once).
-    #[state]
-    complete: bool,
+    #[input]
+    pub progress: In<Query<(LevelProgress,)>>,
+    #[output]
+    pub set_progress: Out<Store<LevelProgress>>,
 }
 
 #[okami_block::block]
 impl OkamiBlock for Level {
     fn process(&mut self, io: &Io) {
-        let tiles = io.read(self.tiles);
-        let tiles = tiles.view();
-        if tiles.is_empty() {
-            // No level (yet, or any more): the next one starts afresh.
-            self.complete = false;
-            return;
-        }
-        let goals = tiles.iter().filter_map(|(_, (tile,))| tile.goal.paint().map(|want| tile.paint == want));
-        let (goals, met) = goals.fold((0, 0), |(n, met), done| (n + 1, met + done as usize));
-        if goals > 0 && met == goals && !self.complete {
-            self.complete = true;
-            log::info!("level complete: all {goals} goals painted");
+        let (tiles, progress) = (io.read(self.tiles), io.read(self.progress));
+        let progress = progress.view();
+        for (scene, tiles) in tiles.view().by_scene() {
+            let goals = tiles.iter().filter_map(|(_, (tile,))| tile.goal.paint().map(|want| tile.paint == want));
+            let (goals, met) = goals.fold((0, 0), |(n, met), done| (n + 1, met + done as usize));
+            let complete = progress.get(scene).is_some_and(|(p,)| p.complete);
+            if goals > 0 && met == goals && !complete {
+                io.write(self.set_progress).set(scene, LevelProgress { complete: true });
+                log::info!("level complete: all {goals} goals painted");
+            }
         }
     }
 }
