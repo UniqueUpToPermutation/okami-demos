@@ -1,0 +1,321 @@
+# A courtyard made of CSG (okami's docs/design/csg.md): one `Csg` object,
+# `courtyard`, whose children with a `CsgShape` are its boxes and wedges,
+# combined when the game starts: unions first, then subtractions (the gate,
+# the doors, the windows, the arch, the pit), each face finished by its
+# face brush. Walk it with the maze's character: WASD or the arrows, Space
+# jumps. Up the ramp to the platform, over the kerb, into the pit and out,
+# through the arch. Every face collides, drawn or not.
+#
+# The pillars' tops are `lamp` faces: a face brush type of the game's
+# (crates/maze/src/lamp.rs), drawn glowing with a point light in front.
+#
+# Run it with `OKAMI_SCENE=scenes/csg.scene.toml cargo run -p app`, or ▶
+# here. Move a primitive with the gizmo and the courtyard is built again.
+
+[[entity]]
+name = "sun"
+[entity.Transform]
+translation = [6, 8, 6]   # only where its icon is in the scene editor
+rotation_degrees = [-50, 35, 0]
+[entity.Light]
+kind = "directional"
+color = [1.0, 0.93, 0.85]
+intensity = 0.9
+shadows = true
+[entity.Ambient]
+color = [0.65, 0.75, 1.0]
+intensity = 0.25
+
+# ------------------------------------------------------------------------
+# The courtyard: stone wherever a face names no brush.
+
+[[entity]]
+name = "courtyard"
+[entity.Transform]
+[entity.Csg]
+brush = { type = "material", material = "#stone.material", uv = { scale = 2.0 } }
+layers = ["level"]
+
+[[entity]]
+name = "floor"
+parent = "courtyard"
+[entity.Transform]
+translation = [0, -0.5, 0]
+[entity.CsgShape]
+shape = { box = { size = [18, 1, 18] } }
+faces.top = { type = "material", material = "#tiles.material", uv = { scale = 2.0 } }
+
+[[entity]]
+name = "back wall"
+parent = "courtyard"
+[entity.Transform]
+translation = [0, 1.5, -8.75]
+[entity.CsgShape]
+shape = { box = { size = [18, 3, 0.5] } }
+
+[[entity]]
+name = "left wall"
+parent = "courtyard"
+[entity.Transform]
+translation = [-8.75, 1.5, 0]
+[entity.CsgShape]
+shape = { box = { size = [0.5, 3, 18] } }
+
+[[entity]]
+name = "right wall"
+parent = "courtyard"
+[entity.Transform]
+translation = [8.75, 1.5, 0]
+[entity.CsgShape]
+shape = { box = { size = [0.5, 3, 18] } }
+
+# Low, so the camera sees over it.
+[[entity]]
+name = "front wall"
+parent = "courtyard"
+[entity.Transform]
+translation = [0, 0.6, 8.75]
+[entity.CsgShape]
+shape = { box = { size = [18, 1.2, 0.5] } }
+
+# A raised platform at the back left, 1.5 high, its top planks.
+[[entity]]
+name = "platform"
+parent = "courtyard"
+[entity.Transform]
+translation = [-5, 0.75, -5.5]
+[entity.CsgShape]
+shape = { box = { size = [7, 1.5, 6] } }
+faces.top = { type = "material", material = "#planks.material", uv = { scale = 2.0, rotation = 90 } }
+
+# The ramp up to it: a wedge rising towards −z, to the platform's edge.
+[[entity]]
+name = "ramp"
+parent = "courtyard"
+[entity.Transform]
+translation = [-3, 0.75, 0]
+[entity.CsgShape]
+shape = { wedge = { size = [2.5, 1.5, 5] } }
+faces.slope = { type = "material", material = "#planks.material", uv = { scale = 2.0, rotation = 90 } }
+
+# A ledge to jump onto (0.7: more than a step, less than a jump) and a
+# kerb to step over (0.25).
+[[entity]]
+name = "ledge"
+parent = "courtyard"
+[entity.Transform]
+translation = [7, 0.35, -5.5]
+[entity.CsgShape]
+shape = { box = { size = [2.5, 0.7, 2.5] } }
+
+[[entity]]
+name = "kerb"
+parent = "courtyard"
+[entity.Transform]
+translation = [0, 0.125, 3]
+[entity.CsgShape]
+shape = { box = { size = [5, 0.25, 0.4] } }
+
+# A wall across the middle right, the arch cut through it.
+[[entity]]
+name = "arch wall"
+parent = "courtyard"
+[entity.Transform]
+translation = [4.5, 1.4, -1]
+[entity.CsgShape]
+shape = { box = { size = [8, 2.8, 0.6] } }
+
+# Pillars, each topped by a lamp (the game's face brush type).
+[[entity]]
+name = "pillar"
+parent = "courtyard"
+[entity.Transform]
+translation = [2, 1.25, -5]
+[entity.CsgShape]
+shape = { box = { size = [0.8, 2.5, 0.8] } }
+faces.top = { type = "lamp", color = [1.0, 0.6, 0.3], intensity = 4.0 }
+
+[[entity]]
+name = "pillar 2"
+parent = "courtyard"
+[entity.Transform]
+translation = [6.5, 1.25, 2]
+[entity.CsgShape]
+shape = { box = { size = [0.8, 2.5, 0.8] } }
+faces.top = { type = "lamp", color = [0.3, 0.6, 1.0], intensity = 4.0 }
+
+[[entity]]
+name = "platform pillar"
+parent = "courtyard"
+[entity.Transform]
+translation = [-7.5, 2.1, -7.5]
+[entity.CsgShape]
+shape = { box = { size = [0.6, 1.2, 0.6] } }
+faces.top = { type = "lamp", color = [0.5, 1.0, 0.5], intensity = 3.0 }
+
+# ---- Cut out (after every union, whatever the order). A hole's faces are
+# its cutter's: the arch's floor is planks.
+
+[[entity]]
+name = "gate"
+parent = "courtyard"
+[entity.Transform]
+translation = [0, 1, 8.75]
+[entity.CsgShape]
+shape = { box = { size = [2.4, 2, 1] } }
+op = "subtract"
+
+[[entity]]
+name = "back door"
+parent = "courtyard"
+[entity.Transform]
+translation = [3, 1.2, -8.75]
+[entity.CsgShape]
+shape = { box = { size = [1.6, 2.4, 1] } }
+op = "subtract"
+
+[[entity]]
+name = "window"
+parent = "courtyard"
+[entity.Transform]
+translation = [-8.75, 1.8, 2]
+[entity.CsgShape]
+shape = { box = { size = [1, 1, 1.2] } }
+op = "subtract"
+
+[[entity]]
+name = "window 2"
+parent = "courtyard"
+[entity.Transform]
+translation = [-8.75, 1.8, 5]
+[entity.CsgShape]
+shape = { box = { size = [1, 1, 1.2] } }
+op = "subtract"
+
+[[entity]]
+name = "arch"
+parent = "courtyard"
+[entity.Transform]
+translation = [4.5, 1.1, -1]
+[entity.CsgShape]
+shape = { box = { size = [1.8, 2.2, 1] } }
+op = "subtract"
+faces.bottom = { type = "material", material = "#planks.material" }
+
+# A pit 0.6 deep: jump out (a jump reaches 0.82).
+[[entity]]
+name = "pit"
+parent = "courtyard"
+[entity.Transform]
+translation = [4, -0.3, 5]
+[entity.CsgShape]
+shape = { box = { size = [3, 0.6, 3] } }
+op = "subtract"
+faces.bottom = { type = "material", material = "#planks.material", uv = { scale = 2.0 } }
+
+# ------------------------------------------------------------------------
+# The character (the maze's, crates/maze): a kinematic capsule walked by
+# the keys, starting inside the gate.
+
+[[entity]]
+name = "player"
+[entity.Transform]
+translation = [0, 0.02, 6]
+[entity.Collider]
+shape = { capsule = { radius = 0.3, half_height = 0.5 } }
+offset = [0, 0.8, 0]
+layers = ["player"]
+[entity.KinematicBody]
+mass = 80.0
+[entity.Walker]
+
+[[entity]]
+name = "body"
+parent = "player"
+[entity.Transform]
+[entity.Facing]
+
+[[entity]]
+name = "torso"
+parent = "body"
+[entity.Transform]
+translation = [0, 0.8, 0]
+scale = [0.6, 1.6, 0.6]
+[entity.MeshDraw]
+mesh = "maze.gen.toml#character.mesh"
+material = "maze.gen.toml#character.material"
+color = [0.15, 0.75, 0.85, 1]
+
+[[entity]]
+name = "left eye"
+parent = "body"
+[entity.Transform]
+translation = [-0.11, 1.3, -0.24]
+scale = [0.12, 0.12, 0.12]
+[entity.MeshDraw]
+mesh = "maze.gen.toml#character.mesh"
+material = "maze.gen.toml#block.material"
+color = [0.02, 0.02, 0.03, 1]
+
+[[entity]]
+name = "right eye"
+parent = "body"
+[entity.Transform]
+translation = [0.11, 1.3, -0.24]
+scale = [0.12, 0.12, 0.12]
+[entity.MeshDraw]
+mesh = "maze.gen.toml#character.mesh"
+material = "maze.gen.toml#block.material"
+color = [0.02, 0.02, 0.03, 1]
+
+# The camera follows the character, looking down over it along −z.
+[[entity]]
+name = "camera"
+parent = "player"
+[entity.Transform]
+translation = [0, 9, 5.5]
+rotation_degrees = [-58, 0, 0]
+[entity.Camera]
+tonemap = "aces"
+
+# ------------------------------------------------------------------------
+# Materials, lit by the sun, the sky's ambient light and the lamps.
+
+[generators.stone]
+# Pale stone blocks.
+
+[generators.stone.nodes]
+bricks = { op = "engine:functions/bricks", count = [2.0, 4.0], mortar = 0.015 }
+base   = { op = "mix", a = [0.28, 0.26, 0.24], b = [0.66, 0.63, 0.58], t = "bricks.brick" }
+lit    = { op = "engine:functions/lambert", base_color = "base" }
+
+[generators.stone.outputs.material]
+kind = "material"
+domain = "mesh"
+color = { op = "add", a = "lit.color", b = { op = "mul", a = "base", b = 0.1 } }
+
+[generators.tiles]
+# Floor tiles, light and dark.
+
+[generators.tiles.nodes]
+squares = { op = "engine:functions/checker", cells = [4.0, 4.0] }
+base    = { op = "mix", a = [0.5, 0.45, 0.38], b = [0.76, 0.72, 0.64], t = "squares.value" }
+lit     = { op = "engine:functions/lambert", base_color = "base" }
+
+[generators.tiles.outputs.material]
+kind = "material"
+domain = "mesh"
+color = { op = "add", a = "lit.color", b = { op = "mul", a = "base", b = 0.1 } }
+
+[generators.planks]
+# Wooden planks.
+
+[generators.planks.nodes]
+boards = { op = "engine:functions/bricks", count = [1.0, 6.0], mortar = 0.01, offset = 0.37 }
+base   = { op = "mix", a = [0.25, 0.14, 0.07], b = [0.6, 0.38, 0.2], t = "boards.brick" }
+lit    = { op = "engine:functions/lambert", base_color = "base" }
+
+[generators.planks.outputs.material]
+kind = "material"
+domain = "mesh"
+color = { op = "add", a = "lit.color", b = { op = "mul", a = "base", b = 0.1 } }

@@ -13,7 +13,8 @@
 //!   velocity, adds gravity (the game's, not okami's) and turns its body;
 //! - [`props::Shuttles`] runs the elevators, [`props::Exit`] watches the goal;
 //! - [`dig::Dig`] digs and builds cells at run time (`SetVoxels`): the
-//!   chunk generator builds the maze again around them.
+//!   chunk generator builds the maze again around them;
+//! - [`lamp`]: the `lamp` face brush of CSG objects (`content/scenes/csg.scene.toml`).
 //!
 //! Scene: `content/scenes/maze.scene.toml`. Run it with
 //! `OKAMI_SCENE=scenes/maze.scene.toml cargo run -p app`, or ▶ in the scene
@@ -23,6 +24,7 @@
 pub mod build;
 pub mod components;
 pub mod dig;
+pub mod lamp;
 pub mod props;
 pub mod walk;
 
@@ -36,7 +38,7 @@ pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
     let cube = load::<Mesh>(game, "maze.gen.toml#block.mesh")?;
     let solid = load::<Material>(game, "maze.gen.toml#block.material")?;
     let glow = load::<Material>(game, "maze.gen.toml#glow.material")?;
-    let assets = build::MazeAssets { cube, solid, glow };
+    let assets = build::MazeAssets { cube, solid, glow: glow.clone() };
     for kind in build::THINGS {
         let assets = assets.clone();
         let brush = game.voxel_brush(kind, 0, move || build::MazeBrush::new(kind, assets.clone())).set(SET);
@@ -52,6 +54,8 @@ pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
         }
     }
     game.chunk_generator::<components::Maze>(move |maze, chunk| build::chunk(maze, chunk, &assets));
+    let lamp_glow = glow.clone();
+    game.face_brush_type::<lamp::Lamp>("lamp", move |p, face| lamp::make(p, face, &lamp_glow));
     game.add("walk", walk::Walk::default);
     game.add("shuttles", props::Shuttles::default);
     game.add("exit", props::Exit::default);
