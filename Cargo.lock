@@ -2410,6 +2410,9 @@ dependencies = [
 [[package]]
 name = "okami-core"
 version = "0.1.0"
+dependencies = [
+ "web-time",
+]
 
 [[package]]
 name = "okami-ecs"
@@ -2464,6 +2467,8 @@ dependencies = [
  "serde",
  "thiserror 2.0.21",
  "toml",
+ "wasm-bindgen",
+ "web-sys",
 ]
 
 [[package]]
@@ -2565,6 +2570,7 @@ dependencies = [
  "okami-engine",
  "okami-protocol",
  "serde",
+ "web-sys",
  "winit",
 ]
 
@@ -2575,6 +2581,7 @@ dependencies = [
  "bytemuck",
  "glam 0.34.2",
  "log",
+ "naga",
  "okami-asset",
  "okami-block",
  "okami-core",
@@ -2586,6 +2593,7 @@ dependencies = [
  "serde",
  "thiserror 2.0.21",
  "toml",
+ "wasm-bindgen-futures",
  "wgpu",
 ]
 
