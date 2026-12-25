@@ -18,8 +18,11 @@ fn the_scene_opens_flat_in_the_editor() {
     session.resize(640, 360);
     let text = std::fs::read_to_string(project.join("content/scenes/platformer.scene.toml")).unwrap();
     session.scene(&text).expect("the scene loads");
-    // The grid's content brush set reaches the palette, each tile an
-    // icon cut from the atlas.
+    // Brush mode on and the tiles' grid selected (csg.md §9: brush mode
+    // works on the selected grid, nothing else): its content brush set
+    // reaches the palette, each tile an icon cut from the atlas.
+    session.set_brush(true);
+    session.select(Some(5));
     for _ in 0..200 {
         if !session.brush_sets.is_empty() {
             break;
@@ -34,6 +37,9 @@ fn the_scene_opens_flat_in_the_editor() {
     assert_eq!(sets[0].kinds, ["ground", "dirt", "brick", "coin", "spike", "flag"]);
     assert_eq!(icons.len(), 6);
     assert!(icons.iter().all(|i| i.image.ends_with("platformer.png") && i.part.is_some()), "{icons:?}");
+    // Nothing selected again for the picture (no outline over the tiles).
+    session.set_brush(false);
+    session.select(None);
     session.home();
     // Until the tiles are drawn (their material and atlas loaded).
     let sky = |p: &[u8]| p[2] > 200 && p[0] < 200;
