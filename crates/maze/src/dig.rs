@@ -8,12 +8,12 @@
 //! The cell faced is drawn: orange where F would dig, green where G would
 //! build.
 
-use okami_block::{Block, In, Inbox, Io, Out, Outbox, Ports};
+use okami_block::{Block, In, Inbox, Io, Out, Ports};
 use okami_core::{Key, KeyEvent};
 use okami_ecs::{Parent, Query, WorldTransform};
 use okami_engine::input::KEY_INPUT;
-use okami_sim::KinematicBody;
-use okami_sim::voxel::{SetVoxels, VOXEL_EDITS, VoxelGrid};
+use okami_sim::{KinematicBody, Messages};
+use okami_sim::voxel::{SetVoxels, VoxelGrid};
 use okami_visual::{
     DebugDraw,
     glam::{IVec3, Mat4, Vec3, Vec4},
@@ -59,8 +59,8 @@ pub struct Dig {
     /// What a new wall mustn't go onto.
     #[input]
     pub bodies: In<Query<(KinematicBody, WorldTransform)>>,
-    #[outbox(requests = VOXEL_EDITS)]
-    pub edits: Outbox<SetVoxels>,
+    #[output]
+    pub edits: Out<Messages<SetVoxels>>,
     #[output]
     pub draw: Out<DebugDraw>,
 }
@@ -109,11 +109,11 @@ impl Block for Dig {
                     draw.scene(scene).box_lines_width(box_world(target), 2.5, BUILD);
                 }
                 if dig && diggable {
-                    io.send(self.edits, SetVoxels { grid: grid_entity, cells: vec![(target, 0)] });
+                    io.write(self.edits).send(SetVoxels { grid: grid_entity, cells: vec![(target, 0)] });
                 } else if build && free {
                     // The palette has a wall (the maze's own); else nothing to build.
                     if let Some(id) = grid.palette.id_of(BUILT) {
-                        io.send(self.edits, SetVoxels { grid: grid_entity, cells: vec![(target, id)] });
+                        io.write(self.edits).send(SetVoxels { grid: grid_entity, cells: vec![(target, id)] });
                     }
                 }
             }

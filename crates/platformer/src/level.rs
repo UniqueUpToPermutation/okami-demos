@@ -2,10 +2,10 @@
 //! Its solid tiles are the engine's `collider` brushes (each a box the
 //! size of its cell).
 
-use okami_block::{Block, In, Io, Out, Outbox, Ports};
+use okami_block::{Block, In, Io, Out, Ports};
 use okami_ecs::{Component, Despawn, Entity, Parent, Query, Spawn, Store, WorldTransform};
-use okami_sim::voxel::{BrushMade, MadeKey, PIXEL_EDITS, PixelGrid, SetPixels};
-use okami_sim::{SIM_STEP, SimStep};
+use okami_sim::voxel::{BrushMade, MadeKey, PixelGrid, SetPixels};
+use okami_sim::{Messages, SIM_STEP, SignalMail, SimStep};
 use okami_visual::{
     InstanceValues, Param, RenderSceneGlobals, Transform,
     glam::{IVec2, Vec2, Vec3},
@@ -15,6 +15,7 @@ use okami_visual::{
 
 use crate::components::{Coin, Goal, Hazard, Runner};
 use crate::run::Restart;
+use crate::signals::send_back;
 
 /// Below this, a runner has fallen off the level.
 const FALLEN: f32 = -12.0;
@@ -59,7 +60,8 @@ impl Component for Rings {}
 
 /// Each scene's level's rules, for its [`Runner`]s against its own coins,
 /// spikes and flag: a [`Coin`] touched is taken (its cell erased:
-/// `SetPixels`), [`Hazard`]s or falling off start it again ([`Restart`]),
+/// `SetPixels`), [`Hazard`]s or falling off send it back to its start (the
+/// signal `restart`, which its behaviour answers),
 /// the [`Goal`] wins: said, celebrated, then the level starts again with
 /// its coins back. How each level goes is a [`LevelState`] on its root.
 #[derive(Ports)]
@@ -76,10 +78,10 @@ pub struct Rules {
     pub goals: In<Query<(Goal, WorldTransform)>>,
     #[input]
     pub grids: In<Query<(PixelGrid,)>>,
-    #[outbox(requests = PIXEL_EDITS)]
-    pub edits: Outbox<SetPixels>,
     #[output]
-    pub restart: Out<Store<Restart>>,
+    pub edits: Out<Messages<SetPixels>>,
+    #[output]
+    pub signals: Out<Messages<SignalMail>>,
     #[input]
     pub levels: In<Query<(LevelState,)>>,
     #[output]
@@ -118,8 +120,8 @@ impl Rules {
             hazards: In::default(),
             goals: In::default(),
             grids: In::default(),
-            edits: Outbox::default(),
-            restart: Out::default(),
+            edits: Out::default(),
+            signals: Out::default(),
             levels: In::default(),
             set_levels: Out::default(),
             clocks: In::default(),
@@ -151,10 +153,10 @@ impl Rules {
     }
 
     /// The level again: every runner to its start, every coin back.
-    fn again(&self, io: &Io, level: &mut LevelState, runners: &[Entity]) {
-        let mut restart = io.write(self.restart);
+    fn again(&self, io: &Io, scene: Entity, level: &mut LevelState, runners: &[Entity]) {
+        let mut signals = io.write(self.signals);
         for &runner in runners {
-            restart.set(runner, Restart {});
+            send_back(&mut signals, runner, scene);
         }
         let mut by_grid: Vec<(Entity, Vec<(IVec2, u32)>)> = Vec::new();
         for (grid, cell, id) in level.taken.drain(..) {
@@ -164,7 +166,7 @@ impl Rules {
             }
         }
         for (grid, cells) in by_grid {
-            io.send(self.edits, SetPixels { grid, cells });
+            io.write(self.edits).send(SetPixels { grid, cells });
         }
     }
 }
@@ -213,13 +215,14 @@ impl Rules {
                 }
                 level.won = None;
                 level.began = time;
-                self.again(io, level, &all);
+                self.again(io, scene, level, &all);
             }
             return;
         }
 
         let mut taking: Vec<(Entity, IVec2, u32)> = Vec::new();
-        let mut fallen: Vec<Entity> = Vec::new();
+        // Each runner sent back, and what did it.
+        let mut fallen: Vec<(Entity, Entity)> = Vec::new();
         for &(runner, feet, restarting) in runners {
             if restarting {
                 continue;
@@ -237,10 +240,10 @@ impl Rules {
                 }
             }
             // Spikes: their lower part.
-            let spiked = hazards.in_scene(scene).any(|(_, (_, w))| touches(w.matrix().w_axis.truncate() - Vec3::Y * 0.2, Vec2::new(0.35, 0.25)));
-            if spiked || feet.y < FALLEN {
-                log::info!("platformer: {} — back to the start", if spiked { "spiked" } else { "fell off" });
-                fallen.push(runner);
+            let spikes = hazards.in_scene(scene).find(|(_, (_, w))| touches(w.matrix().w_axis.truncate() - Vec3::Y * 0.2, Vec2::new(0.35, 0.25)));
+            if spikes.is_some() || feet.y < FALLEN {
+                log::info!("platformer: {} — back to the start", if spikes.is_some() { "spiked" } else { "fell off" });
+                fallen.push((runner, spikes.map_or(scene, |(spikes, _)| spikes)));
             }
             if let Some((flag, _)) = goals.in_scene(scene).find(|(_, (_, w))| touches(w.matrix().w_axis.truncate(), Vec2::new(0.2, 0.5))) {
                 log::info!("platformer: the flag, in {:.1} s, with {} coins", time - level.began, level.taken.len() + taking.len());
@@ -251,13 +254,13 @@ impl Rules {
             }
         }
         for &(grid, cell, _) in &taking {
-            io.send(self.edits, SetPixels { grid, cells: vec![(cell, 0)] });
+            io.write(self.edits).send(SetPixels { grid, cells: vec![(cell, 0)] });
         }
         level.taken.extend(taking);
         if !fallen.is_empty() {
-            let mut restart = io.write(self.restart);
-            for runner in fallen {
-                restart.set(runner, Restart {});
+            let mut signals = io.write(self.signals);
+            for (runner, from) in fallen {
+                send_back(&mut signals, runner, from);
             }
         }
     }

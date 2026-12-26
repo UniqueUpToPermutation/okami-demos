@@ -188,8 +188,8 @@ in the scene editor with `platformer.scene.toml` open. Paint the level with B
 - `level.rs`: the `platforms` chunk generator merges the solid tiles
   (ground, dirt, brick) into rectangles (okami's `Collider2D`: 3D colliders
   flattened onto z = 0; a body with one never moves along z). `Rules` takes coins (their
-  cells erased at run time) and restarts the runner on spikes or after a
-  fall; the flag celebrates and starts the level again.
+  cells erased at run time) and sends the runner the signal `restart` on spikes or
+  after a fall (`signals.rs`; the runner's behaviour, in the scene, answers it); the flag celebrates and starts the level again.
 - `run.rs`: `Run` turns the keys into the runner's velocity on a kinematic
   body (gravity, coyote time, a jump buffer, a jump cut when the key is
   let go) and shows the runner's sprite. Velocities and the restart's teleport go to okami's body solver as `BodyCommands`.
@@ -197,7 +197,9 @@ in the scene editor with `platformer.scene.toml` open. Paint the level with B
 
 **Tests:** `tests/play.rs` plays it by keys (land, run into the bricks,
 jump onto them for the coin, fall off and start again); `tests/editor.rs`
-opens it in the editor (flat).
+opens it in the editor (flat); `tests/rewind.rs` plays every ten steps twice,
+going back in between, and compares (okami's docs/design/multiplayer.md): state
+kept outside a component fails it.
 
 **Look without a window:** `cargo run -p platformer --example snapshot -- out.png`.
 

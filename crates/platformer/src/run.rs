@@ -8,7 +8,7 @@
 //! ground), set this step's `KinematicBody::velocity`. The velocity set now
 //! moves the body next step.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use okami_block::{Block, In, Inbox, Io, Out, Ports};
 use okami_core::{Key, KeyEvent};
@@ -24,7 +24,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::components::{Follow, Look, Runner};
 
-/// Put on a [`Runner`] (by the rules) to take it back to where it began;
+/// Put on a [`Runner`] (by its behaviour, when the rules say `restart`) to take it back to where it began;
 /// [`Run`] takes it off once it's there.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Restart {}
@@ -36,7 +36,7 @@ pub const STANDING: u32 = 11;
 pub const JUMPING: u32 = 12;
 
 /// Which way the keys run: −1, 0 or 1.
-pub fn direction(held: &HashSet<Key>) -> f32 {
+pub fn direction(held: &[Key]) -> f32 {
     let any = |keys: [Key; 2]| keys.iter().any(|k| held.contains(k));
     (any([Key::KeyD, Key::ArrowRight]) as i32 - any([Key::KeyA, Key::ArrowLeft]) as i32) as f32
 }
@@ -83,16 +83,39 @@ pub fn run(runner: &Runner, last: &KinematicMotion, intent: Intent, dt: f32) -> 
     (Vec3::new(across, up, 0.0), false)
 }
 
-/// A runner's own: where it began, its timers, where it faces.
-#[derive(Clone, Copy, Debug)]
-struct State {
-    start: Vec3,
-    since_press: f32,
-    since_ground: f32,
-    left: bool,
+/// How a [`Runner`]'s run goes, made when it's first stepped.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Running {
+    /// Where it began.
+    pub start: Vec3,
+    /// Seconds since the jump was last pressed (∞: not lately, or used).
+    pub since_press: f32,
+    /// Seconds since it was last on the ground.
+    pub since_ground: f32,
+    /// Which way it faces.
+    pub left: bool,
 }
 
-type Bodies = Query<(Runner, KinematicBody, Transform, Option<KinematicMotion>, Option<Restart>)>;
+impl Component for Running {}
+
+/// The keys held for a [`Runner`]: what its player wants, until they say
+/// otherwise.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Controls {
+    pub held: Vec<Key>,
+}
+
+impl Component for Controls {}
+
+type Bodies = Query<(
+    Runner,
+    KinematicBody,
+    Transform,
+    Option<KinematicMotion>,
+    Option<Restart>,
+    Option<Running>,
+    Option<Controls>,
+)>;
 
 /// Every [`Runner`] run by the keys; each [`Restart`]ed one taken back to
 /// its start, standing still; each [`Look`] showing its runner. Velocities
@@ -115,35 +138,35 @@ pub struct Run {
     pub restarted: Out<Store<Restart>>,
     #[output]
     pub set_looks: Out<Store<SpriteDraw>>,
-    #[state]
-    held: HashSet<Key>,
-    #[state]
-    states: HashMap<Entity, State>,
+    #[output]
+    pub runnings: Out<Store<Running>>,
+    #[output]
+    pub controls: Out<Store<Controls>>,
 }
 
 #[okami_block::block]
 impl Block for Run {
     fn process(&mut self, io: &Io) {
         let dt = io.read(self.step).dt;
-        let mut pressed = false;
-        for key in io.receive(self.keys) {
-            if key.pressed {
-                pressed |= jumps(key.key) && !key.repeat;
-                self.held.insert(key.key);
-            } else {
-                self.held.remove(&key.key);
-            }
-        }
-        let holding = self.held.iter().any(|&k| jumps(k));
-        let wish = direction(&self.held);
+        let keys: Vec<KeyEvent> = io.receive(self.keys).collect();
+        let pressed = keys.iter().any(|k| k.pressed && !k.repeat && jumps(k.key));
         let bodies = io.read(self.bodies);
         let bodies = bodies.view();
-        self.states.retain(|e, _| bodies.get(*e).is_some());
         let (mut commands, mut restarted) = (io.write(self.commands), io.write(self.restarted));
+        let (mut runnings, mut set_controls) = (io.write(self.runnings), io.write(self.controls));
+        // How each goes now, for the looks.
+        let mut now: HashMap<Entity, Running> = HashMap::new();
         let none = KinematicMotion::default();
-        for (entity, (runner, body, transform, last, restart)) in bodies.iter() {
+        for (entity, (runner, body, transform, last, restart, running, controls)) in bodies.iter() {
+            let mut held = controls.map_or(Vec::new(), |c| c.held.clone());
+            for key in &keys {
+                held.retain(|&k| k != key.key);
+                if key.pressed {
+                    held.push(key.key);
+                }
+            }
             let last = last.unwrap_or(&none);
-            let state = self.states.entry(entity).or_insert(State {
+            let mut state = running.copied().unwrap_or(Running {
                 start: transform.translation,
                 since_press: f32::INFINITY,
                 since_ground: 0.0,
@@ -154,11 +177,15 @@ impl Block for Run {
                 restarted.remove(entity);
                 commands.teleport(entity, state.start).add_velocity(entity, -body.velocity);
                 (state.since_press, state.since_ground, state.left) = (f32::INFINITY, 0.0, false);
+                runnings.set(entity, state);
+                now.insert(entity, state);
+                set_controls.set(entity, Controls { held });
                 continue;
             }
             state.since_press = if pressed { 0.0 } else { state.since_press + dt };
             state.since_ground = if last.grounded { 0.0 } else { state.since_ground + dt };
-            let intent = Intent { run: wish, holding, since_press: state.since_press, since_ground: state.since_ground };
+            let holding = held.iter().any(|&k| jumps(k));
+            let intent = Intent { run: direction(&held), holding, since_press: state.since_press, since_ground: state.since_ground };
             let (velocity, jumped) = run(runner, last, intent, dt);
             if jumped {
                 // One jump a press; none again until it's left the ground.
@@ -168,13 +195,16 @@ impl Block for Run {
                 state.left = velocity.x < 0.0;
             }
             commands.add_velocity(entity, velocity - body.velocity);
+            runnings.set(entity, state);
+            now.insert(entity, state);
+            set_controls.set(entity, Controls { held });
         }
         // The looks: standing or jumping, facing the way it runs.
         let looks = io.read(self.looks);
         let mut set_looks = io.write(self.set_looks);
         for (entity, (_, parent, sprite)) in looks.view().iter() {
-            let Some(state) = self.states.get(&parent.get()) else { continue };
-            let grounded = bodies.get(parent.get()).and_then(|(_, _, _, m, _)| m).is_some_and(|m| m.grounded);
+            let Some(state) = now.get(&parent.get()) else { continue };
+            let grounded = bodies.get(parent.get()).and_then(|(_, _, _, m, ..)| m).is_some_and(|m| m.grounded);
             let [u0, v0, u1, v1] = uv_rect(if grounded { STANDING } else { JUMPING });
             let uv_rect = if state.left { [u1, v0, u0, v1] } else { [u0, v0, u1, v1] };
             if sprite.uv_rect != uv_rect {

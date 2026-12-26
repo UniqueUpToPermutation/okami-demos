@@ -36,7 +36,7 @@ vsync = true         # wait for the display: no tearing, up to a frame more late
 [modules.render.shadows]   # how a light with `shadows = true` draws them
 distance = 30.0      # how far from the camera shadows reach
 cascades = 4         # shadow maps sharing that distance (1 to 4): near ones sharp, far ones coarse
-map_size = 1024      # each map's size, in texels each way
+map_size = 1024      # each map's size, in texels each way: 512, 1024, 1536 or 2048
 
 [modules.audio]
 device = "default"   # an output whose name contains this, "default", or "none"
@@ -47,6 +47,7 @@ max_dt = 0.1         # longest step, in seconds (a stall doesn't become one huge
 clear_color = [0.02, 0.02, 0.04] # linear RGB behind everything
 scene = "scenes/menu.scene.toml" # the scene the game starts with: a card per demo
 tags = ["player", "navigation"]    # what entities can be tagged (Tags, in Properties) and behaviours look for (`child`)
+server_tick_rate = 60.0 # ticks a second in multiplayer; played alone, the game steps once per frame
 
 # Which colliders hit which (Project Settings: Collision Layers). Colliders
 # name theirs (`layers = ["player"]`); one without a `mask` hits what its

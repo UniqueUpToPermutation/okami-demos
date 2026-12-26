@@ -42,6 +42,8 @@ layers = ["player"]   # hits the level (the project's collision matrix)
 [entity.KinematicBody]
 mass = 80.0
 [entity.Runner]
+[entity.Behaviour]
+graph = "runner"
 
 # What it looks like: standing or jumping, facing the way it runs.
 [[entity]]
@@ -77,6 +79,14 @@ name = "back to menu"   # Esc
 parent = "level"
 [entity.PrefabInstance]
 prefab = "prefabs/back_to_menu.prefab.toml"
+
+# ------------------------------------------------------------------------
+# The rules (crates/platformer/src/level.rs) say `restart` when the runner
+# touches spikes or falls off, and when the level starts again.
+
+[behaviours.runner.nodes]
+restart = { op = "on", signal = "restart", then = "back", comment = "Spikes, a fall, or the level again" }
+back = { op = "restart" }
 
 # ------------------------------------------------------------------------
 [generators.sky]

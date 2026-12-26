@@ -25,6 +25,7 @@
 pub mod components;
 pub mod level;
 pub mod run;
+pub mod signals;
 
 use okami_engine::ModuleError;
 use okami_sim::Game;
@@ -61,6 +62,7 @@ pub struct NoProperties {}
 /// the engine's `collider`), and its blocks.
 pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
     register_components()?;
+    signals::register(game)?;
     game.pixel_brush_type::<Pickup>("pickup", |p, tile, event| marked(tile, event, Coin { value: p.value }));
     game.pixel_brush_type::<NoProperties>("hazard", |_, tile, event| marked(tile, event, Hazard {}));
     game.pixel_brush_type::<NoProperties>("goal", |_, tile, event| marked(tile, event, Goal {}));

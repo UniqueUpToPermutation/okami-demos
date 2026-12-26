@@ -18,11 +18,11 @@ use blocks::{
     grid::{BlockFace, Face},
     signals::Signal,
 };
-use okami_block::{Block, In, Io, Outbox, Ports};
+use okami_block::{Block, In, Io, Out, Outbox, Ports};
 use okami_core::{Key, KeyEvent, Modifiers, Timestamp};
 use okami_ecs::Query;
 use okami_engine::input::KEY_INPUT;
-use okami_sim::{BehaviourValue, SIGNALS, SIM_STEP, SignalMail, SimStep, TimelineEnd};
+use okami_sim::{BehaviourValue, Messages, SIM_STEP, SignalMail, SimStep, TimelineEnd};
 use okami_visual::glam::IVec3;
 
 /// Seconds from one key to the next.
@@ -38,8 +38,8 @@ struct Script {
     players: In<Query<(PlayerState,)>>,
     #[input]
     timelines: In<Query<(TimelineEnd,)>>,
-    #[outbox(requests = SIGNALS)]
-    signals: Outbox<SignalMail>,
+    #[output]
+    signals: Out<Messages<SignalMail>>,
     steps: Vec<BlockFace>,
     /// How many were sent.
     sent: usize,
@@ -70,7 +70,7 @@ impl Block for Script {
         if let Some(to) = self.steps.get(self.sent).filter(|_| there) {
             let value = BehaviourValue::Vec3(to.to_point());
             // `arrived` would go to the player itself, which ignores it.
-            io.send(self.signals, SignalMail { to: player, signal: Signal::Move.into(), value, from: player });
+            io.write(self.signals).send(SignalMail { to: player, signal: Signal::Move.into(), value, from: player });
             self.sent += 1;
         }
     }
@@ -112,7 +112,7 @@ fn main() -> Result<(), String> {
                 step: In::default(),
                 players: In::default(),
                 timelines: In::default(),
-                signals: Outbox::default(),
+                signals: Out::default(),
                 steps: steps.clone(),
                 sent: 0,
                 key_input: Outbox::default(),
