@@ -1,0 +1,60 @@
+# Builds the demos as a web page (okami's docs/design/web.md). Not run by
+# itself: ci.yml calls it to check a pull request, pages.yml to publish main,
+# so what was checked is built the same way as what's published.
+name: Web page
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: 0
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: true   # okami, in .okami, at the commit this project pins
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      # The content builder runs here, natively: ALSA's and udev's headers.
+      - name: Linux packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev pkg-config
+
+      # This project's builds, and okami's own (its xtask and content builder).
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            .okami
+
+      # The tool must be the version of the crate the app was built with.
+      - name: wasm-bindgen's version
+        id: bindgen
+        run: echo "version=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"$/\1/p')" >> "$GITHUB_OUTPUT"
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen@${{ steps.bindgen.outputs.version }}
+
+      - name: Build the page
+        run: cargo run --manifest-path .okami/Cargo.toml -p xtask -- web
+
+      # On a pull request too: the run's `github-pages` artifact is the page,
+      # to download and try.
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: target/web

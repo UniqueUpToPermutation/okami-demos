@@ -1,9 +1,37 @@
 # okami-demos
 
 An okami project holding demos of the engine: **blocks**, a puzzle game,
-**maze**, a character walked around a block maze, and **platformer**, a 2D
-platformer (below). The first, **blocks**
-(`crates/blocks`, `content/scenes/level.scene.toml`), is a puzzle game. You are a cube rolling over a floating
+**maze**, a character walked around a block maze, a room made of **CSG**
+shapes to walk around in, and **platformer**, a 2D platformer.
+
+**Play:** `cargo run -p app` opens the **menu**
+(`content/scenes/menu.scene.toml`): click a demo, or use the arrows and Enter.
+Esc comes back to it. The menu has no Rust: it's behaviours, graphs edited in
+VS Code's Behaviours tab. `highlight` moves the frame behind the chosen card,
+`card` starts a card's demo with okami's `load_scene`, and `back`
+(`prefabs/back_to_menu.prefab.toml`, placed in every demo) returns on Esc. To start one demo straight away, name its scene:
+`OKAMI_SCENE=scenes/maze.scene.toml cargo run -p app`, or add
+`?scene=scenes/maze.scene.toml` to the web page's address.
+
+**In a browser:** the demos are also one web page, for browsers with WebGPU:
+
+```sh
+cargo run --manifest-path .okami/Cargo.toml -p xtask -- web --dev --open   # build it and try it here
+```
+
+`.github/workflows/pages.yml` publishes it to GitHub Pages on every push to
+`main` (once, in the repository's settings: Pages ▸ Source ▸ GitHub Actions).
+A phone can start a demo by a tap, but only blocks plays without a keyboard.
+
+**A new demo** is a new card in `menu.scene.toml`: copy a card's five
+entities, name the scene in its `Behaviour`'s `scene`, and give it a picture
+(`content/menu`, 640 × 360) with a generator of its own; then place
+`back_to_menu.prefab.toml` in the demo's scene. `crates/app/tests/menu.rs`
+checks that every scene has both, and goes into every demo and back.
+
+## blocks
+
+A puzzle game (`crates/blocks`, `content/scenes/level.scene.toml`). You are a cube rolling over a floating
 collection of blocks, with no gravity (walls and ceilings are floors
 too). You stand on every block face you touch: at the foot of a wall, both
 the floor and the wall, and you can roll on from either. Landing on a white face paints it your colour; landing on a painted
@@ -12,8 +40,8 @@ colours (rings pulsing out from the middle, white once met); paint them all to f
 at once paints all the white ones in the colour you came with; a painted one
 gives you its colour (if several are, the one you rolled onto first).
 
-**Play:** `cargo run -p app`, or ▶ in the scene editor with `level.scene.toml`
-open. Click any face you can
+**Play:** choose it in the menu, or ▶ in the scene editor with
+`level.scene.toml` open. Click any face you can
 reach, however far, and you roll there by the shortest way: under the mouse
 it fills with your colour, and a line shows the way you'll take, faint where
 blocks hide it. Every face you land on along the way counts. The arrows or
@@ -78,7 +106,7 @@ Pressed while it's turning (its state machine, `camera`, says so), the last
 key is kept in `next` and done after. `turn_time` is how long a quarter takes.
 It turns about where its instance is in the level.
 
-**Scenes** (`content/scenes`): `level.scene.toml` (the default: blocks,
+**Scenes** (`content/scenes`): `level.scene.toml` (blocks,
 each a `Block` + `BoxCollider` + mesh; lights; one instance each of
 the next three), `player.prefab.toml` (the player and its *idle*/*rolling*
 state machine), `controller.prefab.toml` (the controller's settings),
@@ -181,6 +209,15 @@ opens it in the editor (flat).
   next to it and register them in `app/src/main.rs`.
 - `.okami/`: okami itself, a git submodule pinned to the commit this project
   builds against.
+
+**On GitHub** (`.github/workflows`):
+
+- `ci.yml`: on every pull request into `main`, clippy and the tests on Linux,
+  Windows and macOS, and the web page built. `CI result` is the one check to
+  require in `main`'s ruleset.
+- `pages.yml`: on every push to `main` (so every merge), builds the page and
+  publishes it.
+- `web.yml`: how the page is built, called by both.
 
 Clone it with `git clone --recurse-submodules <url>` (or run
 `git submodule update --init` after a plain clone): without `.okami` it

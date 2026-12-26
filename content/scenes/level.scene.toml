@@ -128,3 +128,8 @@ cell = [-1, 0, 0]
 name = "left"
 [entity.Tile]
 goal = "green"
+
+[[entity]]
+name = "back to menu"   # Esc
+[entity.PrefabInstance]
+prefab = "prefabs/back_to_menu.prefab.toml"

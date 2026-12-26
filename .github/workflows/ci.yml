@@ -1,0 +1,88 @@
+# The demos' CI: clippy and every test on Linux, Windows and macOS, and the web
+# page built as it's published. Run for pull requests into main and by hand
+# (Actions ▸ CI ▸ Run workflow, on any branch). okami's own tests run in its
+# repository; this checks the demos against the okami commit they pin.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to a pull request cancels its older run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  # Smaller, faster debug builds: no debug info, no incremental state.
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_PROFILE_TEST_DEBUG: 0
+
+jobs:
+  rust:
+    name: Rust (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      # Fails if the pinned okami commit was never pushed.
+      - uses: actions/checkout@v5
+        with:
+          submodules: true
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      # ALSA's and udev's headers, and Mesa's Vulkan drivers, which render on
+      # the CPU (the runners have no GPU; Windows and macOS need nothing).
+      - name: Linux packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev pkg-config mesa-vulkan-drivers
+
+      - uses: Swatinem/rust-cache@v2
+
+      # Every test in a process of its own (.config/nextest.toml).
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-nextest
+
+      # --locked: fails if Cargo.lock wasn't committed with an okami bump.
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Test
+        run: cargo nextest run --workspace --locked --profile ci
+
+      # nextest doesn't run doc tests.
+      - name: Doc tests
+        run: cargo test --workspace --locked --doc
+
+  web:
+    name: Web page
+    uses: ./.github/workflows/web.yml
+
+  # The one check to require in main's ruleset: passed only if every job
+  # above passed.
+  result:
+    name: CI result
+    needs: [rust, web]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job passed
+        run: |
+          echo 'rust: ${{ needs.rust.result }}, web: ${{ needs.web.result }}'
+          test '${{ needs.rust.result }}' = success
+          test '${{ needs.web.result }}' = success

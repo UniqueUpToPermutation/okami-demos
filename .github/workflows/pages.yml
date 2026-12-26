@@ -1,0 +1,36 @@
+# The demos as a web page on GitHub Pages: built and published from main on
+# every push, and by hand (Actions ▸ Pages ▸ Run workflow, on main). Needs
+# Settings ▸ Pages ▸ Source set to "GitHub Actions", once.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One publish at a time; the newest waiting one wins, a running one finishes.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Web page
+    uses: ./.github/workflows/web.yml
+
+  deploy:
+    name: Publish
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

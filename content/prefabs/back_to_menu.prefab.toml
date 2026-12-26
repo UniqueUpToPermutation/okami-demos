@@ -1,0 +1,11 @@
+# Esc goes back to the main menu: placed in every demo. (In the scene
+# editor's Play it's only logged: Play stays in the scene edited.)
+
+[[entity]]
+name = "back to menu"
+[entity.Behaviour]
+graph = "back"
+
+[behaviours.back.nodes]
+escape = { op = "on_key", key = "Escape", then = "menu" }
+menu = { op = "load_scene", scene = "scenes/menu.scene.toml" }

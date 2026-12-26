@@ -1,0 +1,493 @@
+# The main menu: a card per demo, the scene the project starts with. Made of
+# behaviours alone, below: `highlight` moves the frame behind the chosen
+# card, by the mouse or the arrows; `card`, on every card, starts its demo
+# (okami's `load_scene`) when it's clicked, tapped, or chosen and Enter or
+# Space pressed. Esc in a demo comes back: prefabs/back_to_menu.prefab.toml.
+#
+# A new demo is a new card: the card itself (its `Behaviour` naming the
+# scene) and under it a picture (content/menu, 16:9) and three texts. A
+# card's origin is the middle of its top edge; its collider is what the
+# mouse and the arrows find.
+
+[[entity]]
+name = "menu"
+[entity.Transform]
+[entity.Scene2D]
+pixels_per_unit = 72.0
+
+[[entity]]
+name = "camera"
+parent = "menu"
+[entity.Transform]
+translation = [0, 0, 10]
+[entity.Camera]
+projection = "orthographic"
+height = 11.0
+width = 11.6   # all the cards stay in view in a narrow window
+
+[[entity]]
+name = "sky"
+parent = "menu"
+[entity.Sky]
+material = "#sky.material"
+
+[[entity]]
+name = "title"
+parent = "menu"
+[entity.Transform]
+translation = [0, 4.5, 0]
+[entity.TextDraw]
+font = "fonts/NotoSans-Regular.ttf"
+material = "#text.material"
+size = 0.9
+align = "center"
+color = [1, 1, 1, 1]
+[entity.TextString]
+text = "okami demos"
+
+[[entity]]
+name = "subtitle"
+parent = "menu"
+[entity.Transform]
+translation = [0, 4.03, 0]
+[entity.TextDraw]
+font = "fonts/NotoSans-Regular.ttf"
+material = "#text.material"
+size = 0.27
+align = "center"
+color = [0.5, 0.55, 0.7, 1]
+[entity.TextString]
+text = "small games on okami, a game engine written in Rust"
+
+[[entity]]
+name = "help"
+parent = "menu"
+[entity.Transform]
+translation = [0, -5.2, 0]
+[entity.TextDraw]
+font = "fonts/NotoSans-Regular.ttf"
+material = "#text.material"
+size = 0.23
+align = "center"
+color = [0.5, 0.55, 0.7, 1]
+[entity.TextString]
+text = "Click a demo, or arrows and Enter  ·  Esc comes back here"
+
+# What's behind the cards. The highlight's place, in here, is the chosen
+# card's in the menu: Blocks to begin with.
+[[entity]]
+name = "behind"
+parent = "menu"
+[entity.Transform]
+translation = [0, 0, -0.1]
+
+[[entity]]
+name = "highlight"
+parent = "behind"
+[entity.Transform]
+translation = [-2.85, 3.7, 0]
+[entity.SpriteDraw]
+material = "#frame.material"
+size = [5.56, 4.28]
+anchor = [0.5, 0.9813]   # a card's top edge, and a border all round
+color = [0.9, 0.35, 0.08, 1]
+[entity.Behaviour]
+graph = "highlight"
+
+# ------------------------------------------------------------------------
+[[entity]]
+name = "blocks"
+parent = "menu"
+[entity.Transform]
+translation = [-2.85, 3.7, 0]
+[entity.SpriteDraw]
+material = "#frame.material"
+size = [5.4, 4.12]
+anchor = [0.5, 1]
+color = [0.03, 0.035, 0.07, 1]
+[entity.Collider2D]
+shape = { rect = { size = [5.4, 4.12] } }
+offset = [0, -2.06]
+[entity.Behaviour]
+run = [{ graph = "card", scene = "scenes/level.scene.toml" }]
+
+[[entity]]
+name = "blocks picture"
+parent = "blocks"
+[entity.Transform]
+translation = [0, -0.08, 0.1]
+[entity.SpriteDraw]
+material = "#blocks.material"
+size = [5.24, 2.9475]
+anchor = [0.5, 1]
+
+[[entity]]
+name = "blocks title"
+parent = "blocks"
+[entity.Transform]
+translation = [-2.5, -3.38, 0.1]
+[entity.TextDraw]
+font = "fonts/NotoSans-Regular.ttf"
+material = "#text.material"
+size = 0.36
+color = [1, 1, 1, 1]
+[entity.TextString]
+text = "Blocks"
+
+[[entity]]
+name = "blocks line"
+parent = "blocks"
+[entity.Transform]
+translation = [-2.5, -3.68, 0.1]
+[entity.TextDraw]
+font = "fonts/NotoSans-Regular.ttf"
+material = "#text.material"
+size = 0.21
+color = [0.85, 0.88, 0.95, 1]
+[entity.TextString]
+text = "Roll a cube over every side; paint the marked faces."
+
+[[entity]]
+name = "blocks controls"
+parent = "blocks"
+[entity.Transform]
+translation = [-2.5, -3.96, 0.1]
+[entity.TextDraw]
+font = "fonts/NotoSans-Regular.ttf"
+material = "#text.material"
+size = 0.19
+color = [0.6, 0.66, 0.8, 1]
+[entity.TextString]
+text = "Click a face to roll  ·  arrows, Q, E turn the view"
+
+# ------------------------------------------------------------------------
+[[entity]]
+name = "platformer"
+parent = "menu"
+[entity.Transform]
+translation = [2.85, 3.7, 0]
+[entity.SpriteDraw]
+material = "#frame.material"
+size = [5.4, 4.12]
+anchor = [0.5, 1]
+color = [0.03, 0.035, 0.07, 1]
+[entity.Collider2D]
+shape = { rect = { size = [5.4, 4.12] } }
+offset = [0, -2.06]
+[entity.Behaviour]
+run = [{ graph = "card", scene = "scenes/platformer.scene.toml" }]
+
+[[entity]]
+name = "platformer picture"
+parent = "platformer"
+[entity.Transform]
+translation = [0, -0.08, 0.1]
+[entity.SpriteDraw]
+material = "#platformer.material"
+size = [5.24, 2.9475]
+anchor = [0.5, 1]
+
+[[entity]]
+name = "platformer title"
+parent = "platformer"
+[entity.Transform]
+translation = [-2.5, -3.38, 0.1]
+[entity.TextDraw]
+font = "fonts/NotoSans-Regular.ttf"
+material = "#text.material"
+size = 0.36
+color = [1, 1, 1, 1]
+[entity.TextString]
+text = "Platformer"
+
+[[entity]]
+name = "platformer line"
+parent = "platformer"
+[entity.Transform]
+translation = [-2.5, -3.68, 0.1]
+[entity.TextDraw]
+font = "fonts/NotoSans-Regular.ttf"
+material = "#text.material"
+size = 0.21
+color = [0.85, 0.88, 0.95, 1]
+[entity.TextString]
+text = "A small 2D level: coins, spikes and a flag."
+
+[[entity]]
+name = "platformer controls"
+parent = "platformer"
+[entity.Transform]
+translation = [-2.5, -3.96, 0.1]
+[entity.TextDraw]
+font = "fonts/NotoSans-Regular.ttf"
+material = "#text.material"
+size = 0.19
+color = [0.6, 0.66, 0.8, 1]
+[entity.TextString]
+text = "A D or arrows run  ·  Space jumps"
+
+# ------------------------------------------------------------------------
+[[entity]]
+name = "maze"
+parent = "menu"
+[entity.Transform]
+translation = [-2.85, -0.65, 0]
+[entity.SpriteDraw]
+material = "#frame.material"
+size = [5.4, 4.12]
+anchor = [0.5, 1]
+color = [0.03, 0.035, 0.07, 1]
+[entity.Collider2D]
+shape = { rect = { size = [5.4, 4.12] } }
+offset = [0, -2.06]
+[entity.Behaviour]
+run = [{ graph = "card", scene = "scenes/maze.scene.toml" }]
+
+[[entity]]
+name = "maze picture"
+parent = "maze"
+[entity.Transform]
+translation = [0, -0.08, 0.1]
+[entity.SpriteDraw]
+material = "#maze.material"
+size = [5.24, 2.9475]
+anchor = [0.5, 1]
+
+[[entity]]
+name = "maze title"
+parent = "maze"
+[entity.Transform]
+translation = [-2.5, -3.38, 0.1]
+[entity.TextDraw]
+font = "fonts/NotoSans-Regular.ttf"
+material = "#text.material"
+size = 0.36
+color = [1, 1, 1, 1]
+[entity.TextString]
+text = "Maze"
+
+[[entity]]
+name = "maze line"
+parent = "maze"
+[entity.Transform]
+translation = [-2.5, -3.68, 0.1]
+[entity.TextDraw]
+font = "fonts/NotoSans-Regular.ttf"
+material = "#text.material"
+size = 0.21
+color = [0.85, 0.88, 0.95, 1]
+[entity.TextString]
+text = "Find the way out: push crates, ride the elevator."
+
+[[entity]]
+name = "maze controls"
+parent = "maze"
+[entity.Transform]
+translation = [-2.5, -3.96, 0.1]
+[entity.TextDraw]
+font = "fonts/NotoSans-Regular.ttf"
+material = "#text.material"
+size = 0.19
+color = [0.6, 0.66, 0.8, 1]
+[entity.TextString]
+text = "WASD or arrows walk  ·  Space jumps  ·  F digs, G builds"
+
+# ------------------------------------------------------------------------
+[[entity]]
+name = "csg"
+parent = "menu"
+[entity.Transform]
+translation = [2.85, -0.65, 0]
+[entity.SpriteDraw]
+material = "#frame.material"
+size = [5.4, 4.12]
+anchor = [0.5, 1]
+color = [0.03, 0.035, 0.07, 1]
+[entity.Collider2D]
+shape = { rect = { size = [5.4, 4.12] } }
+offset = [0, -2.06]
+[entity.Behaviour]
+run = [{ graph = "card", scene = "scenes/csg.scene.toml" }]
+
+[[entity]]
+name = "csg picture"
+parent = "csg"
+[entity.Transform]
+translation = [0, -0.08, 0.1]
+[entity.SpriteDraw]
+material = "#csg.material"
+size = [5.24, 2.9475]
+anchor = [0.5, 1]
+
+[[entity]]
+name = "csg title"
+parent = "csg"
+[entity.Transform]
+translation = [-2.5, -3.38, 0.1]
+[entity.TextDraw]
+font = "fonts/NotoSans-Regular.ttf"
+material = "#text.material"
+size = 0.36
+color = [1, 1, 1, 1]
+[entity.TextString]
+text = "CSG room"
+
+[[entity]]
+name = "csg line"
+parent = "csg"
+[entity.Transform]
+translation = [-2.5, -3.68, 0.1]
+[entity.TextDraw]
+font = "fonts/NotoSans-Regular.ttf"
+material = "#text.material"
+size = 0.21
+color = [0.85, 0.88, 0.95, 1]
+[entity.TextString]
+text = "A house cut from solid shapes. Walk around in it."
+
+[[entity]]
+name = "csg controls"
+parent = "csg"
+[entity.Transform]
+translation = [-2.5, -3.96, 0.1]
+[entity.TextDraw]
+font = "fonts/NotoSans-Regular.ttf"
+material = "#text.material"
+size = 0.19
+color = [0.6, 0.66, 0.8, 1]
+[entity.TextString]
+text = "WASD or arrows walk  ·  Space jumps"
+
+# ------------------------------------------------------------------------
+# The highlight goes to the card under the mouse, and with the arrows to the
+# next card that way: a ray from just outside the chosen card's edge. No card
+# there: the ray's entity is none, so `set` does nothing.
+
+[behaviours.highlight.nodes]
+moved = { op = "on_mouse_move", then = "to_mouse", comment = "The card under the mouse" }
+under = { op = "raycast", origin = "moved.origin", direction = "moved.direction" }
+to_mouse = { op = "set", component = "Transform", field = "translation", value = { op = "get", of = "under.entity", component = "Transform", field = "translation" } }
+
+here = { op = "get", component = "WorldTransform", field = "translation", comment = "The middle of the chosen card's top edge" }
+
+arrow_left = { op = "on_key", key = "ArrowLeft", then = "to_left" }
+left = { op = "raycast", origin = { op = "add", a = "here", b = [-2.75, -2.06, 0] }, direction = [-1, 0, 0] }
+to_left = { op = "set", component = "Transform", field = "translation", value = { op = "get", of = "left.entity", component = "Transform", field = "translation" } }
+
+arrow_right = { op = "on_key", key = "ArrowRight", then = "to_right" }
+right = { op = "raycast", origin = { op = "add", a = "here", b = [2.75, -2.06, 0] }, direction = [1, 0, 0] }
+to_right = { op = "set", component = "Transform", field = "translation", value = { op = "get", of = "right.entity", component = "Transform", field = "translation" } }
+
+arrow_up = { op = "on_key", key = "ArrowUp", then = "to_up" }
+up = { op = "raycast", origin = { op = "add", a = "here", b = [0, 0.05, 0] }, direction = [0, 1, 0] }
+to_up = { op = "set", component = "Transform", field = "translation", value = { op = "get", of = "up.entity", component = "Transform", field = "translation" } }
+
+arrow_down = { op = "on_key", key = "ArrowDown", then = "to_down" }
+down = { op = "raycast", origin = { op = "add", a = "here", b = [0, -4.17, 0] }, direction = [0, -1, 0] }
+to_down = { op = "set", component = "Transform", field = "translation", value = { op = "get", of = "down.entity", component = "Transform", field = "translation" } }
+
+# ------------------------------------------------------------------------
+# A card: its demo, by a click (or a tap) on it, or by Enter or Space while
+# the highlight is on it.
+
+[behaviours.card.variables]
+scene = "scenes/level.scene.toml"   # each card has its own
+
+[behaviours.card.nodes]
+click = { op = "on_click", button = "left", then = "clicked" }
+ray = { op = "raycast", origin = "click.origin", direction = "click.direction" }
+clicked = { op = "branch", if = { op = "equals", a = "ray.entity", b = "self" }, then = "start", comment = "On this card?" }
+
+enter = { op = "on_key", key = "Enter", then = "chosen" }
+space = { op = "on_key", key = "Space", then = "chosen" }
+highlight = { op = "entity", name = "highlight" }
+lit = { op = "get", of = "highlight", component = "Transform", field = "translation" }
+mine = { op = "get", component = "Transform", field = "translation" }
+chosen = { op = "branch", if = { op = "equals", a = "lit", b = "mine" }, then = "start", comment = "Is this the chosen one?" }
+
+start = { op = "load_scene", scene = "scene" }
+
+# ------------------------------------------------------------------------
+[generators.sky]
+# The background: one dark blue.
+
+[generators.sky.outputs.material]
+kind = "material"
+domain = "sky"
+color = [0.008, 0.01, 0.025]
+
+# ------------------------------------------------------------------------
+[generators.frame]
+# A card's frame: the sprite's own colour, which the menu changes.
+
+[generators.frame.outputs.material]
+kind = "material"
+domain = "sprite"
+blend = "opaque"
+color = "vertex_color"
+
+# ------------------------------------------------------------------------
+[generators.text]
+# Plain text in its own colour, its edge a pixel soft.
+
+[generators.text.nodes]
+fill = { op = "clamp", x = { op = "add", a = "text_distance", b = 0.5 }, low = 0.0, high = 1.0 }
+
+[generators.text.outputs.material]
+kind = "material"
+domain = "text"
+blend = "alpha"
+color = "vertex_color.rgb"
+opacity = { op = "mul", a = "fill", b = "vertex_color.a" }
+
+# ------------------------------------------------------------------------
+[generators.blocks]
+# The blocks card's picture.
+
+[generators.blocks.parameters]
+image = { type = "texture", default = "menu/level.png" }
+
+[generators.blocks.outputs.material]
+kind = "material"
+domain = "sprite"
+blend = "opaque"
+color = { op = "sample", texture = "image", uv = "uv" }
+
+# ------------------------------------------------------------------------
+[generators.platformer]
+# The platformer card's picture.
+
+[generators.platformer.parameters]
+image = { type = "texture", default = "menu/platformer.png" }
+
+[generators.platformer.outputs.material]
+kind = "material"
+domain = "sprite"
+blend = "opaque"
+color = { op = "sample", texture = "image", uv = "uv" }
+
+# ------------------------------------------------------------------------
+[generators.maze]
+# The maze card's picture.
+
+[generators.maze.parameters]
+image = { type = "texture", default = "menu/maze.png" }
+
+[generators.maze.outputs.material]
+kind = "material"
+domain = "sprite"
+blend = "opaque"
+color = { op = "sample", texture = "image", uv = "uv" }
+
+# ------------------------------------------------------------------------
+[generators.csg]
+# The csg card's picture.
+
+[generators.csg.parameters]
+image = { type = "texture", default = "menu/csg.png" }
+
+[generators.csg.outputs.material]
+kind = "material"
+domain = "sprite"
+blend = "opaque"
+color = { op = "sample", texture = "image", uv = "uv" }

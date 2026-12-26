@@ -18,3 +18,11 @@ blocks = { path = "../blocks" }
 maze = { path = "../maze" }
 # The 2D demo (being built): a pixel grid painted with tiles.
 platformer = { path = "../platformer" }
+
+[dev-dependencies]
+# The menu's test: the project run offscreen (okami's headless harness), its
+# keys and clicks sent by a block as the window's.
+okami-examples = { path = "../../.okami/crates/okami-examples" }
+okami-block.workspace = true
+okami-core.workspace = true
+toml = "1"

@@ -116,3 +116,8 @@ translation = [0, 9, 4.6]
 rotation_degrees = [-63, 0, 0]
 [entity.Camera]
 tonemap = "aces"
+
+[[entity]]
+name = "back to menu"   # Esc
+[entity.PrefabInstance]
+prefab = "prefabs/back_to_menu.prefab.toml"

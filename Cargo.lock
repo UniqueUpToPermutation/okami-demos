@@ -182,13 +182,17 @@ version = "0.1.0"
 dependencies = [
  "blocks",
  "maze",
+ "okami-block",
  "okami-content",
+ "okami-core",
  "okami-editor",
  "okami-engine",
+ "okami-examples",
  "okami-sim",
  "okami-ui",
  "okami-visual",
  "platformer",
+ "toml",
 ]
 
 [[package]]

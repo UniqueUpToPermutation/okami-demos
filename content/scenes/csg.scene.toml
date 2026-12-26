@@ -278,6 +278,11 @@ rotation_degrees = [-58, 0, 0]
 [entity.Camera]
 tonemap = "aces"
 
+[[entity]]
+name = "back to menu"   # Esc
+[entity.PrefabInstance]
+prefab = "prefabs/back_to_menu.prefab.toml"
+
 # ------------------------------------------------------------------------
 # Materials, lit by the sun, the sky's ambient light and the lamps.
 
