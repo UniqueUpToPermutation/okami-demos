@@ -214,7 +214,8 @@ opens it in the editor (flat).
 
 - `ci.yml`: on every pull request into `main`, clippy and the tests on Linux,
   Windows and macOS, and the web page built. `CI result` is the one check to
-  require in `main`'s ruleset.
+  require in `main`'s ruleset. The Rust jobs run on `main` too, so that pull
+  requests start with its cache of compiled dependencies.
 - `pages.yml`: on every push to `main` (so every merge), builds the page and
   publishes it.
 - `web.yml`: how the page is built, called by both.
