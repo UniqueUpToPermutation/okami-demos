@@ -29,6 +29,7 @@ pub mod run;
 use okami_engine::ModuleError;
 use okami_sim::Game;
 use okami_sim::voxel::{MadeEntity, PixelEvent, Tile};
+use okami_visual::okami_asset::{Asset, ContentPort, Material, Resource, registry};
 
 use components::{Coin, Goal, Hazard};
 
@@ -65,13 +66,21 @@ pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
     game.pixel_brush_type::<NoProperties>("goal", |_, tile, event| marked(tile, event, Goal {}));
     game.add("run", run::Run::default);
     game.add("follow runner", run::FollowRunner::default);
-    game.add("rules", level::Rules::default);
+    let rings = load::<Material>(game, "platformer.gen.toml#rings.material")?;
+    game.add("rules", move || level::Rules::new(rings.clone()));
     Ok(())
 }
 
 /// The tile's sprite, marked with `mark` for the rules.
 fn marked<C: okami_ecs::Component>(tile: &Tile<'_>, event: &PixelEvent, mark: C) -> Vec<MadeEntity> {
     tile.sprite(event).with(mark).into()
+}
+
+/// The asset at `path`, through content (which comes before the sim).
+fn load<T: Asset>(game: &Game<'_>, path: &str) -> Result<Resource<T>, ModuleError> {
+    let port = ContentPort::<T>::from_engine(&game.context().engine())
+        .map_err(|err| -> ModuleError { format!("{path}: nothing loads a {} ({err})", T::KIND).into() })?;
+    Ok(registry().load(&port, path))
 }
 
 /// The components scene files can hold.
