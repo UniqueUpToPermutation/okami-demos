@@ -18,10 +18,9 @@ use blocks::{
     grid::{BlockFace, Face},
     signals::Signal,
 };
-use okami_block::{Block, In, Io, Out, Outbox, Ports};
-use okami_core::{Key, KeyEvent, Modifiers, Timestamp};
+use okami_block::{Block, In, Io, Out, Ports};
+use okami_core::Key;
 use okami_ecs::Query;
-use okami_engine::input::KEY_INPUT;
 use okami_sim::{BehaviourValue, Messages, SIM_STEP, SignalMail, SimStep, TimelineEnd};
 use okami_visual::glam::IVec3;
 
@@ -43,11 +42,6 @@ struct Script {
     steps: Vec<BlockFace>,
     /// How many were sent.
     sent: usize,
-    /// As the window's keys (there's no window here).
-    #[outbox(provides = KEY_INPUT)]
-    key_input: Outbox<KeyEvent>,
-    keys: Vec<Key>,
-    pressed: usize,
 }
 
 #[okami_block::block]
@@ -57,11 +51,6 @@ impl Block for Script {
         if time < 0.25 {
             return;
         }
-        if let Some(&key) = self.keys.get(self.pressed).filter(|_| time >= 0.25 + KEY_EVERY * self.pressed as f64) {
-            let event = KeyEvent { time: Timestamp::default(), key, pressed: true, repeat: false, modifiers: Modifiers::default() };
-            io.send(self.key_input, event);
-            self.pressed += 1;
-        }
         let players = io.read(self.players);
         let players = players.view();
         let Some((player, (state,))) = players.iter().next() else { return };
@@ -70,7 +59,7 @@ impl Block for Script {
         if let Some(to) = self.steps.get(self.sent).filter(|_| there) {
             let value = BehaviourValue::Vec3(to.to_point());
             // `arrived` would go to the player itself, which ignores it.
-            io.write(self.signals).send(SignalMail { to: player, signal: Signal::Move.into(), value, from: player });
+            io.write(self.signals).send(SignalMail::to(player, Signal::Move, value, player));
             self.sent += 1;
         }
     }
@@ -103,11 +92,12 @@ fn main() -> Result<(), String> {
     }
     let project = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let content = project.join("target/snapshot-content");
-    let image = okami_examples::headless::render_project(
+    let mut pressed = 0;
+    let image = okami_examples::headless::play_project(
         &project,
         move |game| {
             blocks::game(game)?;
-            let (steps, keys) = (steps.clone(), keys.clone());
+            let steps = steps.clone();
             let script = move || Script {
                 step: In::default(),
                 players: In::default(),
@@ -115,16 +105,20 @@ fn main() -> Result<(), String> {
                 signals: Out::default(),
                 steps: steps.clone(),
                 sent: 0,
-                key_input: Outbox::default(),
-                keys: keys.clone(),
-                pressed: 0,
             };
             game.add("script", script);
             Ok(())
         },
+        |_| {},
         time,
         (960, 540),
         &content,
+        |headless, time| {
+            if let Some(&key) = keys.get(pressed).filter(|_| time >= 0.25 + KEY_EVERY * pressed as f64) {
+                headless.key(key, true);
+                pressed += 1;
+            }
+        },
     )?;
     image::save_buffer(&out, &image.pixels, image.width, image.height, image::ExtendedColorType::Rgba8)
         .map_err(|e| e.to_string())?;

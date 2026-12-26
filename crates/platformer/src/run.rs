@@ -1,4 +1,4 @@
-//! Running: the keys become each [`Runner`]'s velocity (and gravity, and
+//! Running: what its player says becomes each [`Runner`]'s velocity (and gravity, and
 //! jumps); a [`Restart`] takes it back to where it began; its [`Look`]
 //! shows it standing or jumping, facing the way it runs; a [`Follow`]
 //! (the camera) keeps it in view.
@@ -11,11 +11,9 @@
 
 use std::collections::HashMap;
 
-use okami_block::{Block, In, Inbox, Io, Out, Ports};
-use okami_core::{Key, KeyEvent};
+use okami_block::{Block, In, Io, Out, Ports};
 use okami_ecs::{Component, Entity, Parent, Query, Store, WorldTransform};
-use okami_engine::input::KEY_INPUT;
-use okami_sim::{BodyCommands, KinematicBody, KinematicMotion, SIM_STEP, SimStep};
+use okami_sim::{BehaviourValue, BodyCommands, KinematicBody, KinematicMotion, PLAYER_INPUT, PlayerSignals, SIM_STEP, SimStep};
 use okami_visual::{
     Transform,
     glam::{Vec2, Vec3},
@@ -24,6 +22,7 @@ use okami_visual::{
 use serde::{Deserialize, Serialize};
 
 use crate::components::{Follow, Look, Runner};
+use crate::signals::Signal;
 
 /// Put on a [`Runner`] (by its behaviour, when the rules say `restart`) to take it back to where it began;
 /// [`Run`] takes it off once it's there.
@@ -36,18 +35,7 @@ impl Component for Restart {}
 pub const STANDING: u32 = 11;
 pub const JUMPING: u32 = 12;
 
-/// Which way the keys run: −1, 0 or 1.
-pub fn direction(held: &[Key]) -> f32 {
-    let any = |keys: [Key; 2]| keys.iter().any(|k| held.contains(k));
-    (any([Key::KeyD, Key::ArrowRight]) as i32 - any([Key::KeyA, Key::ArrowLeft]) as i32) as f32
-}
-
-/// Whether `key` jumps.
-fn jumps(key: Key) -> bool {
-    matches!(key, Key::Space | Key::KeyW | Key::ArrowUp)
-}
-
-/// What the runner's keys and timers say this step.
+/// What the runner's player and timers say this step.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Intent {
     /// −1, 0 or 1.
@@ -140,11 +128,13 @@ impl Running {
 
 impl Component for Running {}
 
-/// The keys held for a [`Runner`]: what its player wants, until they say
-/// otherwise.
-#[derive(Clone, Debug, Default, PartialEq)]
+/// What a [`Runner`]'s player wants, until they say otherwise.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Controls {
-    pub held: Vec<Key>,
+    /// −1, 0 or 1.
+    pub run: f32,
+    /// The jump is held.
+    pub jump: bool,
 }
 
 impl Component for Controls {}
@@ -159,7 +149,7 @@ type Bodies = Query<(
     Option<Controls>,
 )>;
 
-/// Every [`Runner`] run by the keys; each [`Restart`]ed one taken back to
+/// Every [`Runner`] run by its player's signals; each [`Restart`]ed one taken back to
 /// its start, standing still; each [`Look`] showing its runner. Velocities
 /// and the teleport go to the body solver (`BodyCommands`), which moves the
 /// runner by them this step.
@@ -167,9 +157,9 @@ type Bodies = Query<(
 pub struct Run {
     #[input(requests = SIM_STEP)]
     pub step: In<SimStep>,
-    /// The window's keys (or the scene editor's, while it plays).
-    #[inbox(capacity = 256, requests = KEY_INPUT)]
-    pub keys: Inbox<KeyEvent>,
+    /// What the players said ([`Signal::Run`], [`Signal::Jump`]).
+    #[input(requests = PLAYER_INPUT)]
+    pub input: In<PlayerSignals>,
     #[input]
     pub bodies: In<Bodies>,
     #[input]
@@ -183,28 +173,32 @@ pub struct Run {
     #[output]
     pub runnings: Out<Store<Running>>,
     #[output]
-    pub controls: Out<Store<Controls>>,
+    pub set_controls: Out<Store<Controls>>,
 }
 
 #[okami_block::block]
 impl Block for Run {
     fn process(&mut self, io: &Io) {
         let dt = io.read(self.step).dt;
-        let keys: Vec<KeyEvent> = io.receive(self.keys).collect();
-        let pressed = keys.iter().any(|k| k.pressed && !k.repeat && jumps(k.key));
+        let input = io.read(self.input);
         let bodies = io.read(self.bodies);
         let bodies = bodies.view();
         let (mut commands, mut restarted) = (io.write(self.commands), io.write(self.restarted));
-        let (mut runnings, mut set_controls) = (io.write(self.runnings), io.write(self.controls));
+        let (mut runnings, mut set_controls) = (io.write(self.runnings), io.write(self.set_controls));
         // How each goes now, for the looks.
         let mut now: HashMap<Entity, Running> = HashMap::new();
         let none = KinematicMotion::default();
         for (entity, (runner, body, transform, last, restart, running, controls)) in bodies.iter() {
-            let mut held = controls.map_or(Vec::new(), |c| c.held.clone());
-            for key in &keys {
-                held.retain(|&k| k != key.key);
-                if key.pressed {
-                    held.push(key.key);
+            let mut controls = controls.copied().unwrap_or_default();
+            let mut pressed = false;
+            for (signal, value) in input.heard_by::<Signal>(entity) {
+                match (signal, value) {
+                    (Signal::Run, BehaviourValue::Number(run)) => controls.run = run.clamp(-1.0, 1.0),
+                    (Signal::Jump, BehaviourValue::Bool(jump)) => {
+                        controls.jump = *jump;
+                        pressed |= jump;
+                    }
+                    _ => {}
                 }
             }
             let last = last.unwrap_or(&none);
@@ -223,13 +217,12 @@ impl Block for Run {
                 state = Running { since_press: f32::INFINITY, since_ground: 0.0, left: false, velocity: Vec3::ZERO, average: Vec3::ZERO, ..state };
                 runnings.set(entity, state);
                 now.insert(entity, state);
-                set_controls.set(entity, Controls { held });
+                set_controls.set(entity, controls);
                 continue;
             }
             state.since_press = if pressed { 0.0 } else { state.since_press + dt };
             state.since_ground = if last.grounded { 0.0 } else { state.since_ground + dt };
-            let holding = held.iter().any(|&k| jumps(k));
-            let intent = Intent { run: direction(&held), holding, since_press: state.since_press, since_ground: state.since_ground };
+            let intent = Intent { run: controls.run, holding: controls.jump, since_press: state.since_press, since_ground: state.since_ground };
             let stride = run(runner, state.going(last), last.grounded, intent, dt);
             (state.velocity, state.average) = (stride.velocity, stride.average);
             if stride.jumped {
@@ -242,7 +235,7 @@ impl Block for Run {
             commands.add_velocity(entity, stride.average - body.velocity);
             runnings.set(entity, state);
             now.insert(entity, state);
-            set_controls.set(entity, Controls { held });
+            set_controls.set(entity, controls);
         }
         // The looks: standing or jumping, facing the way it runs.
         let looks = io.read(self.looks);

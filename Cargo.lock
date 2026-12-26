@@ -1568,6 +1568,7 @@ version = "0.1.0"
 dependencies = [
  "image",
  "log",
+ "okami-behaviour",
  "okami-block",
  "okami-content",
  "okami-core",
@@ -2350,6 +2351,7 @@ dependencies = [
  "okami-behaviour",
  "okami-block",
  "okami-content",
+ "okami-core",
  "okami-ecs",
  "okami-editor",
  "okami-engine",

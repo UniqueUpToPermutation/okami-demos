@@ -23,6 +23,7 @@
 
 pub mod build;
 pub mod components;
+pub mod controller;
 pub mod dig;
 pub mod lamp;
 pub mod props;
@@ -35,6 +36,7 @@ use okami_visual::okami_asset::{Asset, ContentPort, Material, Mesh, Resource, re
 /// What the sim runs for the maze: its components and its blocks.
 pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
     register_components()?;
+    game.signals::<controller::Signal>();
     let cube = load::<Mesh>(game, "maze.gen.toml#block.mesh")?;
     let solid = load::<Material>(game, "maze.gen.toml#block.material")?;
     let glow = load::<Material>(game, "maze.gen.toml#glow.material")?;
@@ -61,6 +63,11 @@ pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
     game.add("exit", props::Exit::default);
     game.add("dig", dig::Dig::default);
     Ok(())
+}
+
+/// The maze's controller, for the program to run beside the window.
+pub fn controllers(registry: &mut okami_engine::Registry) {
+    registry.controller("maze", controller::Controller::default);
 }
 
 /// The brush set the maze's types are in: its grid is painted with them.

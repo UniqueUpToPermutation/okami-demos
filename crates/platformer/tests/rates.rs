@@ -3,15 +3,10 @@
 //! (okami's docs/design/multiplayer.md §1). The same keys at the same times,
 //! at several rates: the runner has to go the same way.
 
-use std::{
-    path::{Path, PathBuf},
-    sync::{Arc, Mutex},
-};
+use std::path::{Path, PathBuf};
 
-use okami_block::{Block, Io, Outbox, Ports};
-use okami_core::{Key, KeyEvent, Modifiers, Timestamp};
+use okami_core::Key;
 use okami_ecs::{Entity, World, WorldTransform};
-use okami_engine::input::KEY_INPUT;
 use okami_examples::headless::{Headless, Pace};
 use okami_sim::KinematicMotion;
 use okami_visual::glam::Vec2;
@@ -41,25 +36,6 @@ const KEYS: [(u32, Key, bool); 10] = [
 ];
 const LAST: u32 = 40;
 
-type Pressed = Arc<Mutex<Vec<KeyEvent>>>;
-
-/// Sends the keys the test presses, as the window would.
-#[derive(Ports)]
-struct Script {
-    #[outbox(provides = KEY_INPUT)]
-    keys: Outbox<KeyEvent>,
-    pressed: Pressed,
-}
-
-#[okami_block::block]
-impl Block for Script {
-    fn process(&mut self, io: &Io) {
-        for key in self.pressed.lock().unwrap().drain(..) {
-            io.send(self.keys, key);
-        }
-    }
-}
-
 /// How the runner went: where its feet were at each mark, and the highest
 /// they got in each jump.
 struct Went {
@@ -68,15 +44,8 @@ struct Went {
 }
 
 fn play(project: &Path, out: &Path, rate: u32) -> Went {
-    let pressed = Pressed::default();
-    let keys = pressed.clone();
-    let game = move |game: &mut okami_sim::Game<'_>| {
-        let keys = keys.clone();
-        game.add("script", move || Script { keys: Outbox::default(), pressed: keys.clone() });
-        platformer::game(game)
-    };
     let pace = Pace::Rounds { step: 1.0 / f64::from(rate), deltas: 2 };
-    let mut headless = Headless::start_at(project, game, (64, 36), out, pace).unwrap();
+    let mut headless = Headless::start_at(project, platformer::game, platformer::controllers, (64, 36), out, pace).unwrap();
 
     fn runner(world: &World) -> Option<Entity> {
         world.storage::<Runner>()?.entities().first().copied()
@@ -102,25 +71,16 @@ fn play(project: &Path, out: &Path, rate: u32) -> Went {
     let start = feet(&headless);
     let mut went = Went { marks: Vec::new(), highest: [0.0; 2] };
     let a_mark = rate / MARKS;
-    // A key sent in one step reaches the runner in the next: sent one early,
-    // so that it's there at its mark whatever the rate.
-    let press = |step: u32| {
-        for (_, key, on) in KEYS.into_iter().filter(|&(at, ..)| at * a_mark == step) {
-            let event = KeyEvent { time: Timestamp::default(), key, pressed: on, repeat: false, modifiers: Modifiers::default() };
-            pressed.lock().unwrap().push(event);
-        }
-    };
     let held = |headless: &Headless| {
         let world = headless.sim().world();
-        world.get::<Controls>(runner(&world).unwrap()).is_some_and(|c| !c.held.is_empty())
+        world.get::<Controls>(runner(&world).unwrap()).is_some_and(|c| c.run != 0.0)
     };
-    press(0);
-    headless.round().unwrap();
-    assert!(!held(&headless), "{rate}: the first key came a step early");
     for step in 0..LAST * a_mark {
-        press(step + 1);
+        for (_, key, pressed) in KEYS.into_iter().filter(|&(at, ..)| at * a_mark == step) {
+            headless.key(key, pressed);
+        }
         headless.round().unwrap();
-        assert!(step > 0 || held(&headless), "{rate}: the first key came late");
+        assert!(step > 0 || held(&headless), "{rate}: a key reaches the runner in the step after it's pressed");
         let at = feet(&headless) - start;
         let mark = (step + 1) / a_mark;
         if (6..18).contains(&mark) {

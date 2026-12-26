@@ -8,11 +8,9 @@
 //! The cell faced is drawn: orange where F would dig, green where G would
 //! build.
 
-use okami_block::{Block, In, Inbox, Io, Out, Ports};
-use okami_core::{Key, KeyEvent};
+use okami_block::{Block, In, Io, Out, Ports};
 use okami_ecs::{Parent, Query, WorldTransform};
-use okami_engine::input::KEY_INPUT;
-use okami_sim::{KinematicBody, Messages};
+use okami_sim::{KinematicBody, Messages, PLAYER_INPUT, PlayerSignals};
 use okami_sim::voxel::{SetVoxels, VoxelGrid};
 use okami_visual::{
     DebugDraw,
@@ -20,6 +18,7 @@ use okami_visual::{
 };
 
 use crate::components::{Facing, Maze, Walker};
+use crate::controller::Signal;
 
 /// What F knocks out.
 pub const DIGGABLE: [&str; 3] = ["wall", "curb", "ledge"];
@@ -46,9 +45,9 @@ pub fn faced(cell: IVec3, forward: Vec3) -> IVec3 {
 /// Digs and builds the cell each [`Walker`] faces in a [`Maze`]'s grid.
 #[derive(Ports, Default)]
 pub struct Dig {
-    /// The window's keys (or the scene editor's, while it plays).
-    #[inbox(capacity = 256, requests = KEY_INPUT)]
-    pub keys: Inbox<KeyEvent>,
+    /// What the players said ([`Signal::Dig`], [`Signal::Build`]).
+    #[input(requests = PLAYER_INPUT)]
+    pub input: In<PlayerSignals>,
     #[input]
     pub grids: In<Query<(VoxelGrid, Maze, WorldTransform)>>,
     #[input]
@@ -68,19 +67,15 @@ pub struct Dig {
 #[okami_block::block]
 impl Block for Dig {
     fn process(&mut self, io: &Io) {
-        let (mut dig, mut build) = (false, false);
-        for key in io.receive(self.keys) {
-            if key.pressed && !key.repeat {
-                dig |= key.key == Key::KeyF;
-                build |= key.key == Key::KeyG;
-            }
-        }
+        let input = io.read(self.input);
         let (grids, walkers, faces, bodies) =
             (io.read(self.grids), io.read(self.walkers), io.read(self.faces), io.read(self.bodies));
         let (faces, grids, bodies) = (faces.view(), grids.view(), bodies.view());
         let walkers = walkers.view();
         let mut draw = io.write(self.draw);
         for (walker, (_, at)) in walkers.iter() {
+            let told = |to| input.heard_by::<Signal>(walker).any(|(signal, _)| signal == to);
+            let (dig, build) = (told(Signal::Dig), told(Signal::Build));
             // Its own scene's grids and bodies.
             let scene = walkers.scene_of(walker);
             let feet = at.matrix().w_axis.truncate();

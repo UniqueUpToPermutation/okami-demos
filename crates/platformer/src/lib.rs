@@ -23,6 +23,7 @@
 //! level with B.
 
 pub mod components;
+pub mod controller;
 pub mod level;
 pub mod run;
 pub mod signals;
@@ -71,6 +72,11 @@ pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
     let rings = load::<Material>(game, "platformer.gen.toml#rings.material")?;
     game.add("rules", move || level::Rules::new(rings.clone()));
     Ok(())
+}
+
+/// The platformer's controller, for the program to run beside the window.
+pub fn controllers(registry: &mut okami_engine::Registry) {
+    registry.controller("platformer", controller::Controller::default);
 }
 
 /// The tile's sprite, marked with `mark` for the rules.

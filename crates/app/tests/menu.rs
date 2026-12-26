@@ -3,17 +3,12 @@
 //! each demo and back, nothing of the one left staying behind.
 
 use std::{
-    collections::{BTreeSet, VecDeque},
+    collections::BTreeSet,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex},
 };
 
-use okami_block::{Block, Io, Outbox, Ports};
-use okami_core::{
-    Key, KeyEvent, Modifiers, MouseButton, PointerEvent, PointerEventKind, Timestamp, WindowEvent, WindowEventKind,
-};
-use okami_engine::input::{KEY_INPUT, POINTER_INPUT, WINDOW_INPUT};
-use okami_examples::headless::Headless;
+use okami_core::{InputEvent, Key, Modifiers, MouseButton, PointerEvent, PointerEventKind, Timestamp};
+use okami_examples::headless::{Headless, Pace, STEP};
 use okami_visual::{Camera, RenderSceneGlobals, sprite::SpriteDraw, static_mesh::MeshDraw};
 
 /// What the test's hand does.
@@ -28,48 +23,27 @@ use Input::{Click, Move};
 
 const SIZE: (u32, u32) = (320, 180);
 
-/// The window's input (there's no window here): what the test does, one a
-/// step.
-#[derive(Ports)]
-struct Hand {
-    todo: Arc<Mutex<VecDeque<Input>>>,
-    sized: bool,
-    #[outbox(provides = KEY_INPUT)]
-    keys: Outbox<KeyEvent>,
-    #[outbox(provides = POINTER_INPUT)]
-    pointer: Outbox<PointerEvent>,
-    #[outbox(provides = WINDOW_INPUT)]
-    window: Outbox<WindowEvent>,
-}
-
-#[okami_block::block]
-impl Block for Hand {
-    fn process(&mut self, io: &Io) {
-        let (time, modifiers) = (Timestamp::from_secs_f64(0.0), Modifiers::NONE);
-        if !std::mem::replace(&mut self.sized, true) {
-            io.send(self.window, WindowEvent { time, kind: WindowEventKind::Resized { width: SIZE.0, height: SIZE.1 } });
+/// `input`, as the window would say it.
+fn give(engine: &Headless, input: Input) {
+    let (time, modifiers) = (Timestamp::from_secs_f64(0.0), Modifiers::NONE);
+    let pointer = |kind| engine.input(InputEvent::Pointer(PointerEvent { time, kind, modifiers }));
+    match input {
+        Input::Key(key) => {
+            for pressed in [true, false] {
+                engine.key(key, pressed);
+            }
         }
-        let pointer = |kind| io.send(self.pointer, PointerEvent { time, kind, modifiers });
-        match self.todo.lock().unwrap().pop_front() {
-            Some(Input::Key(key)) => {
-                for pressed in [true, false] {
-                    io.send(self.keys, KeyEvent { time, key, pressed, repeat: false, modifiers });
-                }
+        Move(x, y) => pointer(PointerEventKind::Moved { x, y }),
+        Click => {
+            for pressed in [true, false] {
+                pointer(PointerEventKind::Button { button: MouseButton::Left, pressed });
             }
-            Some(Move(x, y)) => pointer(PointerEventKind::Moved { x, y }),
-            Some(Click) => {
-                for pressed in [true, false] {
-                    pointer(PointerEventKind::Button { button: MouseButton::Left, pressed });
-                }
-            }
-            None => {}
         }
     }
 }
 
 struct Tour {
     engine: Headless,
-    todo: Arc<Mutex<VecDeque<Input>>>,
 }
 
 /// What's drawn: cameras, scenes, meshes and sprites.
@@ -81,12 +55,15 @@ impl Tour {
         self.go(&keys.iter().map(|&k| Input::Key(k)).collect::<Vec<_>>())
     }
 
-    /// Do `inputs` (none: nothing), then run until the scene drawn is
+    /// Do `inputs` (none: nothing), one a step, then run until the scene drawn is
     /// another, or again from its start, and a while more: all of it made.
     fn go(&mut self, inputs: &[Input]) -> Drawn {
         let mut last = self.engine.time().unwrap_or(f64::INFINITY);
-        self.todo.lock().unwrap().extend(inputs);
+        let mut todo = inputs.iter();
         let started = (0..3000).any(|_| {
+            if let Some(&input) = todo.next() {
+                give(&self.engine, input);
+            }
             self.engine.round().unwrap();
             let now = self.engine.time();
             let started = now.is_some_and(|t| t < last);
@@ -113,25 +90,19 @@ fn project() -> PathBuf {
 
 #[test]
 fn every_demo_starts_from_the_menu_and_esc_comes_back() {
-    let todo: Arc<Mutex<VecDeque<Input>>> = Arc::default();
-    let hand = todo.clone();
-    let game = move |game: &mut okami_sim::Game<'_>| {
+    let game = |game: &mut okami_sim::Game<'_>| {
         blocks::game(game)?;
         maze::game(game)?;
-        platformer::game(game)?;
-        let todo = hand.clone();
-        game.add("hand", move || Hand {
-            todo: todo.clone(),
-            sized: false,
-            keys: Outbox::default(),
-            pointer: Outbox::default(),
-            window: Outbox::default(),
-        });
-        Ok(())
+        platformer::game(game)
     };
     let out = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("menu-content");
-    let engine = Headless::start(&project(), game, SIZE, &out, 2).expect("the project starts");
-    let mut tour = Tour { engine, todo };
+    let controllers = |registry: &mut okami_engine::Registry| {
+        maze::controllers(registry);
+        platformer::controllers(registry);
+    };
+    let pace = Pace::Rounds { step: STEP, deltas: 2 };
+    let engine = Headless::start_at(&project(), game, controllers, SIZE, &out, pace).expect("the project starts");
+    let mut tour = Tour { engine };
     const BACK: &[Key] = &[Key::Escape];
 
     let menu = tour.go(&[]);

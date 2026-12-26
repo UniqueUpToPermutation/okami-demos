@@ -5,8 +5,8 @@
 use okami_ecs::Component;
 use serde::{Deserialize, Serialize};
 
-/// The player: a `KinematicBody` the keys run (A/D or ←/→) and jump (Space,
-/// W or ↑), beside a `Collider2D` (so it never moves along z). A jump goes higher the longer it's
+/// The player: a `KinematicBody` run and jumped by the signals of the
+/// platformer's controller, beside a `Collider2D` (so it never moves along z). A jump goes higher the longer it's
 /// held (let go early: it falls `cut` times as hard while rising); a jump
 /// pressed a little before landing, or a little after running off an edge
 /// (`grace` seconds), still counts.

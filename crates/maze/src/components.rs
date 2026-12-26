@@ -75,7 +75,7 @@ impl okami_sim::voxel::ChunkSettings for Maze {
 
 impl Component for Maze {}
 
-/// A character the player walks: WASD or the arrows, Space to jump, on an
+/// A character its player walks, by the signals of the maze's controller, on an
 /// entity with a `KinematicBody` and a `Collider`. Gravity is the game's
 /// (okami leaves it to games): this one's `gravity`.
 ///

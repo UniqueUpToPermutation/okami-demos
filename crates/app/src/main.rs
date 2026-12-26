@@ -23,5 +23,9 @@ fn main() -> std::process::ExitCode {
         maze::game(game)?;
         platformer::game(game)
     });
+    // What turns the window's keys into the games' signals. They all run,
+    // each with signals of its own: those nothing in the scene uses are ignored.
+    maze::controllers(&mut registry);
+    platformer::controllers(&mut registry);
     okami_editor::main(registry)
 }

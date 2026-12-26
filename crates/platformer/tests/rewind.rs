@@ -1,17 +1,16 @@
 //! The platformer gone back in time (okami's docs/design/multiplayer.md §2):
 //! every ten steps the world is put back to what it was ten steps ago and the
-//! same ten are played again, with the same keys. Everything has to come out
+//! same ten are played again. The keys are pressed once: the steps played again
+//! get what the sim recorded (`okami_sim::PlayerInput`). Everything has to come out
 //! the same, so whatever a block keeps outside the world shows up here.
 
 use std::path::PathBuf;
 
-use okami_block::{Block, In, Io, Outbox, Ports};
-use okami_core::{Key, KeyEvent, Modifiers, Timestamp};
+use okami_core::Key;
 use okami_ecs::{Component, Entity, Name, World, WorldTransform};
-use okami_engine::input::KEY_INPUT;
-use okami_examples::headless::Headless;
+use okami_examples::headless::{Headless, Pace, STEP};
 use okami_sim::voxel::{BrushMade, PixelGrid};
-use okami_sim::{KinematicBody, KinematicMotion, SIM_CLOCK, SceneTime, SimStep};
+use okami_sim::{KinematicBody, KinematicMotion, SceneTime};
 use okami_visual::{RenderSceneGlobals, Transform, glam::Vec3, sprite::SpriteDraw};
 use platformer::components::{Goal, Runner};
 use platformer::level::{LevelState, Rings};
@@ -19,10 +18,10 @@ use platformer::run::{Controls, Restart, Running};
 
 /// How many steps are played again.
 const BACK: u64 = 10;
-/// The keys: at which step from the start, which, pressed or let go. Not at
-/// one a snapshot is taken at: they're mail, which isn't in it.
+/// The keys: at which step from the start, which, pressed or let go.
 const KEYS: [(u64, Key, bool); 9] = [
     // Right, up to the bricks; a hop onto them, taking the coin; into the spikes.
+    // (The first in the step after a snapshot.)
     (31, Key::KeyD, true),
     (73, Key::Space, true),
     (84, Key::Space, false),
@@ -38,26 +37,6 @@ const KEYS: [(u64, Key, bool); 9] = [
 /// When the runner is put over the flag, and the last step.
 const TO_THE_FLAG: u64 = 390;
 const LAST: u64 = 620;
-
-/// Presses the [`KEYS`], as the window would, by the step's number: again
-/// when a step is played again.
-#[derive(Ports, Default)]
-struct Script {
-    #[input(requests = SIM_CLOCK)]
-    step: In<SimStep>,
-    #[outbox(provides = KEY_INPUT)]
-    keys: Outbox<KeyEvent>,
-}
-
-#[okami_block::block]
-impl Block for Script {
-    fn process(&mut self, io: &Io) {
-        let step = io.read(self.step).index;
-        for (_, key, pressed) in KEYS.into_iter().filter(|&(at, ..)| at == step) {
-            io.send(self.keys, KeyEvent { time: Timestamp::default(), key, pressed, repeat: false, modifiers: Modifiers::default() });
-        }
-    }
-}
 
 /// Everything there is, an entity a line, in an order that isn't by their ids
 /// (one made again has a new one).
@@ -103,12 +82,8 @@ fn ten_steps_played_again_come_out_the_same() {
     unsafe { std::env::set_var(okami_engine::SCENE_VAR, "scenes/platformer.scene.toml") };
     let project = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let out = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("rewind-content");
-    let game = |game: &mut okami_sim::Game<'_>| {
-        game.add("script", Script::default);
-        platformer::game(game)
-    };
-    let mut headless = Headless::start(&project, game, (64, 36), &out, 2).unwrap();
-    assert!(KEYS.iter().all(|(at, ..)| at % BACK != 0));
+    let pace = Pace::Rounds { step: STEP, deltas: 2 };
+    let mut headless = Headless::start_at(&project, platformer::game, platformer::controllers, (64, 36), &out, pace).unwrap();
 
     // Loading, however many steps that takes; the level's flag is its last thing.
     let step = |headless: &mut Headless| {
@@ -122,8 +97,12 @@ fn ten_steps_played_again_come_out_the_same() {
     let (mut coins, mut restarts, mut won) = (0, 0, false);
     let mut snapshot = headless.sim().world().snapshot();
     let mut before = Vec::new();
+    let mut frame = headless.sim().world().frame().unwrap();
     loop {
-        let frame = step(&mut headless);
+        for (_, key, pressed) in KEYS.into_iter().filter(|&(at, ..)| at == frame + 1) {
+            headless.key(key, pressed);
+        }
+        frame = step(&mut headless);
         {
             let world = headless.sim().world();
             before.push(all(&world));
@@ -132,7 +111,7 @@ fn ten_steps_played_again_come_out_the_same() {
             let level = find::<LevelState>(&world).and_then(|e| world.get::<LevelState>(e).cloned()).unwrap_or_default();
             coins = coins.max(level.taken.len());
         }
-        if frame % BACK != 0 {
+        if !frame.is_multiple_of(BACK) {
             continue;
         }
 

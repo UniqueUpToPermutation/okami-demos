@@ -54,6 +54,7 @@ fn g_builds_a_wall_where_the_character_faces_and_f_digs_it_out() {
     okami_content::register(&mut registry);
     okami_visual::register(&mut registry);
     okami_sim::register_with_game(&mut registry, maze::game);
+    maze::controllers(&mut registry);
     let mut session = Session::start(&project, &registry, Some(&out), Some("scenes/maze.scene.toml")).expect("the helper starts");
     session.resize(320, 180);
     // Every brush type has an icon in the palette, from one atlas that's there.

@@ -54,6 +54,7 @@ fn the_runner_runs_jumps_takes_a_coin_and_starts_again() {
     okami_content::register(&mut registry);
     okami_visual::register(&mut registry);
     okami_sim::register_with_game(&mut registry, platformer::game);
+    platformer::controllers(&mut registry);
     let mut session =
         Session::start(&project, &registry, Some(&out), Some("scenes/platformer.scene.toml")).expect("the helper starts");
     session.resize(320, 180);
