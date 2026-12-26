@@ -25,6 +25,7 @@ translation = [3.5, 4, 10]
 [entity.Camera]
 projection = "orthographic"
 height = 12.0
+[entity.Client]   # only its player's
 # Keeps the runner in view (a little below the middle).
 [entity.Follow]
 offset = [2, 2]
@@ -42,6 +43,7 @@ layers = ["player"]   # hits the level (the project's collision matrix)
 [entity.KinematicBody]
 mass = 80.0
 [entity.Runner]
+[entity.Predicted]
 [entity.Behaviour]
 graph = "runner"
 

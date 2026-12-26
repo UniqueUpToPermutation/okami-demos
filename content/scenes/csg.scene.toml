@@ -227,6 +227,7 @@ offset = [0, 0.8, 0]
 layers = ["player"]
 [entity.KinematicBody]
 mass = 80.0
+[entity.Predicted]
 [entity.Walker]
 
 [[entity]]

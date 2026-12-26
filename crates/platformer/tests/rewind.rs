@@ -41,7 +41,8 @@ const LAST: u64 = 620;
 /// Everything there is, an entity a line, in an order that isn't by their ids
 /// (one made again has a new one).
 fn all(world: &World) -> Vec<String> {
-    let mut lines: Vec<String> = world.entities().map(|e| line(world, e)).collect();
+    // (Not the camera: a client's own doesn't go back.)
+    let mut lines: Vec<String> = world.entities().filter(|&e| !world.is_client(e)).map(|e| line(world, e)).collect();
     lines.sort();
     lines
 }

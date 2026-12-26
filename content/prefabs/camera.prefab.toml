@@ -12,6 +12,7 @@
 [[entity]]
 name = "rig"
 [entity.Transform]
+[entity.Client]   # only its player's
 [entity.Behaviour]
 graph = "turn"
 [entity.EditorIcon]
