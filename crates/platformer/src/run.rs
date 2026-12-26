@@ -5,8 +5,9 @@
 //!
 //! The game's part of okami's kinematic bodies: read last step's
 //! `KinematicMotion` (what the velocity became, whether it's on the
-//! ground), set this step's `KinematicBody::velocity`. The velocity set now
-//! moves the body next step.
+//! ground), send this step's change to it (`BodyCommands`). It's moved by its
+//! average velocity over the step ([`Stride`]), so it goes the same way
+//! however long the steps are (tests/rates.rs).
 
 use std::collections::HashMap;
 
@@ -59,28 +60,56 @@ pub struct Intent {
     pub since_ground: f32,
 }
 
-/// A runner's next velocity from its last motion (what its velocity
-/// became, whether it's on the ground): across towards `run · speed`, up by
-/// a jump (pressed within `grace` of being on the ground: coyote time and
-/// the jump buffer), else down by gravity (harder while rising with the
-/// jump let go). Whether it jumped.
-pub fn run(runner: &Runner, last: &KinematicMotion, intent: Intent, dt: f32) -> (Vec3, bool) {
-    let going = last.velocity;
-    let accel = if last.grounded { runner.acceleration } else { runner.acceleration * 0.5 };
-    let wish = intent.run * runner.speed;
-    let gap = wish - going.x;
-    let across = going.x + gap.clamp(-accel * dt, accel * dt);
-    let can_jump = last.grounded || intent.since_ground <= runner.grace;
-    if can_jump && intent.since_press <= runner.grace {
-        return (Vec3::new(across, runner.jump_speed, 0.0), true);
+/// Where a step takes a runner.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Stride {
+    /// Its velocity at the step's end: the next one starts from it.
+    pub velocity: Vec3,
+    /// Its average velocity over the step: what moves it. (Moved by the
+    /// velocity at the end instead, it would jump higher the longer the
+    /// steps are, and steps are as long as the display's frames, or the
+    /// server's ticks.)
+    pub average: Vec3,
+    pub jumped: bool,
+}
+
+/// `from` going towards `to` by `rate` a second, for `dt` seconds: where it
+/// is then, its average on the way, and the seconds left once it was there.
+fn towards(from: f32, to: f32, rate: f32, dt: f32) -> (f32, f32, f32) {
+    let needs = (to - from).abs() / rate;
+    if needs >= dt {
+        let end = from + (to - from).signum() * rate * dt;
+        return (end, (from + end) * 0.5, 0.0);
     }
-    let up = if last.grounded {
-        0.0
+    let left = dt - needs;
+    (to, ((from + to) * 0.5 * needs + to * left) / dt, left)
+}
+
+/// `up` (a velocity) after `dt` seconds of gravity, and its average: harder
+/// while rising with the jump let go.
+fn fall(runner: &Runner, up: f32, holding: bool, dt: f32) -> (f32, f32) {
+    let (top, rising, left) =
+        if up > 0.0 && !holding { towards(up, 0.0, runner.gravity * runner.cut, dt) } else { (up, 0.0, dt) };
+    let end = top - runner.gravity * left;
+    (end, rising * f32::from(left < dt) + (top + end) * 0.5 * left / dt)
+}
+
+/// A runner's next step, from its velocity and whether it's on the ground:
+/// across towards `run · speed`, up by a jump (pressed within `grace` of
+/// being on the ground: coyote time and the jump buffer), and down by
+/// gravity.
+pub fn run(runner: &Runner, going: Vec3, grounded: bool, intent: Intent, dt: f32) -> Stride {
+    let accel = if grounded { runner.acceleration } else { runner.acceleration * 0.5 };
+    let (across, across_average, _) = towards(going.x, intent.run * runner.speed, accel, dt);
+    let jumped = (grounded || intent.since_ground <= runner.grace) && intent.since_press <= runner.grace;
+    let (up, up_average) = if jumped {
+        fall(runner, runner.jump_speed, intent.holding, dt)
+    } else if grounded {
+        (0.0, 0.0)
     } else {
-        let rising_cut = going.y > 0.0 && !intent.holding;
-        going.y - runner.gravity * if rising_cut { runner.cut } else { 1.0 } * dt
+        fall(runner, going.y, intent.holding, dt)
     };
-    (Vec3::new(across, up, 0.0), false)
+    Stride { velocity: Vec3::new(across, up, 0.0), average: Vec3::new(across_average, up_average, 0.0), jumped }
 }
 
 /// How a [`Runner`]'s run goes, made when it's first stepped.
@@ -94,6 +123,19 @@ pub struct Running {
     pub since_ground: f32,
     /// Which way it faces.
     pub left: bool,
+    /// Its last step's.
+    pub velocity: Vec3,
+    pub average: Vec3,
+}
+
+impl Running {
+    /// The velocity it goes on from, `last` being what its last step became:
+    /// its own, but where something else changed the average it was moved by
+    /// (a wall, the ground, a push), what that made of it.
+    fn going(&self, last: &KinematicMotion) -> Vec3 {
+        let as_asked = (last.velocity - self.average).abs().cmplt(Vec3::splat(1e-3));
+        Vec3::select(as_asked, self.velocity, last.velocity)
+    }
 }
 
 impl Component for Running {}
@@ -171,12 +213,14 @@ impl Block for Run {
                 since_press: f32::INFINITY,
                 since_ground: 0.0,
                 left: false,
+                velocity: Vec3::ZERO,
+                average: Vec3::ZERO,
             });
             if restart.is_some() {
                 // Back to the start, standing still.
                 restarted.remove(entity);
                 commands.teleport(entity, state.start).add_velocity(entity, -body.velocity);
-                (state.since_press, state.since_ground, state.left) = (f32::INFINITY, 0.0, false);
+                state = Running { since_press: f32::INFINITY, since_ground: 0.0, left: false, velocity: Vec3::ZERO, average: Vec3::ZERO, ..state };
                 runnings.set(entity, state);
                 now.insert(entity, state);
                 set_controls.set(entity, Controls { held });
@@ -186,15 +230,16 @@ impl Block for Run {
             state.since_ground = if last.grounded { 0.0 } else { state.since_ground + dt };
             let holding = held.iter().any(|&k| jumps(k));
             let intent = Intent { run: direction(&held), holding, since_press: state.since_press, since_ground: state.since_ground };
-            let (velocity, jumped) = run(runner, last, intent, dt);
-            if jumped {
+            let stride = run(runner, state.going(last), last.grounded, intent, dt);
+            (state.velocity, state.average) = (stride.velocity, stride.average);
+            if stride.jumped {
                 // One jump a press; none again until it's left the ground.
                 (state.since_press, state.since_ground) = (f32::INFINITY, f32::INFINITY);
             }
-            if velocity.x.abs() > 0.1 {
-                state.left = velocity.x < 0.0;
+            if stride.velocity.x.abs() > 0.1 {
+                state.left = stride.velocity.x < 0.0;
             }
-            commands.add_velocity(entity, velocity - body.velocity);
+            commands.add_velocity(entity, stride.average - body.velocity);
             runnings.set(entity, state);
             now.insert(entity, state);
             set_controls.set(entity, Controls { held });
@@ -275,25 +320,40 @@ mod tests {
     #[test]
     fn a_runner_speeds_up_and_jumps_with_some_grace() {
         let runner = Runner::default();
-        let ground = KinematicMotion { grounded: true, ..KinematicMotion::default() };
-        let (v, _) = run(&runner, &ground, intent(1.0), 0.05);
-        assert!((v.x - 3.5).abs() < 1e-5 && v.y == 0.0, "70 per second², 0.05 s: {v}");
-        let fast = KinematicMotion { velocity: Vec3::X * 6.9, ..ground.clone() };
-        assert!((run(&runner, &fast, intent(1.0), 0.05).0.x - 7.0).abs() < 1e-5, "no faster than its speed");
+        let step = run(&runner, Vec3::ZERO, true, intent(1.0), 0.05);
+        assert!((step.velocity.x - 3.5).abs() < 1e-5 && step.velocity.y == 0.0, "70 per second², 0.05 s: {step:?}");
+        assert!((step.average.x - 1.75).abs() < 1e-5, "from standing: {step:?}");
+        assert_eq!(run(&runner, Vec3::X * 6.9, true, intent(1.0), 0.05).velocity.x, 7.0, "no faster than its speed");
         // Pressed just before landing (the buffer) or just after leaving an edge (coyote time).
-        let pressed = Intent { since_press: 0.05, ..intent(0.0) };
-        assert_eq!(run(&runner, &ground, pressed, 0.05), (Vec3::Y * runner.jump_speed, true));
-        let air = KinematicMotion { velocity: Vec3::NEG_Y, ..KinematicMotion::default() };
-        assert!(run(&runner, &air, Intent { since_ground: 0.05, ..pressed }, 0.05).1, "coyote time");
-        assert!(!run(&runner, &air, Intent { since_ground: 0.5, ..pressed }, 0.05).1, "too late");
+        let pressed = Intent { since_press: 0.05, holding: true, ..intent(0.0) };
+        let step = run(&runner, Vec3::ZERO, true, pressed, 0.05);
+        assert!(step.jumped && (step.velocity.y - (runner.jump_speed - 34.0 * 0.05)).abs() < 1e-5, "{step:?}");
+        assert!(run(&runner, Vec3::NEG_Y, false, Intent { since_ground: 0.05, ..pressed }, 0.05).jumped, "coyote time");
+        assert!(!run(&runner, Vec3::NEG_Y, false, Intent { since_ground: 0.5, ..pressed }, 0.05).jumped, "too late");
     }
 
     #[test]
     fn letting_go_of_the_jump_cuts_it_short() {
         let runner = Runner::default();
-        let rising = KinematicMotion { velocity: Vec3::Y * 8.0, ..KinematicMotion::default() };
-        let held = run(&runner, &rising, Intent { holding: true, ..intent(0.0) }, 0.05).0.y;
-        let let_go = run(&runner, &rising, intent(0.0), 0.05).0.y;
-        assert!((held - (8.0 - 34.0 * 0.05)).abs() < 1e-5 && let_go < held, "{held} vs {let_go}");
+        let rising = |holding| run(&runner, Vec3::Y * 8.0, false, Intent { holding, ..intent(0.0) }, 0.05).velocity.y;
+        assert!((rising(true) - (8.0 - 34.0 * 0.05)).abs() < 1e-5 && rising(false) < rising(true));
+    }
+
+    /// One long step goes as far, and ends as fast, as many short ones: up
+    /// to speed, and over the top of a jump let go.
+    #[test]
+    fn a_long_step_is_many_short_ones() {
+        let runner = Runner::default();
+        for (going, grounded) in [(Vec3::ZERO, true), (Vec3::new(-2.0, 5.0, 0.0), false)] {
+            let long = run(&runner, going, grounded, intent(1.0), 0.2);
+            let (mut velocity, mut moved) = (going, Vec3::ZERO);
+            for _ in 0..200 {
+                let short = run(&runner, velocity, grounded, intent(1.0), 0.001);
+                velocity = short.velocity;
+                moved += short.average * 0.001;
+            }
+            assert!(long.velocity.distance(velocity) < 1e-2, "{long:?}, not {velocity}");
+            assert!((long.average * 0.2).distance(moved) < 1e-3, "{long:?}, not {}", moved / 0.2);
+        }
     }
 }
