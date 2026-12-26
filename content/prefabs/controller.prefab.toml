@@ -6,7 +6,6 @@
 
 [[entity]]
 name = "controller"
-[entity.Client]       # only its player's: what it sends the player is what counts
 [entity.EditorIcon]   # it draws nothing: how the scene editor shows it
 icon = "game"
 [entity.CharacterController]

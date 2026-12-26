@@ -1,6 +1,6 @@
 //! The level gone back in time (okami's docs/design/multiplayer.md §4): the
-//! controller and the camera are the client's own (`Client`), the player is
-//! `Predicted`. A click is turned into `move` once, by the controller; the steps
+//! controller and the camera are the player's own (unmarked), what it plays is
+//! `Server`, predicted. A click is turned into `move` once, by the controller; the steps
 //! played again get that `move`, whatever the mouse and the camera do since.
 
 use std::path::PathBuf;
@@ -43,7 +43,7 @@ fn shared(headless: &Headless) -> Vec<String> {
         let (at, tile, state) = (world.get::<WorldTransform>(e), world.get::<Tile>(e), world.get::<PlayerState>(e));
         format!("{at:?} {tile:?} {state:?}")
     };
-    let mut lines: Vec<String> = world.entities().filter(|&e| !world.is_client(e)).map(line).collect();
+    let mut lines: Vec<String> = world.entities().filter(|&e| !world.is_local(e)).map(line).collect();
     lines.sort();
     lines
 }

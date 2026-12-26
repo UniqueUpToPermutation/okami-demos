@@ -25,7 +25,6 @@ translation = [3.5, 4, 10]
 [entity.Camera]
 projection = "orthographic"
 height = 12.0
-[entity.Client]   # only its player's
 # Keeps its player's runner in view (a little below the middle).
 [entity.Follow]
 offset = [2, 2]
@@ -82,10 +81,20 @@ parent = "level"
 [entity.Sky]
 material = "#sky.material"
 
+# What everybody playing shares is marked `Server` (okami's
+# docs/design/multiplayer.md §3): the runners (in their prefab), the tiles,
+# which lose the coins that are taken, and how the level goes. The rest is each player's own.
+[[entity]]
+name = "rules"
+parent = "level"
+[entity.Level]
+[entity.Server]
+
 [[entity]]
 name = "tiles"
 parent = "level"
 [entity.Transform]
+[entity.Server]
 [entity.PixelGrid]
 cell = [1.0, 1.0]
 chunk = [16, 16]

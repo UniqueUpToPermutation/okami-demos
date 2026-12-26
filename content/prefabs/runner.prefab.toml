@@ -12,7 +12,8 @@ layers = ["player"]   # hits the level and other players (the project's collisio
 [entity.KinematicBody]
 mass = 80.0
 [entity.Runner]
-[entity.Predicted]
+[entity.Server]
+predicted = true   # its keys move it at once
 [entity.Behaviour]
 graph = "runner"
 

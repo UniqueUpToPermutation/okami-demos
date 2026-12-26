@@ -6,7 +6,7 @@
 use std::path::PathBuf;
 
 /// The tiles' place in the scene file.
-const TILES: usize = 7;
+const TILES: usize = 8;
 
 /// Where the file's entity `index` is.
 fn place_of(session: &okami_editor::Session, index: usize) -> okami_visual::glam::Vec3 {

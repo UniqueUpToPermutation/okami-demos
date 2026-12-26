@@ -71,6 +71,15 @@ impl Default for Follow {
 
 impl Component for Follow {}
 
+/// Says that this scene is a level, with rules ([`Rules`](crate::level::Rules)), and keeps
+/// how it goes ([`LevelState`](crate::level::LevelState)). On an entity of its own:
+/// that's shared, and the scene's root mustn't be (all under it would).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Level {}
+
+impl Component for Level {}
+
 /// A coin a `pickup` brush made: a runner touching it takes it (its cell
 /// erased). `value`: its brush's property, what it's worth.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]

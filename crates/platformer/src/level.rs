@@ -5,15 +5,15 @@
 use okami_block::{Block, In, Io, Out, Ports};
 use okami_ecs::{Component, Despawn, Entity, Parent, Query, Spawn, Store, WorldTransform};
 use okami_sim::voxel::{BrushMade, MadeKey, PixelGrid, SetPixels};
-use okami_sim::{Messages, SIM_STEP, SignalMail, SimStep};
+use okami_sim::{Messages, SIM_STEP, SceneTime, SignalMail, SimStep};
 use okami_visual::{
-    InstanceValues, Param, RenderSceneGlobals, Transform,
+    InstanceValues, Param, Transform,
     glam::{IVec2, Vec2, Vec3},
     okami_asset::{Material, Resource},
     sprite::SpriteDraw,
 };
 
-use crate::components::{Coin, Goal, Hazard, Runner};
+use crate::components::{Coin, Goal, Hazard, Level, Runner};
 use crate::run::Restart;
 use crate::signals::send_back;
 
@@ -30,7 +30,7 @@ const RINGS: f32 = 4.2;
 const HALF_WIDTH: f32 = 0.35;
 const HEIGHT: f32 = 1.0;
 
-/// How a scene's level goes, on its root ([`Rules`]). Not in scene files
+/// How a scene's level goes, on its [`Level`] ([`Rules`]). Not in scene files
 /// (it names entities): made when the level is first played.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct LevelState {
@@ -63,7 +63,8 @@ impl Component for Rings {}
 /// `SetPixels`), [`Hazard`]s or falling off send it back to its start (the
 /// signal `restart`, which its behaviour answers),
 /// the [`Goal`] wins: said, celebrated, then the level starts again with
-/// its coins back. How each level goes is a [`LevelState`] on its root.
+/// its coins back. How each level goes is a [`LevelState`] on its [`Level`]
+/// entity; a scene without one has no rules.
 #[derive(Ports)]
 pub struct Rules {
     #[input(requests = SIM_STEP)]
@@ -83,12 +84,12 @@ pub struct Rules {
     #[output]
     pub signals: Out<Messages<SignalMail>>,
     #[input]
-    pub levels: In<Query<(LevelState,)>>,
+    pub levels: In<Query<(Level, Option<LevelState>)>>,
     #[output]
     pub set_levels: Out<Store<LevelState>>,
-    /// The scenes' time as their materials see it.
+    /// How long the scenes have run: their materials' time.
     #[input]
-    pub clocks: In<Query<(RenderSceneGlobals,)>>,
+    pub clocks: In<Query<(SceneTime,)>>,
     #[input]
     pub rings: In<Query<(Rings,)>>,
     #[output]
@@ -142,7 +143,7 @@ impl Rules {
     fn celebrate(&self, io: &Io, scene: Entity, flag: Entity) {
         // The scene's clock is the last step's still.
         let clocks = io.read(self.clocks);
-        let now = clocks.view().get(scene).map_or(0.0, |(c,)| c.time) + f64::from(io.read(self.step).dt);
+        let now = clocks.view().get(scene).map_or(0.0, |(t,)| t.0) + f64::from(io.read(self.step).dt);
         let rings = io.write(self.spawn).spawn();
         io.write(self.parents).set(rings, Parent::new(flag));
         // In front of the tiles and the runner.
@@ -180,13 +181,14 @@ impl Block for Rules {
         let (coins, hazards, goals, grids) = (io.read(self.coins), io.read(self.hazards), io.read(self.goals), io.read(self.grids));
         let (coins, hazards, goals, grids) = (coins.view(), hazards.view(), goals.view(), grids.view());
         for (scene, runners) in runners.view().by_scene() {
-            let before = levels.get(scene).map(|(l,)| l.clone());
+            let Some((at, (_, before))) = levels.in_scene(scene).next() else { continue };
+            let before = before.cloned();
             let mut level = before.clone().unwrap_or(LevelState { began: time, ..LevelState::default() });
             let runners: Vec<(Entity, Vec3, bool)> =
                 runners.iter().map(|(e, (_, w, restarting))| (*e, w.matrix().w_axis.truncate(), restarting.is_some())).collect();
             self.level(io, scene, &mut level, &runners, time, (&coins, &hazards, &goals, &grids));
             if before.as_ref() != Some(&level) {
-                io.write(self.set_levels).set(scene, level);
+                io.write(self.set_levels).set(at, level);
             }
         }
     }

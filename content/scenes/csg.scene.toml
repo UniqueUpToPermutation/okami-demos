@@ -227,7 +227,8 @@ offset = [0, 0.8, 0]
 layers = ["player"]
 [entity.KinematicBody]
 mass = 80.0
-[entity.Predicted]
+[entity.Server]
+predicted = true
 [entity.Walker]
 
 [[entity]]
@@ -276,6 +277,7 @@ parent = "player"
 [entity.Transform]
 translation = [0, 9, 5.5]
 rotation_degrees = [-58, 0, 0]
+[entity.Client]   # only its player's
 [entity.Camera]
 tonemap = "aces"
 

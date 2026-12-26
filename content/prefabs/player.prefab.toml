@@ -10,7 +10,8 @@ name = "player"
 [entity.Transform]
 [entity.Tags]
 player = true     # how the controller finds it
-[entity.Predicted]   # its player's clicks move it at once
+[entity.Server]
+predicted = true   # its player's clicks move it at once
 [entity.Player]
 color = "red"
 [entity.Behaviour]

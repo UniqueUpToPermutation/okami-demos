@@ -199,7 +199,10 @@ pub struct RollCells {
     pub cells: std::collections::BTreeSet<[i32; 3]>,
 }
 
-impl Component for RollCells {}
+impl Component for RollCells {
+    /// It says what the graphs, which are shared, were made from.
+    const GOES_BACK: bool = true;
+}
 
 /// On a scene's root: whether its level is complete
 /// ([`Level`](crate::level::Level): said once).

@@ -17,7 +17,7 @@ VS Code's Behaviours tab. `highlight` moves the frame behind the chosen card,
 
 ```sh
 OKAMI_HOST=1 cargo run -p app             # window 1: player 1
-OKAMI_JOIN=127.0.0.1 cargo run -p app     # window 2: player 2
+OKAMI_JOIN=127.0.0.1 cargo run -p app     # window 2: player 2 (the same build and content, or it's refused)
 ```
 
 The second follows the first into the platformer, where both have a runner. What one does

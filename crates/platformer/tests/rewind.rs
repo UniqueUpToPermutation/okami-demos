@@ -11,7 +11,7 @@ use okami_ecs::{Component, Entity, Name, World, WorldTransform};
 use okami_examples::headless::{Headless, Pace, STEP};
 use okami_sim::voxel::{BrushMade, PixelGrid};
 use okami_sim::{KinematicBody, KinematicMotion, PLAYERS, PlayerChange, SceneTime};
-use okami_visual::{RenderSceneGlobals, Transform, glam::Vec3, sprite::SpriteDraw};
+use okami_visual::{Transform, glam::Vec3, sprite::SpriteDraw};
 use platformer::components::{Goal, Runner};
 use platformer::level::{LevelState, Rings};
 use platformer::run::{Controls, Restart, Running};
@@ -41,8 +41,10 @@ const LAST: u64 = 620;
 /// Everything there is, an entity a line, in an order that isn't by their ids
 /// (one made again has a new one).
 fn all(world: &World) -> Vec<String> {
-    // (Not the camera: a client's own doesn't go back.)
-    let mut lines: Vec<String> = world.entities().filter(|&e| !world.is_client(e)).map(|e| line(world, e)).collect();
+    // What's shared: the camera, each player's own, doesn't go back.
+    let mut lines: Vec<String> = world.entities().filter(|&e| !world.is_local(e)).map(|e| line(world, e)).collect();
+    // But the scene's clock does, on its root.
+    lines.extend(world.storage::<SceneTime>().into_iter().flat_map(|times| times.iter()).map(|(_, time)| format!("{time:?}")));
     lines.sort();
     lines
 }
@@ -63,8 +65,6 @@ fn line(world: &World, e: Entity) -> String {
         show::<Controls>(world, e),
         show::<Restart>(world, e),
         show::<LevelState>(world, e),
-        show::<SceneTime>(world, e),
-        show::<RenderSceneGlobals>(world, e),
         show::<Rings>(world, e),
         world.get::<SpriteDraw>(e).map_or(String::new(), |s| format!(" {:?}", s.uv_rect)),
         grid.map_or(String::new(), |g| format!(" {g:?}")),

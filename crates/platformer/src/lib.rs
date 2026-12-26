@@ -100,6 +100,7 @@ fn register_components() -> Result<(), ModuleError> {
     let err = |e: okami_ecs::ComponentError| -> ModuleError { e.to_string().into() };
     registry.add_with_defaults::<Runner>("Runner").map_err(err)?;
     registry.add_with_defaults::<Look>("Look").map_err(err)?;
+    registry.add_with_defaults::<Level>("Level").map_err(err)?;
     registry.add_with_defaults::<Follow>("Follow").map_err(err)?;
     Ok(())
 }
