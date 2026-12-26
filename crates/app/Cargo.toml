@@ -26,3 +26,5 @@ okami-examples = { path = "../../.okami/crates/okami-examples" }
 okami-block.workspace = true
 okami-core.workspace = true
 toml = "1"
+# The menu in the editor: its pictures saved, to look at.
+image = { version = "0.25", default-features = false, features = ["png"] }
