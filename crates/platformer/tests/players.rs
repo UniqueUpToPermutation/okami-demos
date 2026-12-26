@@ -6,9 +6,9 @@
 use std::path::PathBuf;
 
 use okami_core::Key;
-use okami_ecs::{Disabled, Entity, PlayedBy, World, WorldTransform};
+use okami_ecs::{Disabled, Entity, PlayedBy, Role, World, WorldTransform};
 use okami_examples::headless::{Headless, Pace, STEP};
-use okami_sim::{BehaviourValue, KinematicMotion, OWN_PLAYER, PLAYERS, PlayerChange, SIGNALS, SignalMail};
+use okami_sim::{BehaviourValue, KinematicMotion, PLAYERS, PlayerChange, ROLE, SIGNALS, SignalMail};
 use okami_visual::{Transform, glam::Vec3};
 use platformer::components::{Follow, Runner};
 use platformer::signals::Signal;
@@ -74,7 +74,7 @@ fn players_join_meet_fall_and_leave() {
 
     // The second joins, and this is their computer: the keys run theirs only.
     headless.send(PLAYERS, PlayerChange::Joined(2)).unwrap();
-    headless.send(OWN_PLAYER, Some(2)).unwrap();
+    headless.send(ROLE, Role::Client { player: 2 }).unwrap();
     steps(&mut headless, 20);
     assert_eq!(off(&headless), [false, false, true, true]);
     let before = [1, 2].map(|n| feet(&headless, n));
@@ -124,7 +124,7 @@ fn players_join_meet_fall_and_leave() {
 
     // A fifth player has no runner: they watch, and their keys do nothing.
     headless.send(PLAYERS, PlayerChange::Joined(5)).unwrap();
-    headless.send(OWN_PLAYER, Some(5)).unwrap();
+    headless.send(ROLE, Role::Client { player: 5 }).unwrap();
     steps(&mut headless, 5);
     let before = [1, 2].map(|n| feet(&headless, n));
     headless.key(Key::KeyD, true);

@@ -6,7 +6,7 @@
 //!
 //! The registry is what config can ask for: okami's built-in modules (the
 //! engine's `audio`, okami-ui's `winit` window, okami-content's `content`,
-//! okami-visual's `render`, okami-sim's `sim`) plus this project's own. Add
+//! okami-visual's `render`, okami-sim's `sim`, okami-net's `network`) plus this project's own. Add
 //! a module crate to the workspace (`crates/`), depend on it here, and
 //! register it.
 
@@ -27,5 +27,7 @@ fn main() -> std::process::ExitCode {
     // each with signals of its own: those nothing in the scene uses are ignored.
     maze::controllers(&mut registry);
     platformer::controllers(&mut registry);
+    // Playing together: OKAMI_HOST=1 hosts, OKAMI_JOIN=<address> joins.
+    okami_net::register(&mut registry);
     okami_editor::main(registry)
 }

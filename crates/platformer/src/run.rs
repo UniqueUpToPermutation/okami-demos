@@ -266,7 +266,7 @@ impl Block for Run {
 }
 
 /// Each [`Follow`] (the camera) eased towards its player's [`Runner`], in its own
-/// scene: the first that's predicted here, which on a client is its own only.
+/// scene: the first the keys here reach, which among several players is its own only.
 /// Somebody who only watches sees the first there is.
 #[derive(Ports, Default)]
 pub struct FollowRunner {
@@ -291,7 +291,7 @@ impl Block for FollowRunner {
         let mut transforms = io.write(self.transforms);
         for (entity, (follow, transform)) in followers.iter() {
             let scene = followers.scene_of(entity);
-            let own = |&(e, _): &(Entity, _)| runners.world().is_some_and(|w| w.is_predicted(e));
+            let own = |&(e, _): &(Entity, _)| runners.world().is_some_and(|w| w.is_controlled_here(e));
             let first = runners.in_scene(scene).find(own).or_else(|| runners.in_scene(scene).next());
             let Some(at) = first.map(|(_, (_, w))| w.matrix().w_axis.truncate()) else { continue };
             let want = at.truncate() + Vec2::from(follow.offset);

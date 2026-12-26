@@ -29,6 +29,8 @@ okami-sim = { path = ".okami/crates/okami-sim" }
 okami-behaviour = { path = ".okami/crates/okami-behaviour" }
 # The scene editor's helper: the app is it when VS Code's scene editor
 # starts it (`OKAMI_EDITOR`).
+# Playing together: hosting a game, and joining one (`network` module).
+okami-net = { path = ".okami/crates/okami-net" }
 okami-editor = { path = ".okami/crates/okami-editor" }
 okami-protocol = { path = ".okami/crates/okami-protocol" }
 # The ECS the sim's world is made of (queries, stores, components).

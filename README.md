@@ -13,6 +13,16 @@ VS Code's Behaviours tab. `highlight` moves the frame behind the chosen card,
 `OKAMI_SCENE=scenes/maze.scene.toml cargo run -p app`, or add
 `?scene=scenes/maze.scene.toml` to the web page's address.
 
+**With somebody else** (being built): one hosts, others join, on one computer:
+
+```sh
+OKAMI_HOST=1 cargo run -p app             # window 1: player 1
+OKAMI_JOIN=127.0.0.1 cargo run -p app     # window 2: player 2
+```
+
+The second follows the first into the platformer, where both have a runner. What one does
+isn't seen by the other yet.
+
 **In a browser:** the demos are also one web page, for browsers with WebGPU:
 
 ```sh
