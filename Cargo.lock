@@ -181,14 +181,19 @@ name = "app"
 version = "0.1.0"
 dependencies = [
  "blocks",
+ "image",
  "maze",
+ "okami-block",
  "okami-content",
+ "okami-core",
  "okami-editor",
  "okami-engine",
+ "okami-examples",
  "okami-sim",
  "okami-ui",
  "okami-visual",
  "platformer",
+ "toml",
 ]
 
 [[package]]
@@ -2410,6 +2415,9 @@ dependencies = [
 [[package]]
 name = "okami-core"
 version = "0.1.0"
+dependencies = [
+ "web-time",
+]
 
 [[package]]
 name = "okami-ecs"
@@ -2453,6 +2461,7 @@ name = "okami-engine"
 version = "0.1.0"
 dependencies = [
  "env_logger",
+ "js-sys",
  "log",
  "okami-audio",
  "okami-block",
@@ -2464,6 +2473,9 @@ dependencies = [
  "serde",
  "thiserror 2.0.21",
  "toml",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
 ]
 
 [[package]]
@@ -2565,6 +2577,7 @@ dependencies = [
  "okami-engine",
  "okami-protocol",
  "serde",
+ "web-sys",
  "winit",
 ]
 
@@ -2575,6 +2588,7 @@ dependencies = [
  "bytemuck",
  "glam 0.34.2",
  "log",
+ "naga",
  "okami-asset",
  "okami-block",
  "okami-core",
@@ -2586,6 +2600,7 @@ dependencies = [
  "serde",
  "thiserror 2.0.21",
  "toml",
+ "wasm-bindgen-futures",
  "wgpu",
 ]
 

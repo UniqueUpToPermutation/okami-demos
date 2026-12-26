@@ -97,6 +97,10 @@ fn main() -> Result<(), String> {
     let keys = args.get(3).map_or("", String::as_str).split(',').map(str::trim).filter(|k| !k.is_empty());
     let keys: Vec<Key> = keys.map(|k| Key::from_name(k).ok_or(format!("no key is named {k:?}"))).collect::<Result<_, _>>()?;
 
+    if std::env::var_os(okami_engine::SCENE_VAR).is_none_or(|s| s.is_empty()) {
+        // SAFETY: no other thread exists yet to read the environment at the same time.
+        unsafe { std::env::set_var(okami_engine::SCENE_VAR, "scenes/level.scene.toml") };
+    }
     let project = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let content = project.join("target/snapshot-content");
     let image = okami_examples::headless::render_project(

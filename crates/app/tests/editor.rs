@@ -1,0 +1,74 @@
+//! The menu in the scene editor's helper: what's selected has a box round
+//! what it draws. `OKAMI_SAVE_EDITOR=<folder>` saves the pictures.
+
+use std::path::PathBuf;
+
+use okami_editor::{Image, Session};
+
+/// Where the selection's box is drawn (its colour), in pixels: left, top,
+/// right, bottom. Only the left half is looked at, where the maze's card is:
+/// the platformer's coin has the same yellow.
+fn outline(image: &Image) -> Option<[u32; 4]> {
+    let mut found: Option<[u32; 4]> = None;
+    for (i, p) in image.pixels.chunks(4).enumerate() {
+        let (x, y) = (i as u32 % image.width, i as u32 / image.width);
+        // As it's drawn in this scene: (255, 231, 137).
+        if x < image.width / 2 && p[0] > 245 && p[1].abs_diff(231) < 8 && p[2].abs_diff(137) < 12 {
+            let [l, t, r, b] = found.unwrap_or([x, y, x, y]);
+            found = Some([l.min(x), t.min(y), r.max(x), b.max(y)]);
+        }
+    }
+    found
+}
+
+#[test]
+fn a_selections_box_is_round_what_it_draws() {
+    let project = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let out = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("menu-editor-content");
+    let mut registry = okami_engine::Registry::new();
+    okami_content::register(&mut registry);
+    okami_visual::register(&mut registry);
+    okami_sim::register(&mut registry);
+    let mut session =
+        Session::start(&project, &registry, Some(&out), Some("scenes/menu.scene.toml")).expect("the helper starts");
+    session.resize(1280, 960);
+    let text = std::fs::read_to_string(project.join("content/scenes/menu.scene.toml")).unwrap();
+    session.scene(&text).expect("the scene loads");
+    session.home();
+    let file: toml::Table = toml::from_str(&text).unwrap();
+    let entities = file["entity"].as_array().unwrap();
+    let index = |name: &str| entities.iter().position(|e| e.get("name").and_then(|n| n.as_str()) == Some(name)).unwrap();
+
+    // `at_least`: wide, in pixels (a text has the marker until its font is there).
+    let mut boxed = |name: &str, at_least: u32| {
+        session.select(Some(index(name)));
+        for _ in 0..500 {
+            let image = session.render().unwrap();
+            if let Some([l, t, r, b]) = outline(&image)
+                && r - l >= at_least
+            {
+                if let Some(folder) = std::env::var_os("OKAMI_SAVE_EDITOR") {
+                    let file = PathBuf::from(folder).join(format!("{name}.png"));
+                    let color = image::ColorType::Rgba8;
+                    image::save_buffer(file, &image.pixels, image.width, image.height, color).unwrap();
+                }
+                return [l, t, r, b].map(|v| v as f32);
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        panic!("no box round {name}");
+    };
+    let shape = |[l, t, r, b]: [f32; 4]| (r - l) / (b - t);
+
+    // The maze's picture: 5.24 × 2.9475, hanging from its top.
+    let picture = boxed("maze picture", 100);
+    assert!((shape(picture) - 5.24 / 2.9475).abs() < 0.03, "{picture:?}");
+    // The card: the box round it all, its picture and its texts.
+    let card = boxed("maze", 100);
+    assert!((shape(card) - 5.4 / 4.12).abs() < 0.03, "{card:?}");
+    assert!(card[0] < picture[0] && card[1] < picture[1] && card[2] > picture[2] && card[3] > picture[3] + 50.0);
+    // A text: a line of it, under the picture, on the card.
+    let line = boxed("maze line", 100);
+    assert!(shape(line) > 10.0, "{line:?}");
+    assert!(line[0] > card[0] && line[1] > picture[3] && line[2] < card[2] && line[3] < card[3], "{line:?} on {card:?}");
+}

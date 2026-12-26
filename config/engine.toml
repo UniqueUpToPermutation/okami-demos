@@ -50,7 +50,7 @@ only = ""            # only MIDI inputs whose names contain this ("": all); they
 deltas = 2           # frame deltas passed between sim and renderer: the sim runs up to deltas - 1 steps ahead
 max_dt = 0.1         # longest step, in seconds (a stall doesn't become one huge step)
 clear_color = [0.02, 0.02, 0.04] # linear RGB behind everything
-scene = "scenes/level.scene.toml" # the scene the game starts with
+scene = "scenes/menu.scene.toml" # the scene the game starts with: a card per demo
 tags = ["player", "navigation"]    # what entities can be tagged (Tags, in Properties) and behaviours look for (`child`)
 
 # Which colliders hit which (Project Settings: Collision Layers). Colliders

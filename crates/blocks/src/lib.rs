@@ -16,7 +16,7 @@
 //!   clicked and shows the way to the one under the mouse, the player's finds the way and rolls it there, the camera's
 //!   turns it when a key is pressed.
 //!
-//! Scenes (content/scenes): `level.scene.toml` (the default scene: blocks,
+//! Scenes (content/scenes): `level.scene.toml` (blocks,
 //! lights, and an instance of each of the next three), `player.prefab.toml`,
 //! `controller.prefab.toml`, `camera.prefab.toml`. Which cells are solid comes
 //! from the blocks' `Collider`s, through the sim's collision world.
