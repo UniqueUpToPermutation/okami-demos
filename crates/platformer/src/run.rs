@@ -12,11 +12,11 @@
 use std::collections::HashMap;
 
 use okami_block::{Block, In, Io, Out, Ports};
-use okami_ecs::{Component, Entity, Parent, Query, Store, WorldTransform};
+use okami_ecs::{Component, Entity, Parent, PlayedBy, Query, Store, WorldTransform};
 use okami_sim::{BehaviourValue, BodyCommands, KinematicBody, KinematicMotion, PLAYER_INPUT, PlayerSignals, SIM_STEP, SimStep};
 use okami_visual::{
     Transform,
-    glam::{Vec2, Vec3},
+    glam::{Vec2, Vec3, Vec4},
     sprite::SpriteDraw,
 };
 use serde::{Deserialize, Serialize};
@@ -34,6 +34,15 @@ impl Component for Restart {}
 /// The atlas's cells of the runner: standing, jumping.
 pub const STANDING: u32 = 11;
 pub const JUMPING: u32 = 12;
+
+/// What a player's runner is tinted by its number (from 1): the first as it's painted.
+const TINTS: [Vec4; 4] =
+    [Vec4::ONE, Vec4::new(0.55, 0.8, 1.0, 1.0), Vec4::new(0.65, 1.0, 0.6, 1.0), Vec4::new(1.0, 0.65, 0.9, 1.0)];
+
+fn tint(player: Option<&PlayedBy>) -> Vec4 {
+    let number = player.map_or(1, |p| p.player.max(1));
+    TINTS[(number as usize - 1) % TINTS.len()]
+}
 
 /// What the runner's player and timers say this step.
 #[derive(Clone, Copy, Debug, Default)]
@@ -150,7 +159,7 @@ type Bodies = Query<(
 )>;
 
 /// Every [`Runner`] run by its player's signals; each [`Restart`]ed one taken back to
-/// its start, standing still; each [`Look`] showing its runner. Velocities
+/// its start, standing still; each [`Look`] showing its runner, in its [`PlayedBy`]'s colour. Velocities
 /// and the teleport go to the body solver (`BodyCommands`), which moves the
 /// runner by them this step.
 #[derive(Ports, Default)]
@@ -164,6 +173,8 @@ pub struct Run {
     pub bodies: In<Bodies>,
     #[input]
     pub looks: In<Query<(Look, Parent, SpriteDraw)>>,
+    #[input]
+    pub players: In<Query<(PlayedBy,)>>,
     #[output]
     pub commands: Out<BodyCommands>,
     #[output]
@@ -238,22 +249,25 @@ impl Block for Run {
             set_controls.set(entity, controls);
         }
         // The looks: standing or jumping, facing the way it runs.
-        let looks = io.read(self.looks);
+        let (looks, players) = (io.read(self.looks), io.read(self.players));
+        let players = players.view();
         let mut set_looks = io.write(self.set_looks);
         for (entity, (_, parent, sprite)) in looks.view().iter() {
             let Some(state) = now.get(&parent.get()) else { continue };
             let grounded = bodies.get(parent.get()).and_then(|(_, _, _, m, ..)| m).is_some_and(|m| m.grounded);
             let [u0, v0, u1, v1] = uv_rect(if grounded { STANDING } else { JUMPING });
             let uv_rect = if state.left { [u1, v0, u0, v1] } else { [u0, v0, u1, v1] };
-            if sprite.uv_rect != uv_rect {
-                set_looks.set(entity, SpriteDraw { uv_rect, ..sprite.clone() });
+            let color = tint(players.get(parent.get()).map(|(p,)| p));
+            if sprite.uv_rect != uv_rect || sprite.color != color {
+                set_looks.set(entity, SpriteDraw { uv_rect, color, ..sprite.clone() });
             }
         }
     }
 }
 
-/// Each [`Follow`] (the camera) eased towards the first [`Runner`] of its
-/// own scene.
+/// Each [`Follow`] (the camera) eased towards its player's [`Runner`], in its own
+/// scene: the first that's predicted here, which on a client is its own only.
+/// Somebody who only watches sees the first there is.
 #[derive(Ports, Default)]
 pub struct FollowRunner {
     #[input(requests = SIM_STEP)]
@@ -276,7 +290,9 @@ impl Block for FollowRunner {
         let followers = followers.view();
         let mut transforms = io.write(self.transforms);
         for (entity, (follow, transform)) in followers.iter() {
-            let first = runners.in_scene(followers.scene_of(entity)).next();
+            let scene = followers.scene_of(entity);
+            let own = |&(e, _): &(Entity, _)| runners.world().is_some_and(|w| w.is_predicted(e));
+            let first = runners.in_scene(scene).find(own).or_else(|| runners.in_scene(scene).next());
             let Some(at) = first.map(|(_, (_, w))| w.matrix().w_axis.truncate()) else { continue };
             let want = at.truncate() + Vec2::from(follow.offset);
             let now = transform.translation.truncate();

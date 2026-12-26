@@ -18,7 +18,9 @@
 //!   (then the level starts again, the coins back).
 //!
 //! Scene: `content/scenes/platformer.scene.toml` (an orthographic camera,
-//! `Scene2D`, the grid, the runner). ▶ in the scene editor, or
+//! `Scene2D`, the grid, a runner for each of four players,
+//! `content/prefabs/runner.prefab.toml`; the second to the fourth are off until
+//! somebody joins). ▶ in the scene editor, or
 //! `OKAMI_SCENE=scenes/platformer.scene.toml cargo run -p app`; paint the
 //! level with B.
 

@@ -47,7 +47,7 @@ pub struct Look {}
 
 impl Component for Look {}
 
-/// Keeps its entity (the camera) on the [`Runner`], smoothly: `ease` is
+/// Keeps its entity (the camera) on its player's [`Runner`], smoothly: `ease` is
 /// how much of the gap it closes in a second (the gap left after a second
 /// is `1 − ease` of it). Its z stays.
 ///

@@ -5,6 +5,15 @@
 
 use std::path::PathBuf;
 
+/// The tiles' place in the scene file.
+const TILES: usize = 7;
+
+/// Where the file's entity `index` is.
+fn place_of(session: &okami_editor::Session, index: usize) -> okami_visual::glam::Vec3 {
+    let entity = session.entity(index).expect("in the file");
+    session.world().get::<okami_ecs::WorldTransform>(entity).unwrap().matrix().w_axis.truncate()
+}
+
 #[test]
 fn the_scene_opens_flat_in_the_editor() {
     let project = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -22,7 +31,7 @@ fn the_scene_opens_flat_in_the_editor() {
     // works on the selected grid, nothing else): its content brush set
     // reaches the palette, each tile an icon cut from the atlas.
     session.set_brush(true);
-    session.select(Some(5));
+    session.select(Some(TILES));
     for _ in 0..200 {
         if !session.brush_sets.is_empty() {
             break;
@@ -58,11 +67,21 @@ fn the_scene_opens_flat_in_the_editor() {
     assert!(tiles > 10_000, "the tiles drawn: {tiles} pixels");
     if let Ok(path) = std::env::var("OKAMI_SAVE_EDITOR") {
         // The tiles' grid selected: the flat gizmo on it.
-        session.select(Some(5));
+        session.select(Some(TILES));
         for _ in 0..3 {
             image = session.render().unwrap();
         }
         image::save_buffer(&path, &image.pixels, image.width, image.height, image::ExtendedColorType::Rgba8).unwrap();
     }
+    // The players nobody plays yet are there to be placed: the fourth's cap (red;
+    // the rest of it is as blue as the sky).
+    let (x, y) = {
+        let per_unit = image.height as f32 / (orbit.half_height() * 2.0);
+        let at = place_of(&session, 5) + okami_visual::glam::Vec3::Y * 0.9 - orbit.target;
+        (image.width as f32 / 2.0 + at.x * per_unit, image.height as f32 / 2.0 - at.y * per_unit)
+    };
+    let at = (y as usize * image.width as usize + x as usize) * 4;
+    let [r, _, b, _] = image.pixels[at..at + 4] else { panic!("off the picture") };
+    assert!(r > 100 && b < 100, "player 4 drawn at {x}, {y}: {:?}", &image.pixels[at..at + 4]);
     session.stop();
 }

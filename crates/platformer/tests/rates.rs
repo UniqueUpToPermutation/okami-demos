@@ -6,7 +6,7 @@
 use std::path::{Path, PathBuf};
 
 use okami_core::Key;
-use okami_ecs::{Entity, World, WorldTransform};
+use okami_ecs::{Entity, PlayedBy, World, WorldTransform};
 use okami_examples::headless::{Headless, Pace};
 use okami_sim::KinematicMotion;
 use okami_visual::glam::Vec2;
@@ -48,7 +48,8 @@ fn play(project: &Path, out: &Path, rate: u32) -> Went {
     let mut headless = Headless::start_at(project, platformer::game, platformer::controllers, (64, 36), out, pace).unwrap();
 
     fn runner(world: &World) -> Option<Entity> {
-        world.storage::<Runner>()?.entities().first().copied()
+        let mut runners = world.storage::<Runner>()?.entities().iter().copied();
+        runners.find(|&e| world.get::<PlayedBy>(e).is_some_and(|p| p.player == 1))
     }
     let feet = |headless: &Headless| {
         let world = headless.sim().world();

@@ -55,7 +55,7 @@ server_tick_rate = 60.0 # ticks a second in multiplayer; played alone, the game 
 # layer and hits everything.
 [modules.sim.collision_layers]
 level = { hits = ["player"] }
-player = {}
+player = { hits = ["player"] }
 
 [vscode]
 # Where the okami VS Code extension listens ("off" to not connect). The

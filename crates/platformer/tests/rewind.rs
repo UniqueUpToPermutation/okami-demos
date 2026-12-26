@@ -10,7 +10,7 @@ use okami_core::Key;
 use okami_ecs::{Component, Entity, Name, World, WorldTransform};
 use okami_examples::headless::{Headless, Pace, STEP};
 use okami_sim::voxel::{BrushMade, PixelGrid};
-use okami_sim::{KinematicBody, KinematicMotion, SceneTime};
+use okami_sim::{KinematicBody, KinematicMotion, PLAYERS, PlayerChange, SceneTime};
 use okami_visual::{RenderSceneGlobals, Transform, glam::Vec3, sprite::SpriteDraw};
 use platformer::components::{Goal, Runner};
 use platformer::level::{LevelState, Rings};
@@ -91,10 +91,14 @@ fn ten_steps_played_again_come_out_the_same() {
         headless.round().unwrap();
         headless.sim().world().frame().unwrap()
     };
+    // Two players, both run by the keys (nobody's a client here), so into each other.
+    headless.send(PLAYERS, PlayerChange::Joined(2)).unwrap();
     while step(&mut headless) < 20 {}
     assert!(find::<Goal>(&headless.sim().world()).is_some(), "loaded by step 20");
 
     // What happened, to know that the ten steps had something in them.
+    let playing = headless.sim().world().storage::<Running>().map_or(0, |r| r.len());
+    assert_eq!(playing, 2, "the second player's runner");
     let (mut coins, mut restarts, mut won) = (0, 0, false);
     let mut snapshot = headless.sim().world().snapshot();
     let mut before = Vec::new();
