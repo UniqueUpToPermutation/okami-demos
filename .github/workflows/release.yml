@@ -1,0 +1,128 @@
+# The demos to download, for Windows, macOS and Linux: built from main on
+# every push and put in the release `latest`, in place of the last ones, so
+# their addresses stay the same. By hand on another branch, or on a pull
+# request changing how they're built, they're only kept with the run.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - crates/app/src/main.rs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One at a time on a branch; the newest waiting one wins, a running one finishes.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  build:
+    name: Build (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, name: windows }
+          - { os: macos-latest, name: macos }
+          # The oldest there is: a program needs the C library it was built with, or a newer one.
+          - { os: ubuntu-22.04, name: linux }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      FOLDER: okami-demos-${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: true   # okami, in .okami, at the commit this project pins
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Linux packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev pkg-config
+
+      # This project's builds, and okami's own (its content builder).
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            .okami
+
+      - name: Build the program
+        run: cargo build --release --locked -p app --bin app --config 'profile.release.strip=true'
+
+      # The config and the compiled content in one file, which the program
+      # looks for beside it (crates/app/src/main.rs).
+      - name: Pack the content
+        run: |
+          mkdir -p "dist/$FOLDER"
+          cargo run --release --locked --manifest-path .okami/Cargo.toml -p okami-content --bin okami-content-builder -- --bundle "dist/$FOLDER/okami.bundle"
+
+      - name: Archive
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            cp target/release/app.exe "dist/$FOLDER/okami-demos.exe"
+            cd dist && 7z a "$FOLDER.zip" "$FOLDER"
+          else
+            cp target/release/app "dist/$FOLDER/okami-demos"
+            # (Not a zip: it keeps that the program can be run.)
+            tar -C dist -czf "dist/$FOLDER.tar.gz" "$FOLDER"
+          fi
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: ${{ env.FOLDER }}
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
+          if-no-files-found: error
+
+  publish:
+    name: Publish
+    if: github.ref == 'refs/heads/main'
+    needs: build   # all three, or none
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Put them in the release
+        run: |
+          cat > notes.md <<EOF
+          The newest build of \`main\` ($GITHUB_SHA).
+
+          Unpack it and start \`okami-demos\`. The programs aren't signed, so the system asks first:
+
+          - **Windows:** *More info ▸ Run anyway*.
+          - **macOS** (Apple silicon): in a terminal, \`xattr -dr com.apple.quarantine okami-demos-macos\` on the unpacked folder.
+          - **Linux:** needs a Vulkan driver and ALSA.
+          EOF
+          if gh release view latest > /dev/null 2>&1; then
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/latest" -f sha="$GITHUB_SHA" -F force=true
+            gh release upload latest dist/* --clobber
+            gh release edit latest --title "okami-demos" --notes-file notes.md --latest
+          else
+            gh release create latest dist/* --target "$GITHUB_SHA" --title "okami-demos" --notes-file notes.md --latest
+          fi
