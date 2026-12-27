@@ -14,120 +14,49 @@ line_width = 3.0
 run = [{ graph = "steer" }, { graph = "hints" }]
 
 # ------------------------------------------------------------------------
-# Where it is: `ready` for a click, or `waiting` for the player to get
-# there (docs/design/state-machines.md). `steer`, below, moves it on and
-# asks it whether a click counts; each state's animation keys
-# `CharacterController.show`: the way there, hidden while it waits.
-
-[[animation]]
-name = "shown"
-
-[[animation]]
-name = "hidden"
-
-[[track]]
-animation = "shown"
-entity = "controller"
-field = "CharacterController.show"
-keys = [
-  { time = 0, value = true },
-]
-
-[[track]]
-animation = "hidden"
-entity = "controller"
-field = "CharacterController.show"
-keys = [
-  { time = 0, value = false },
-]
-
-[[machine]]
-name = "controller"
-initial = "ready"
-
-[[state]]
-machine = "controller"
-name = "ready"
-animations = ["shown"]
-place = [0, 0]
-
-[[state]]
-machine = "controller"
-name = "waiting"
-animations = ["hidden"]
-place = [300, 0]
-
-[[transition]]
-machine = "controller"
-from = "ready"
-to = "waiting"
-trigger = "sent"
-
-[[transition]]
-machine = "controller"
-from = "waiting"
-to = "ready"
-trigger = "answered"
-
-# ------------------------------------------------------------------------
-# Steering (okami's docs/design/behaviours.md): a click while `ready`, the
-# face under it (a ray into the level), and the signal `move` to the player
-# with that face. Then it's `waiting`, until the player says `arrived` (or
-# `refused`).
+# Steering (okami's docs/design/behaviours.md): a click, the face under it (a
+# ray into the level), and the signal `move` with that face, to the player
+# that's played here. One on its way doesn't listen.
 
 [behaviours.steer.nodes]
 click = { op = "on_click", button = "left", then = "can", comment = "A face clicked: send the player there" }
 ray = { op = "raycast", origin = "click.origin", direction = "click.direction" }
 face = { op = "face_at", point = "ray.point", normal = "ray.normal" }
-can = { op = "branch", if = { op = "and", a = "ray.hit", b = { op = "in_state", machine = "controller", state = "ready" } }, then = "wait" }
-wait = { op = "fire", machine = "controller", trigger = "sent", then = "send" }
-# Beside it in the level: the one tagged `player`.
-player = { op = "child", of = "parent", tag = "player" }
+can = { op = "branch", if = "ray.hit", then = "send" }
+player = { op = "own_player" }
 send = { op = "send", signal = "move", to = "player", value = "face" }
 
-arrived = { op = "on", signal = "arrived", then = "ready" }
-refused = { op = "on", signal = "refused", then = "ready" }
-ready = { op = "fire", machine = "controller", trigger = "answered" }
-
 [behaviours.steer.places]
-arrived = [0, 0]
-can = [860, 140]
-"can.if" = [660, 208]
-"can.if.b" = [401, 291]
-click = [0, 140]
-face = [1103, 326]
-player = [1107, 234]
-ray = [414, 402]
-ready = [860, 0]
-refused = [0, 280]
-send = [1391, 119]
-wait = [1120, 140]
+click = [0, 0]
+ray = [260, 200]
+can = [540, 0]
+face = [540, 220]
+player = [540, 380]
+send = [840, 0]
 
 # ------------------------------------------------------------------------
-# Hints: the mouse moves, the face under it (a ray into the level), the way
-# the player would take there (through the level's navigation graph, as its
-# own behaviour finds it), and `draw_path` shows it until it's told another.
-# Off the level, or where there's no way: no path, so none is shown. Once
-# the player is there it sets out from somewhere else: shown again, to the
-# face kept in `place`, as the mouse may not have moved.
+# Hints: each step, the face under the mouse (a ray into the level) and the
+# way the player would take there (through the level's navigation graph, as
+# its own behaviour finds it), which `draw_path` shows. Every step, as the mouse,
+# the camera and the player all move. Off the level, or where there's no
+# way: no path, so none is shown.
 
 [behaviours.hints.nodes]
-moved = { op = "on_mouse_move", then = ["show", "keep"], comment = "Show the way to what's under the mouse" }
+tick = { op = "on_tick", then = "show", comment = "Show the way to what's under the mouse" }
+mouse_ray = { op = "mouse_ray" }
 ray = { op = "raycast", origin = "mouse_ray.origin", direction = "mouse_ray.direction" }
 face = { op = "face_at", point = "ray.point", normal = "ray.normal" }
-way = { op = "find_path", graph = "rolls", from = "here", to = "face" }
+way = { op = "find_path", graph = "rolls", from = "here", to = "face", mover = "player", costs = "unoccupied" }
 show = { op = "draw_path", path = "way.path", onto = "face" }
-keep = { op = "set_var", var = "place", value = "face" }
 
 # From where the player is, through the graph of every way to roll.
-player = { op = "child", of = "parent", tag = "player" }
+player = { op = "own_player" }
 here = { op = "get", of = "player", component = "WorldTransform", field = "translation" }
 rolls = { op = "child", of = "parent", tag = "navigation" }
-mouse_ray = { op = "mouse_ray" }
-on = { op = "on", signal = "arrived" , then = "show" }
 
 [behaviours.hints.places]
-moved = [-74, -16]
+tick = [800, 0]
+mouse_ray = [0, 120]
 ray = [260, 120]
 face = [520, 180]
 player = [0, 330]
@@ -135,6 +64,3 @@ here = [260, 330]
 rolls = [520, 420]
 way = [800, 200]
 show = [1080, 0]
-keep = [1080, 200]
-mouse_ray = [17, 121]
-on = [202, -125]

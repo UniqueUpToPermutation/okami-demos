@@ -11,6 +11,8 @@ okami-block.workspace = true
 okami-ecs.workspace = true
 # Keys (KeyEvent) for running.
 okami-core.workspace = true
+# Named by the code `#[derive(BehaviourEnum)]` writes (the game's signals).
+okami-behaviour.workspace = true
 serde.workspace = true
 log.workspace = true
 # Sprites (SpriteDraw, Transform).

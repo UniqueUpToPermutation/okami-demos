@@ -11,6 +11,8 @@ okami-engine.workspace = true
 okami-ecs.workspace = true
 # Keys (KeyEvent) for walking.
 okami-core.workspace = true
+# Named by the code `#[derive(BehaviourEnum)]` writes (the game's signals).
+okami-behaviour.workspace = true
 # The scene's components (MeshDraw, Transform) and debug drawing.
 okami-visual.workspace = true
 # The sim's Game, step clock, colliders and kinematic bodies.

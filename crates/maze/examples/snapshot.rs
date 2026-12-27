@@ -13,25 +13,16 @@
 
 use std::path::PathBuf;
 
-use okami_block::{Block, In, Io, Outbox, Ports};
-use okami_core::{Key, KeyEvent, Modifiers, Timestamp};
-use okami_ecs::{Query, WorldTransform};
-use okami_engine::input::KEY_INPUT;
-use okami_sim::{KinematicMotion, SIM_STEP, SimStep};
+use okami_core::Key;
+use okami_ecs::WorldTransform;
+use okami_examples::headless::Headless;
+use okami_sim::KinematicMotion;
 
 /// When the first key goes down.
 const START: f64 = 0.5;
 
-/// Presses and releases the keys, as a window would.
-#[derive(Ports)]
+/// Presses and releases the keys, and prints where the walkers are.
 struct Script {
-    #[input(requests = SIM_STEP)]
-    step: In<SimStep>,
-    #[outbox(provides = KEY_INPUT)]
-    key_input: Outbox<KeyEvent>,
-    /// The walker, printed every half second with `--trace`.
-    #[input]
-    walkers: In<Query<(maze::components::Walker, WorldTransform, Option<KinematicMotion>)>>,
     trace: bool,
     printed: f64,
     holds: Vec<(Vec<Key>, f64)>,
@@ -41,21 +32,15 @@ struct Script {
 }
 
 impl Script {
-    fn send(&self, io: &Io, key: Key, pressed: bool) {
-        let event = KeyEvent { time: Timestamp::default(), key, pressed, repeat: false, modifiers: Modifiers::default() };
-        io.send(self.key_input, event);
-    }
-}
-
-#[okami_block::block]
-impl Block for Script {
-    fn process(&mut self, io: &Io) {
-        let time = io.read(self.step).time;
+    /// Before the step after `time`.
+    fn play(&mut self, headless: &Headless, time: f64) {
         if self.trace && time >= self.printed + 0.5 {
             self.printed = time;
-            for (_, (_, world, motion)) in io.read(self.walkers).view().iter() {
-                let at = world.matrix().w_axis.truncate();
-                let grounded = motion.is_some_and(|m| m.grounded);
+            let world = headless.sim().world();
+            for walker in world.entities().filter(|&e| world.get::<maze::components::Walker>(e).is_some()) {
+                let Some(at) = world.get::<WorldTransform>(walker) else { continue };
+                let at = at.matrix().w_axis.truncate();
+                let grounded = world.get::<KinematicMotion>(walker).is_some_and(|m| m.grounded);
                 println!("{time:5.1} s: feet {:5.2} {:5.2} {:5.2}{}", at.x, at.y, at.z, if grounded { "" } else { " (in the air)" });
             }
         }
@@ -67,13 +52,13 @@ impl Block for Script {
                 return;
             }
             for &key in &self.holds[i].0 {
-                self.send(io, key, false);
+                headless.key(key, false);
             }
             self.current = None;
         }
         if let Some((keys, seconds)) = self.holds.get(self.next) {
             for &key in keys {
-                self.send(io, key, true);
+                headless.key(key, true);
             }
             self.current = Some((self.next, time + seconds));
             self.next += 1;
@@ -108,27 +93,15 @@ fn main() -> Result<(), String> {
     }
     let project = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let content = project.join("target/snapshot-content");
-    let image = okami_examples::headless::render_project(
+    let mut script = Script { trace, printed: f64::NEG_INFINITY, holds, current: None, next: 0 };
+    let image = okami_examples::headless::play_project(
         &project,
-        move |game| {
-            maze::game(game)?;
-            let holds = holds.clone();
-            let script = move || Script {
-                step: In::default(),
-                key_input: Outbox::default(),
-                walkers: In::default(),
-                trace,
-                printed: f64::NEG_INFINITY,
-                holds: holds.clone(),
-                current: None,
-                next: 0,
-            };
-            game.add("script", script);
-            Ok(())
-        },
+        maze::game,
+        maze::controllers,
         time,
         (960, 540),
         &content,
+        |headless, time| script.play(headless, time),
     )?;
     image::save_buffer(&out, &image.pixels, image.width, image.height, image::ExtendedColorType::Rgba8)
         .map_err(|e| e.to_string())?;

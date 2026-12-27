@@ -1,0 +1,56 @@
+# A character walked by its player (crates/maze): a kinematic capsule, its feet at its origin.
+# A scene places one for each player (`PlayedBy`), whose keys walk it and whose colour it wears.
+
+[[entity]]
+name = "walker"
+[entity.Transform]
+[entity.Collider]
+shape = { capsule = { radius = 0.3, half_height = 0.5 } }
+offset = [0, 0.8, 0]
+layers = ["player"]   # hits the level and other players (the project's collision matrix)
+[entity.KinematicBody]
+mass = 80.0
+[entity.Walker]
+[entity.Server]
+predicted = true   # its keys move it at once
+
+# What turns to face where it walks: the body and its eyes.
+[[entity]]
+name = "body"
+parent = "walker"
+[entity.Transform]
+[entity.Facing]
+
+[[entity]]
+name = "torso"
+parent = "body"
+[entity.Transform]
+translation = [0, 0.8, 0]
+scale = [0.6, 1.6, 0.6]
+[entity.MeshDraw]
+mesh = "maze.gen.toml#character.mesh"
+material = "maze.gen.toml#character.material"
+color = [0.15, 0.75, 0.85, 1]
+[entity.PlayerColor]
+
+[[entity]]
+name = "left eye"
+parent = "body"
+[entity.Transform]
+translation = [-0.11, 1.3, -0.24]
+scale = [0.12, 0.12, 0.12]
+[entity.MeshDraw]
+mesh = "maze.gen.toml#character.mesh"
+material = "maze.gen.toml#block.material"
+color = [0.02, 0.02, 0.03, 1]
+
+[[entity]]
+name = "right eye"
+parent = "body"
+[entity.Transform]
+translation = [0.11, 1.3, -0.24]
+scale = [0.12, 0.12, 0.12]
+[entity.MeshDraw]
+mesh = "maze.gen.toml#character.mesh"
+material = "maze.gen.toml#block.material"
+color = [0.02, 0.02, 0.03, 1]

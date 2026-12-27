@@ -5,13 +5,32 @@ An okami project holding demos of the engine: **blocks**, a puzzle game,
 shapes to walk around in, and **platformer**, a 2D platformer.
 
 **Play:** `cargo run -p app` opens the **menu**
-(`content/scenes/menu.scene.toml`): click a demo, or use the arrows and Enter.
-Esc comes back to it. The menu has no Rust: it's behaviours, graphs edited in
-VS Code's Behaviours tab. `highlight` moves the frame behind the chosen card,
-`card` starts a card's demo with okami's `load_scene`, and `back`
-(`prefabs/back_to_menu.prefab.toml`, placed in every demo) returns on Esc. To start one demo straight away, name its scene:
+(`content/scenes/menu.scene.toml`): left and right (or a click) turn through the
+demos, Enter (or a click on the middle one) starts it, and Esc comes back. What
+the menu does is behaviours in Rust (`crates/menu`), components of its scene's
+entities: `CardRow` and `Card` turn the row and start a demo, `ModeSwitch`,
+`SessionStatus` and `AddressField` are the multiplayer switch and what's under
+it, and `BackToMenu` (`prefabs/back_to_menu.prefab.toml`, placed in every demo)
+returns on Esc. To start one demo straight away, name its scene:
 `OKAMI_SCENE=scenes/maze.scene.toml cargo run -p app`, or add
 `?scene=scenes/maze.scene.toml` to the web page's address.
+
+**With somebody else** (being built): the menu's switch (Tab, or a click).
+*Singleplayer* steps the game once per frame; *Multiplayer* hosts a game,
+says the address others join it at, and shows who's there by the figures at the top right (your system may ask whether to let it through the
+firewall). To join one instead, type its address and press Enter. The host
+chooses the demos; Esc leaves its game and hosts your own again.
+
+On one computer, two windows: only one program can host at the usual port, so
+start them with their parts given:
+
+```sh
+OKAMI_HOST=1 cargo run -p app             # window 1: player 1
+OKAMI_JOIN=127.0.0.1 cargo run -p app     # window 2: player 2 (the same build and content, or it's refused)
+```
+
+The second follows the first into whatever demo they start. Every demo has up to four players, each with a runner, walker or
+cube in a colour of their own; whoever joins after the fourth watches.
 
 **In a browser:** the demos are also one web page, for browsers with WebGPU:
 
@@ -24,7 +43,7 @@ cargo run --manifest-path .okami/Cargo.toml -p xtask -- web --dev --open   # bui
 A phone can start a demo by a tap, but only blocks plays without a keyboard.
 
 **A new demo** is a new card in `menu.scene.toml`: copy a card's five
-entities, name the scene in its `Behaviour`'s `scene`, and give it a picture
+entities, name the scene and its `place` in the row in its `Card`, and give it a picture
 (`content/menu`, 640 × 360) with a generator of its own; then place
 `back_to_menu.prefab.toml` in the demo's scene. `crates/app/tests/menu.rs`
 checks that every scene has both, and goes into every demo and back.
@@ -49,6 +68,10 @@ WASD turn the camera a quarter around the level: left, right, over the top
 or underneath. Q and E roll it a quarter about the third axis, the one those
 leave alone: Q to the left, E to the right.
 
+**With others** you share the level, its paint and its goals: the cubes start red, blue, green and yellow. A click sends only your own.
+No two are ever in the same cell: once a cube sets out, its whole way is its own until it has left it behind, and the others
+roll around it, or stay where they are if there's no other way (then no line is shown).
+
 **The game** (`crates/blocks`):
 
 - `grid.rs`: the rules of moving (which faces it stands on, rolling flat or
@@ -67,38 +90,32 @@ leave alone: Q to the left, E to the right.
 - `signals.rs`: the signals behaviours send one another: an enum, with what
   each is for. Add a variant to have a new one; VS Code offers them in a
   drop-down, and a scene naming another doesn't load.
-- `behaviours.rs`: the game's own blocks for behaviours: `face_at` (the
-  face a raycast hit), `roll_timeline` (makes the timeline that rolls
-  the player all along a path), `draw_path` (shows the way along one),
+- `roller.rs`: how a player gets about, `Roller`: a behaviour in Rust (okami's docs/design/rust-behaviours.md).
+- `behaviours.rs`: the game's own blocks for behaviours' graphs: `face_at` (the
+  face a raycast hit), `draw_path` (shows the way along a path),
   `quarter_turn` (makes the timeline that turns the camera).
 - `navigation.rs`: okami's `NavGraph` of every way to roll over the blocks
-  (a node per empty cell beside a block, an edge per roll), put on the
-  entity with a `RollGraph` and made again when a block moves.
-- `player.rs`: paints where the player lands, colours its body.
+  (an entity per empty cell beside a block and per roll), under the
+  entity with a `RollGraph`; when a block moves, those that differ are made or taken away.
+- `ways.rs`: whose cells are whose: the enum `Rolls` has the rules `find_path` can go by (`unoccupied`), and who goes of two that
+  set out at once. `tests/ways.rs` sends four cubes everywhere at once.
+- `player.rs`: paints where the player lands, colours its body; who joins where another cube is starts beside it.
 - `controller.rs`: draws the way `draw_path` was given (a `PathHint` on the
   controller) every step, with okami's debug drawing.
 
-**Moving is three behaviours**, graphs in the scenes, edited in VS Code's
-Behaviours tab:
+**Moving is three behaviours**, two of them graphs in the scenes, edited in VS Code's
+Behaviours tab, and one in Rust:
 
 - `steer` (`controller.prefab.toml`): a click → `raycast` → `face_at` → the
-  signal `move` to the player (beside it in the level, found by its tag,
-  `player`: tags are declared in `config/engine.toml`). Then it waits for
-  `arrived` (or `refused`). Its state machine, `controller`, remembers which
-  (`ready` or `waiting`: a click counts only in `ready`, asked with
-  `in_state`) and hides the way meanwhile: its states' animations key
-  `CharacterController.show`.
-- `hints` (`controller.prefab.toml`, on the same entity as `steer`): the mouse
-  moves → `raycast` → `face_at` → `find_path` from where the player is →
-  `draw_path`. It's asked again when the player has `arrived`, as the mouse
-  may not have moved.
-- `move` (`player.prefab.toml`): on `move`, if its state machine, `player`,
-  is `idle` (otherwise it answers `refused`), it finds the way with okami's
+  signal `move` to the player that's played here (okami's `own_player`).
+- `hints` (`controller.prefab.toml`, on the same entity as `steer`): each
+  step, `mouse_ray` → `raycast` → `face_at` → `find_path` from where that
+  player is → `draw_path`.
+- `Roller` (`roller.rs`; on the player in `player.prefab.toml`): on `move`, if its state machine, `player`,
+  is `idle` (otherwise nothing), it finds the way with okami's
   `find_path` (A* through the `NavGraph` on the level's `blocks`, found by its
   tag, `navigation`), and makes one timeline in the level for all of it, which also says
-  each face it lands on (`Standing`: `player.rs` paints them). When that's
-  over (`roll_timeline`'s `then` waits for it), it answers `arrived` to
-  whoever asked. How long each roll takes is its variable `roll_time`.
+  each face it lands on (`Standing`: `player.rs` paints them). How long each roll takes is its field `roll_time`.
 
 **The camera is another**, `turn` (`camera.prefab.toml`): each key sends it the
 signal `turn` with the axis to turn about; `quarter_turn` makes the timeline.
@@ -131,7 +148,7 @@ elevator (a body of infinite mass). Gravity and jumping are the game's.
 scene editor with `maze.scene.toml` open (the editor shows the maze as the
 game makes it). WASD or the arrows walk, Space
 jumps. Pale low curbs are stepped over, the pale higher ledges jumped onto,
-crates pushed; the orange elevator goes up to the plateau with the goal
+crates pushed; F digs out the wall faced and G builds one; the orange elevator goes up to the plateau with the goal
 (the pulsing ring). Stand on it to get out: it turns green, and the log
 says how long you took.
 
@@ -157,6 +174,9 @@ it into a grid's TOML with `cargo run -p maze --example rows -- <file>`
 - `walk.rs`: the keys held into the walker's velocity (from last step's
   `KinematicMotion`: what the velocity became, whether it's on the ground),
   gravity for walkers and crates, turning the body.
+- `players.rs`: up to four players (`prefabs/walker.prefab.toml`, in the maze and the CSG courtyard): the camera on one's
+  own walker (`Chase`), each in its player's colour (`PlayerColor`).
+- `dig.rs`: digging and building, by signals to the grid (at the host, playing together).
 - `props.rs`: the elevators' run (`Shuttles`) and the goal (`Exit`).
 - `tests/scene.rs`: the scene's grid reads, the player stands on floor,
   and the goal can be reached; `tests/dump.rs`: played and dumped, the
@@ -188,8 +208,8 @@ in the scene editor with `platformer.scene.toml` open. Paint the level with B
 - `level.rs`: the `platforms` chunk generator merges the solid tiles
   (ground, dirt, brick) into rectangles (okami's `Collider2D`: 3D colliders
   flattened onto z = 0; a body with one never moves along z). `Rules` takes coins (their
-  cells erased at run time) and restarts the runner on spikes or after a
-  fall; the flag celebrates and starts the level again.
+  cells erased at run time) and sends the runner the signal `restart` on spikes or
+  after a fall (`signals.rs`; the runner's behaviour, in the scene, answers it); the flag celebrates and starts the level again.
 - `run.rs`: `Run` turns the keys into the runner's velocity on a kinematic
   body (gravity, coyote time, a jump buffer, a jump cut when the key is
   let go) and shows the runner's sprite. Velocities and the restart's teleport go to okami's body solver as `BodyCommands`.
@@ -197,7 +217,9 @@ in the scene editor with `platformer.scene.toml` open. Paint the level with B
 
 **Tests:** `tests/play.rs` plays it by keys (land, run into the bricks,
 jump onto them for the coin, fall off and start again); `tests/editor.rs`
-opens it in the editor (flat).
+opens it in the editor (flat); `tests/rewind.rs` plays every ten steps twice,
+going back in between, and compares (okami's docs/design/multiplayer.md): state
+kept outside a component fails it.
 
 **Look without a window:** `cargo run -p platformer --example snapshot -- out.png`.
 
@@ -206,7 +228,7 @@ opens it in the editor (flat).
 - `config/engine.toml`: which modules the engine creates, and their settings.
 - `content/`: textures, sounds and other assets.
 - `crates/`: this project's code. `app` is the binary; add module crates
-  next to it and register them in `app/src/main.rs`.
+  next to it and register them in `app/src/main.rs`, a game in `app/src/lib.rs`.
 - `.okami/`: okami itself, a git submodule pinned to the commit this project
   builds against.
 

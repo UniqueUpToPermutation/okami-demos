@@ -214,69 +214,61 @@ op = "subtract"
 faces.bottom = { type = "material", material = "#planks.material", uv = { scale = 2.0 } }
 
 # ------------------------------------------------------------------------
-# The character (the maze's, crates/maze): a kinematic capsule walked by
-# the keys, starting inside the gate.
+# The players, side by side inside the gate, each a walker (`walker.prefab.toml`) in its
+# player's colour. Alone there's the first; the others are off (drawn only here, to place
+# them) until somebody joins to play them. Whoever joins after the fourth watches.
+# Only they're shared (`Server`, in their prefab): the courtyard never changes, so everybody
+# playing makes their own.
 
 [[entity]]
-name = "player"
+name = "player 1"
 [entity.Transform]
 translation = [0, 0.02, 6]
-[entity.Collider]
-shape = { capsule = { radius = 0.3, half_height = 0.5 } }
-offset = [0, 0.8, 0]
-layers = ["player"]
-[entity.KinematicBody]
-mass = 80.0
-[entity.Walker]
+[entity.PrefabInstance]
+prefab = "prefabs/walker.prefab.toml"
+[entity.PlayedBy]
+player = 1
 
 [[entity]]
-name = "body"
-parent = "player"
+name = "player 2"
 [entity.Transform]
-[entity.Facing]
+translation = [1.2, 0.02, 6]
+[entity.PrefabInstance]
+prefab = "prefabs/walker.prefab.toml"
+[entity.PlayedBy]
+player = 2
+[entity.Disabled]
 
 [[entity]]
-name = "torso"
-parent = "body"
+name = "player 3"
 [entity.Transform]
-translation = [0, 0.8, 0]
-scale = [0.6, 1.6, 0.6]
-[entity.MeshDraw]
-mesh = "maze.gen.toml#character.mesh"
-material = "maze.gen.toml#character.material"
-color = [0.15, 0.75, 0.85, 1]
+translation = [-1.2, 0.02, 6]
+[entity.PrefabInstance]
+prefab = "prefabs/walker.prefab.toml"
+[entity.PlayedBy]
+player = 3
+[entity.Disabled]
 
 [[entity]]
-name = "left eye"
-parent = "body"
+name = "player 4"
 [entity.Transform]
-translation = [-0.11, 1.3, -0.24]
-scale = [0.12, 0.12, 0.12]
-[entity.MeshDraw]
-mesh = "maze.gen.toml#character.mesh"
-material = "maze.gen.toml#block.material"
-color = [0.02, 0.02, 0.03, 1]
+translation = [-2.4, 0.02, 6]
+[entity.PrefabInstance]
+prefab = "prefabs/walker.prefab.toml"
+[entity.PlayedBy]
+player = 4
+[entity.Disabled]
 
-[[entity]]
-name = "right eye"
-parent = "body"
-[entity.Transform]
-translation = [0.11, 1.3, -0.24]
-scale = [0.12, 0.12, 0.12]
-[entity.MeshDraw]
-mesh = "maze.gen.toml#character.mesh"
-material = "maze.gen.toml#block.material"
-color = [0.02, 0.02, 0.03, 1]
-
-# The camera follows the character, looking down over it along −z.
+# Keeps over its player's walker, looking down along −z.
 [[entity]]
 name = "camera"
-parent = "player"
 [entity.Transform]
-translation = [0, 9, 5.5]
+translation = [0, 9, 11.5]
 rotation_degrees = [-58, 0, 0]
 [entity.Camera]
 tonemap = "aces"
+[entity.Chase]
+offset = [0, 9, 5.5]
 
 [[entity]]
 name = "back to menu"   # Esc

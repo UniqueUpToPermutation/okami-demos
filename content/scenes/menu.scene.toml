@@ -1,19 +1,18 @@
-# The main menu: a card per demo, the scene the project starts with. Made of
-# behaviours alone, below: `highlight` moves the frame behind the chosen
-# card, by the mouse or the arrows; `card`, on every card, starts its demo
-# (okami's `load_scene`) when it's clicked, tapped, or chosen and Enter or
-# Space pressed. Esc in a demo comes back: prefabs/back_to_menu.prefab.toml.
+# The main menu, the scene the project starts with: one demo at a time, the others
+# to its sides, and under them whether it's played alone or with others. What it does
+# is behaviours in Rust (crates/menu), each a component here (`[entity.Card]`). Esc in
+# a demo comes back: prefabs/back_to_menu.prefab.toml.
 #
-# A new demo is a new card: the card itself (its `Behaviour` naming the
-# scene) and under it a picture (content/menu, 16:9) and three texts. A
-# card's origin is the middle of its top edge; its collider is what the
-# mouse and the arrows find.
+# A new demo is a new card: the card itself (its `Card` naming the scene, and its
+# `place` in the row, from 0), a picture (content/menu, 16:9) and three texts under it.
 
 [[entity]]
 name = "menu"
 [entity.Transform]
 [entity.Scene2D]
 pixels_per_unit = 72.0
+[entity.CardRow]
+spacing = 7.7
 
 [[entity]]
 name = "camera"
@@ -23,7 +22,7 @@ translation = [0, 0, 10]
 [entity.Camera]
 projection = "orthographic"
 height = 11.0
-width = 11.6   # all the cards stay in view in a narrow window
+width = 11.6   # the chosen card and the arrows stay in view in a narrow window
 
 [[entity]]
 name = "sky"
@@ -35,11 +34,11 @@ material = "#sky.material"
 name = "title"
 parent = "menu"
 [entity.Transform]
-translation = [0, 4.5, 0]
+translation = [0, 4.62, 0]
 [entity.TextDraw]
 font = "fonts/NotoSans-Regular.ttf"
 material = "#text.material"
-size = 0.9
+size = 0.8
 align = "center"
 color = [1, 1, 1, 1]
 [entity.TextString]
@@ -49,11 +48,11 @@ text = "okami demos"
 name = "subtitle"
 parent = "menu"
 [entity.Transform]
-translation = [0, 4.03, 0]
+translation = [0, 4.2, 0]
 [entity.TextDraw]
 font = "fonts/NotoSans-Regular.ttf"
 material = "#text.material"
-size = 0.27
+size = 0.25
 align = "center"
 color = [0.5, 0.55, 0.7, 1]
 [entity.TextString]
@@ -63,73 +62,94 @@ text = "small games on okami, a game engine written in Rust"
 name = "help"
 parent = "menu"
 [entity.Transform]
-translation = [0, -5.2, 0]
+translation = [0, -5.3, 0]
 [entity.TextDraw]
 font = "fonts/NotoSans-Regular.ttf"
 material = "#text.material"
-size = 0.23
+size = 0.22
 align = "center"
 color = [0.5, 0.55, 0.7, 1]
 [entity.TextString]
-text = "Click a demo, or arrows and Enter  ·  Esc comes back here"
+text = "Left and right choose  ·  Enter plays  ·  Tab: alone or together  ·  Esc comes back here"
 
-# What's behind the cards. The highlight's place, in here, is the chosen
-# card's in the menu: Blocks to begin with.
+# ------------------------------------------------------------------------
+# The row of cards.
+
 [[entity]]
-name = "behind"
+name = "previous"
 parent = "menu"
 [entity.Transform]
-translation = [0, 0, -0.1]
+translation = [-4.45, 1.4, 1]
+[entity.TextDraw]
+font = "fonts/NotoSans-Regular.ttf"
+material = "#text.material"
+size = 0.9
+align = "center"
+color = [1, 1, 1, 1]
+[entity.TextString]
+text = "<"
+[entity.Collider2D]
+shape = { rect = { size = [0.8, 1.6] } }
+offset = [0, 0.3]
+[entity.Step]
+by = -1.0
 
 [[entity]]
-name = "highlight"
-parent = "behind"
+name = "next"
+parent = "menu"
 [entity.Transform]
-translation = [-2.85, 3.7, 0]
-[entity.SpriteDraw]
-material = "#frame.material"
-size = [5.56, 4.28]
-anchor = [0.5, 0.9813]   # a card's top edge, and a border all round
-color = [0.9, 0.35, 0.08, 1]
-[entity.Behaviour]
-graph = "highlight"
+translation = [4.45, 1.4, 1]
+[entity.TextDraw]
+font = "fonts/NotoSans-Regular.ttf"
+material = "#text.material"
+size = 0.9
+align = "center"
+color = [1, 1, 1, 1]
+[entity.TextString]
+text = ">"
+[entity.Collider2D]
+shape = { rect = { size = [0.8, 1.6] } }
+offset = [0, 0.3]
+[entity.Step]
+by = 1.0
 
 # ------------------------------------------------------------------------
 [[entity]]
 name = "blocks"
 parent = "menu"
 [entity.Transform]
-translation = [-2.85, 3.7, 0]
+translation = [0, 0.9, 0]
 [entity.SpriteDraw]
 material = "#frame.material"
-size = [5.4, 4.12]
-anchor = [0.5, 1]
+size = [8, 6.0]
+anchor = [0.5, 0.5]
 color = [0.03, 0.035, 0.07, 1]
 [entity.Collider2D]
-shape = { rect = { size = [5.4, 4.12] } }
-offset = [0, -2.06]
-[entity.Behaviour]
-run = [{ graph = "card", scene = "scenes/level.scene.toml" }]
+shape = { rect = { size = [8, 6.0] } }
+[entity.Card]
+scene = "scenes/level.scene.toml"
+place = 0.0
 
 [[entity]]
 name = "blocks picture"
 parent = "blocks"
 [entity.Transform]
-translation = [0, -0.08, 0.1]
+translation = [0, 2.9, 0.1]
 [entity.SpriteDraw]
 material = "#blocks.material"
-size = [5.24, 2.9475]
+size = [7.8, 4.3875]
 anchor = [0.5, 1]
+[entity.CardPicture]
 
 [[entity]]
 name = "blocks title"
 parent = "blocks"
 [entity.Transform]
-translation = [-2.5, -3.38, 0.1]
+translation = [-3.7, -2.0, 0.1]
 [entity.TextDraw]
 font = "fonts/NotoSans-Regular.ttf"
 material = "#text.material"
-size = 0.36
+size = 0.48
 color = [1, 1, 1, 1]
 [entity.TextString]
 text = "Blocks"
@@ -138,11 +158,11 @@ text = "Blocks"
 name = "blocks line"
 parent = "blocks"
 [entity.Transform]
-translation = [-2.5, -3.68, 0.1]
+translation = [-3.7, -2.4, 0.1]
 [entity.TextDraw]
 font = "fonts/NotoSans-Regular.ttf"
 material = "#text.material"
-size = 0.21
+size = 0.29
 color = [0.85, 0.88, 0.95, 1]
 [entity.TextString]
 text = "Roll a cube over every side; paint the marked faces."
@@ -151,11 +171,11 @@ text = "Roll a cube over every side; paint the marked faces."
 name = "blocks controls"
 parent = "blocks"
 [entity.Transform]
-translation = [-2.5, -3.96, 0.1]
+translation = [-3.7, -2.78, 0.1]
 [entity.TextDraw]
 font = "fonts/NotoSans-Regular.ttf"
 material = "#text.material"
-size = 0.19
+size = 0.25
 color = [0.6, 0.66, 0.8, 1]
 [entity.TextString]
 text = "Click a face to roll  ·  arrows, Q, E turn the view"
@@ -165,37 +185,39 @@ text = "Click a face to roll  ·  arrows, Q, E turn the view"
 name = "platformer"
 parent = "menu"
 [entity.Transform]
-translation = [2.85, 3.7, 0]
+translation = [7.7, 0.9, 0]
+scale = [0.7, 0.7, 1]
 [entity.SpriteDraw]
 material = "#frame.material"
-size = [5.4, 4.12]
-anchor = [0.5, 1]
+size = [8, 6.0]
+anchor = [0.5, 0.5]
 color = [0.03, 0.035, 0.07, 1]
 [entity.Collider2D]
-shape = { rect = { size = [5.4, 4.12] } }
-offset = [0, -2.06]
-[entity.Behaviour]
-run = [{ graph = "card", scene = "scenes/platformer.scene.toml" }]
+shape = { rect = { size = [8, 6.0] } }
+[entity.Card]
+scene = "scenes/platformer.scene.toml"
+place = 1.0
 
 [[entity]]
 name = "platformer picture"
 parent = "platformer"
 [entity.Transform]
-translation = [0, -0.08, 0.1]
+translation = [0, 2.9, 0.1]
 [entity.SpriteDraw]
 material = "#platformer.material"
-size = [5.24, 2.9475]
+size = [7.8, 4.3875]
 anchor = [0.5, 1]
+[entity.CardPicture]
 
 [[entity]]
 name = "platformer title"
 parent = "platformer"
 [entity.Transform]
-translation = [-2.5, -3.38, 0.1]
+translation = [-3.7, -2.0, 0.1]
 [entity.TextDraw]
 font = "fonts/NotoSans-Regular.ttf"
 material = "#text.material"
-size = 0.36
+size = 0.48
 color = [1, 1, 1, 1]
 [entity.TextString]
 text = "Platformer"
@@ -204,11 +226,11 @@ text = "Platformer"
 name = "platformer line"
 parent = "platformer"
 [entity.Transform]
-translation = [-2.5, -3.68, 0.1]
+translation = [-3.7, -2.4, 0.1]
 [entity.TextDraw]
 font = "fonts/NotoSans-Regular.ttf"
 material = "#text.material"
-size = 0.21
+size = 0.29
 color = [0.85, 0.88, 0.95, 1]
 [entity.TextString]
 text = "A small 2D level: coins, spikes and a flag."
@@ -217,11 +239,11 @@ text = "A small 2D level: coins, spikes and a flag."
 name = "platformer controls"
 parent = "platformer"
 [entity.Transform]
-translation = [-2.5, -3.96, 0.1]
+translation = [-3.7, -2.78, 0.1]
 [entity.TextDraw]
 font = "fonts/NotoSans-Regular.ttf"
 material = "#text.material"
-size = 0.19
+size = 0.25
 color = [0.6, 0.66, 0.8, 1]
 [entity.TextString]
 text = "A D or arrows run  ·  Space jumps"
@@ -231,37 +253,39 @@ text = "A D or arrows run  ·  Space jumps"
 name = "maze"
 parent = "menu"
 [entity.Transform]
-translation = [-2.85, -0.65, 0]
+translation = [15.4, 0.9, 0]
+scale = [0.7, 0.7, 1]
 [entity.SpriteDraw]
 material = "#frame.material"
-size = [5.4, 4.12]
-anchor = [0.5, 1]
+size = [8, 6.0]
+anchor = [0.5, 0.5]
 color = [0.03, 0.035, 0.07, 1]
 [entity.Collider2D]
-shape = { rect = { size = [5.4, 4.12] } }
-offset = [0, -2.06]
-[entity.Behaviour]
-run = [{ graph = "card", scene = "scenes/maze.scene.toml" }]
+shape = { rect = { size = [8, 6.0] } }
+[entity.Card]
+scene = "scenes/maze.scene.toml"
+place = 2.0
 
 [[entity]]
 name = "maze picture"
 parent = "maze"
 [entity.Transform]
-translation = [0, -0.08, 0.1]
+translation = [0, 2.9, 0.1]
 [entity.SpriteDraw]
 material = "#maze.material"
-size = [5.24, 2.9475]
+size = [7.8, 4.3875]
 anchor = [0.5, 1]
+[entity.CardPicture]
 
 [[entity]]
 name = "maze title"
 parent = "maze"
 [entity.Transform]
-translation = [-2.5, -3.38, 0.1]
+translation = [-3.7, -2.0, 0.1]
 [entity.TextDraw]
 font = "fonts/NotoSans-Regular.ttf"
 material = "#text.material"
-size = 0.36
+size = 0.48
 color = [1, 1, 1, 1]
 [entity.TextString]
 text = "Maze"
@@ -270,11 +294,11 @@ text = "Maze"
 name = "maze line"
 parent = "maze"
 [entity.Transform]
-translation = [-2.5, -3.68, 0.1]
+translation = [-3.7, -2.4, 0.1]
 [entity.TextDraw]
 font = "fonts/NotoSans-Regular.ttf"
 material = "#text.material"
-size = 0.21
+size = 0.29
 color = [0.85, 0.88, 0.95, 1]
 [entity.TextString]
 text = "Find the way out: push crates, ride the elevator."
@@ -283,11 +307,11 @@ text = "Find the way out: push crates, ride the elevator."
 name = "maze controls"
 parent = "maze"
 [entity.Transform]
-translation = [-2.5, -3.96, 0.1]
+translation = [-3.7, -2.78, 0.1]
 [entity.TextDraw]
 font = "fonts/NotoSans-Regular.ttf"
 material = "#text.material"
-size = 0.19
+size = 0.25
 color = [0.6, 0.66, 0.8, 1]
 [entity.TextString]
 text = "WASD or arrows walk  ·  Space jumps  ·  F digs, G builds"
@@ -297,37 +321,39 @@ text = "WASD or arrows walk  ·  Space jumps  ·  F digs, G builds"
 name = "csg"
 parent = "menu"
 [entity.Transform]
-translation = [2.85, -0.65, 0]
+translation = [-7.7, 0.9, 0]
+scale = [0.7, 0.7, 1]
 [entity.SpriteDraw]
 material = "#frame.material"
-size = [5.4, 4.12]
-anchor = [0.5, 1]
+size = [8, 6.0]
+anchor = [0.5, 0.5]
 color = [0.03, 0.035, 0.07, 1]
 [entity.Collider2D]
-shape = { rect = { size = [5.4, 4.12] } }
-offset = [0, -2.06]
-[entity.Behaviour]
-run = [{ graph = "card", scene = "scenes/csg.scene.toml" }]
+shape = { rect = { size = [8, 6.0] } }
+[entity.Card]
+scene = "scenes/csg.scene.toml"
+place = 3.0
 
 [[entity]]
 name = "csg picture"
 parent = "csg"
 [entity.Transform]
-translation = [0, -0.08, 0.1]
+translation = [0, 2.9, 0.1]
 [entity.SpriteDraw]
 material = "#csg.material"
-size = [5.24, 2.9475]
+size = [7.8, 4.3875]
 anchor = [0.5, 1]
+[entity.CardPicture]
 
 [[entity]]
 name = "csg title"
 parent = "csg"
 [entity.Transform]
-translation = [-2.5, -3.38, 0.1]
+translation = [-3.7, -2.0, 0.1]
 [entity.TextDraw]
 font = "fonts/NotoSans-Regular.ttf"
 material = "#text.material"
-size = 0.36
+size = 0.48
 color = [1, 1, 1, 1]
 [entity.TextString]
 text = "CSG room"
@@ -336,11 +362,11 @@ text = "CSG room"
 name = "csg line"
 parent = "csg"
 [entity.Transform]
-translation = [-2.5, -3.68, 0.1]
+translation = [-3.7, -2.4, 0.1]
 [entity.TextDraw]
 font = "fonts/NotoSans-Regular.ttf"
 material = "#text.material"
-size = 0.21
+size = 0.29
 color = [0.85, 0.88, 0.95, 1]
 [entity.TextString]
 text = "A house cut from solid shapes. Walk around in it."
@@ -349,63 +375,195 @@ text = "A house cut from solid shapes. Walk around in it."
 name = "csg controls"
 parent = "csg"
 [entity.Transform]
-translation = [-2.5, -3.96, 0.1]
+translation = [-3.7, -2.78, 0.1]
 [entity.TextDraw]
 font = "fonts/NotoSans-Regular.ttf"
 material = "#text.material"
-size = 0.19
+size = 0.25
 color = [0.6, 0.66, 0.8, 1]
 [entity.TextString]
 text = "WASD or arrows walk  ·  Space jumps"
 
 # ------------------------------------------------------------------------
-# The highlight goes to the card under the mouse, and with the arrows to the
-# next card that way: a ray from just outside the chosen card's edge. No card
-# there: the ray's entity is none, so `set` does nothing.
+# Played alone, or with others.
 
-[behaviours.highlight.nodes]
-moved = { op = "on_mouse_move", then = "to_mouse", comment = "The card under the mouse" }
-under = { op = "raycast", origin = "moved.origin", direction = "moved.direction" }
-to_mouse = { op = "set", component = "Transform", field = "translation", value = { op = "get", of = "under.entity", component = "Transform", field = "translation" } }
+[[entity]]
+name = "singleplayer"
+parent = "menu"
+[entity.Transform]
+translation = [-1.6, -3.05, 0]
+[entity.SpriteDraw]
+material = "#frame.material"
+size = [3.1, 0.62]
+anchor = [0.5, 0.5]
+color = [0.9, 0.35, 0.08, 1]
+[entity.Collider2D]
+shape = { rect = { size = [3.1, 0.62] } }
+[entity.ModeSwitch]
+others = false
 
-here = { op = "get", component = "WorldTransform", field = "translation", comment = "The middle of the chosen card's top edge" }
+[[entity]]
+name = "singleplayer text"
+parent = "singleplayer"
+[entity.Transform]
+translation = [0, -0.11, 0.1]
+[entity.TextDraw]
+font = "fonts/NotoSans-Regular.ttf"
+material = "#text.material"
+size = 0.32
+align = "center"
+color = [1, 1, 1, 1]
+[entity.TextString]
+text = "Singleplayer"
 
-arrow_left = { op = "on_key", key = "ArrowLeft", then = "to_left" }
-left = { op = "raycast", origin = { op = "add", a = "here", b = [-2.75, -2.06, 0] }, direction = [-1, 0, 0] }
-to_left = { op = "set", component = "Transform", field = "translation", value = { op = "get", of = "left.entity", component = "Transform", field = "translation" } }
+[[entity]]
+name = "multiplayer"
+parent = "menu"
+[entity.Transform]
+translation = [1.6, -3.05, 0]
+[entity.SpriteDraw]
+material = "#frame.material"
+size = [3.1, 0.62]
+anchor = [0.5, 0.5]
+color = [0.05, 0.06, 0.12, 1]
+[entity.Collider2D]
+shape = { rect = { size = [3.1, 0.62] } }
+[entity.ModeSwitch]
+others = true
 
-arrow_right = { op = "on_key", key = "ArrowRight", then = "to_right" }
-right = { op = "raycast", origin = { op = "add", a = "here", b = [2.75, -2.06, 0] }, direction = [1, 0, 0] }
-to_right = { op = "set", component = "Transform", field = "translation", value = { op = "get", of = "right.entity", component = "Transform", field = "translation" } }
+[[entity]]
+name = "multiplayer text"
+parent = "multiplayer"
+[entity.Transform]
+translation = [0, -0.11, 0.1]
+[entity.TextDraw]
+font = "fonts/NotoSans-Regular.ttf"
+material = "#text.material"
+size = 0.32
+align = "center"
+color = [1, 1, 1, 1]
+[entity.TextString]
+text = "Multiplayer"
 
-arrow_up = { op = "on_key", key = "ArrowUp", then = "to_up" }
-up = { op = "raycast", origin = { op = "add", a = "here", b = [0, 0.05, 0] }, direction = [0, 1, 0] }
-to_up = { op = "set", component = "Transform", field = "translation", value = { op = "get", of = "up.entity", component = "Transform", field = "translation" } }
+[[entity]]
+name = "status"
+parent = "menu"
+[entity.Transform]
+translation = [0, -3.85, 0]
+[entity.TextDraw]
+font = "fonts/NotoSans-Regular.ttf"
+material = "#text.material"
+size = 0.28
+align = "center"
+color = [0.85, 0.88, 0.95, 1]
+[entity.TextString]
+text = " "
+[entity.SessionStatus]
 
-arrow_down = { op = "on_key", key = "ArrowDown", then = "to_down" }
-down = { op = "raycast", origin = { op = "add", a = "here", b = [0, -4.17, 0] }, direction = [0, -1, 0] }
-to_down = { op = "set", component = "Transform", field = "translation", value = { op = "get", of = "down.entity", component = "Transform", field = "translation" } }
+[[entity]]
+name = "address"
+parent = "menu"
+[entity.Transform]
+translation = [0, -4.4, 0]
+[entity.TextDraw]
+font = "fonts/NotoSans-Regular.ttf"
+material = "#text.material"
+size = 0.32
+align = "center"
+color = [1, 0.62, 0.3, 1]
+[entity.TextString]
+text = " "
+[entity.AddressField]
 
 # ------------------------------------------------------------------------
-# A card: its demo, by a click (or a tap) on it, or by Enter or Space while
-# the highlight is on it.
+# Who's playing, at the top right: a figure for each of a demo's four players, lit
+# while there are that many. (More than four only watch: a number says how many.)
 
-[behaviours.card.variables]
-scene = "scenes/level.scene.toml"   # each card has its own
+[[entity]]
+name = "players"
+parent = "menu"
+[entity.Transform]
+translation = [9, 4.9, 0]
+[entity.PlayersCorner]
 
-[behaviours.card.nodes]
-click = { op = "on_click", button = "left", then = "clicked" }
-ray = { op = "raycast", origin = "click.origin", direction = "click.direction" }
-clicked = { op = "branch", if = { op = "equals", a = "ray.entity", b = "self" }, then = "start", comment = "On this card?" }
+[[entity]]
+name = "player 1"
+parent = "players"
+[entity.Transform]
+translation = [-1.65, 0, 0]
+[entity.SpriteDraw]
+material = "#player.material"
+size = [0.48, 0.48]
+anchor = [0.5, 0.5]
+[entity.PlayerFigure]
+number = 1
 
-enter = { op = "on_key", key = "Enter", then = "chosen" }
-space = { op = "on_key", key = "Space", then = "chosen" }
-highlight = { op = "entity", name = "highlight" }
-lit = { op = "get", of = "highlight", component = "Transform", field = "translation" }
-mine = { op = "get", component = "Transform", field = "translation" }
-chosen = { op = "branch", if = { op = "equals", a = "lit", b = "mine" }, then = "start", comment = "Is this the chosen one?" }
+[[entity]]
+name = "player 2"
+parent = "players"
+[entity.Transform]
+translation = [-1.1, 0, 0]
+[entity.SpriteDraw]
+material = "#player.material"
+size = [0.48, 0.48]
+anchor = [0.5, 0.5]
+[entity.PlayerFigure]
+number = 2
 
-start = { op = "load_scene", scene = "scene" }
+[[entity]]
+name = "player 3"
+parent = "players"
+[entity.Transform]
+translation = [-0.55, 0, 0]
+[entity.SpriteDraw]
+material = "#player.material"
+size = [0.48, 0.48]
+anchor = [0.5, 0.5]
+[entity.PlayerFigure]
+number = 3
+
+[[entity]]
+name = "player 4"
+parent = "players"
+[entity.Transform]
+translation = [0, 0, 0]
+[entity.SpriteDraw]
+material = "#player.material"
+size = [0.48, 0.48]
+anchor = [0.5, 0.5]
+[entity.PlayerFigure]
+number = 4
+
+[[entity]]
+name = "watching"
+parent = "players"
+[entity.Transform]
+translation = [0.24, -0.6, 0]
+[entity.TextDraw]
+font = "fonts/NotoSans-Regular.ttf"
+material = "#text.material"
+size = 0.25
+align = "right"
+color = [0.5, 0.55, 0.7, 1]
+[entity.TextString]
+text = " "
+[entity.Watching]
+
+# ------------------------------------------------------------------------
+[generators.player]
+# Somebody playing: a head over shoulders, in the sprite's colour.
+
+[generators.player.nodes]
+head = { op = "smoothstep", low = 0.2, high = 0.23, x = { op = "distance", a = "uv", b = { op = "vec2", x = 0.5, y = 0.27 } } }
+body = { op = "smoothstep", low = 0.4, high = 0.43, x = { op = "distance", a = "uv", b = { op = "vec2", x = 0.5, y = 0.97 } } }
+shape = { op = "sub", a = 1.0, b = { op = "mul", a = "head", b = "body" } }
+
+[generators.player.outputs.material]
+kind = "material"
+domain = "sprite"
+blend = "alpha"
+color = "vertex_color.rgb"
+opacity = { op = "mul", a = "shape", b = "vertex_color.a" }
 
 # ------------------------------------------------------------------------
 [generators.sky]
@@ -451,7 +609,7 @@ image = { type = "texture", default = "menu/level.png" }
 kind = "material"
 domain = "sprite"
 blend = "opaque"
-color = { op = "sample", texture = "image", uv = "uv" }
+color = { op = "mul", a = { op = "sample", texture = "image", uv = "uv" }, b = "vertex_color" }
 
 # ------------------------------------------------------------------------
 [generators.platformer]
@@ -464,7 +622,7 @@ image = { type = "texture", default = "menu/platformer.png" }
 kind = "material"
 domain = "sprite"
 blend = "opaque"
-color = { op = "sample", texture = "image", uv = "uv" }
+color = { op = "mul", a = { op = "sample", texture = "image", uv = "uv" }, b = "vertex_color" }
 
 # ------------------------------------------------------------------------
 [generators.maze]
@@ -477,7 +635,7 @@ image = { type = "texture", default = "menu/maze.png" }
 kind = "material"
 domain = "sprite"
 blend = "opaque"
-color = { op = "sample", texture = "image", uv = "uv" }
+color = { op = "mul", a = { op = "sample", texture = "image", uv = "uv" }, b = "vertex_color" }
 
 # ------------------------------------------------------------------------
 [generators.csg]
@@ -490,4 +648,4 @@ image = { type = "texture", default = "menu/csg.png" }
 kind = "material"
 domain = "sprite"
 blend = "opaque"
-color = { op = "sample", texture = "image", uv = "uv" }
+color = { op = "mul", a = { op = "sample", texture = "image", uv = "uv" }, b = "vertex_color" }

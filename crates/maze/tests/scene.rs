@@ -1,5 +1,5 @@
 //! The maze scene (content/scenes/maze.scene.toml) can be played: its grid
-//! reads, the player stands on floor inside it, and the goal can be
+//! reads, the players stand on floor inside it, and the goal can be
 //! reached.
 
 use std::collections::{HashSet, VecDeque};
@@ -18,7 +18,7 @@ fn entity<'a>(scene: &'a toml::Table, name: &str) -> &'a toml::Table {
 }
 
 #[test]
-fn the_player_starts_on_the_floor_and_the_goal_can_be_reached() {
+fn the_players_start_on_the_floor_and_the_goal_can_be_reached() {
     let scene = scene();
     let maze = entity(&scene, "maze");
     let grid: VoxelGrid = maze["VoxelGrid"].clone().try_into().unwrap();
@@ -30,10 +30,14 @@ fn the_player_starts_on_the_floor_and_the_goal_can_be_reached() {
         (cell.x, cell.z)
     };
     // The grid is half a cell back: a cell is centred on its coordinates.
-    let at = entity(&scene, "player")["Transform"]["translation"].as_array().unwrap();
     let number = |v: &toml::Value| v.as_float().or(v.as_integer().map(|i| i as f64)).unwrap();
-    let start = (number(&at[0]).round() as i32, number(&at[2]).round() as i32);
-    assert_eq!(kind(start), None, "the player stands on floor");
+    let starts = [1, 2, 3, 4].map(|n| {
+        let at = entity(&scene, &format!("player {n}"))["Transform"]["translation"].as_array().unwrap();
+        (number(&at[0]).round() as i32, number(&at[2]).round() as i32)
+    });
+    assert_eq!(starts.map(kind), [None, None, None, None], "the players stand on floor");
+    assert_eq!(HashSet::from(starts).len(), 4, "each on their own");
+    let start = starts[0];
 
     // Walking (crates pushed, curbs stepped, ledges jumped) reaches the
     // elevator, never leaving the maze (walls all round)...
@@ -54,6 +58,7 @@ fn the_player_starts_on_the_floor_and_the_goal_can_be_reached() {
     let high = |k: &Option<String>| matches!(k.as_deref(), Some("wall" | "plateau" | "goal"));
     let walked = flood(start, &|k| !high(&k));
     let elevator = find("elevator");
+    assert!(starts.iter().all(|s| walked.contains(s)), "each gets to the others");
     assert!(walked.contains(&elevator), "the elevator can be walked to");
     // ...which rises beside the plateau the goal is on.
     let (x, z) = elevator;

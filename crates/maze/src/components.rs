@@ -75,7 +75,7 @@ impl okami_sim::voxel::ChunkSettings for Maze {
 
 impl Component for Maze {}
 
-/// A character the player walks: WASD or the arrows, Space to jump, on an
+/// A character its player walks, by the signals of the maze's controller, on an
 /// entity with a `KinematicBody` and a `Collider`. Gravity is the game's
 /// (okami leaves it to games): this one's `gravity`.
 ///
@@ -110,6 +110,30 @@ impl Component for Walker {}
 pub struct Facing {}
 
 impl Component for Facing {}
+
+/// Its mesh wears the colour of the player whose walker it's part of ([`PlayedBy`](okami_ecs::PlayedBy)).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlayerColor {}
+
+impl Component for PlayerColor {}
+
+/// Keeps its entity (the camera) `offset` from its player's [`Walker`]: `ease` is how much
+/// of the gap it closes in a second. Its rotation stays.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct Chase {
+    pub offset: Vec3,
+    pub ease: f32,
+}
+
+impl Default for Chase {
+    fn default() -> Self {
+        Self { offset: Vec3::new(0.0, 9.0, 5.5), ease: 0.99999 }
+    }
+}
+
+impl Component for Chase {}
 
 /// Gravity for a `KinematicBody` nothing walks (a crate).
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]

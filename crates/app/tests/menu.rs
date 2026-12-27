@@ -3,17 +3,12 @@
 //! each demo and back, nothing of the one left staying behind.
 
 use std::{
-    collections::{BTreeSet, VecDeque},
+    collections::BTreeSet,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex},
 };
 
-use okami_block::{Block, Io, Outbox, Ports};
-use okami_core::{
-    Key, KeyEvent, Modifiers, MouseButton, PointerEvent, PointerEventKind, Timestamp, WindowEvent, WindowEventKind,
-};
-use okami_engine::input::{KEY_INPUT, POINTER_INPUT, WINDOW_INPUT};
-use okami_examples::headless::Headless;
+use okami_core::{InputEvent, Key, Modifiers, MouseButton, PointerEvent, PointerEventKind, Timestamp};
+use okami_examples::headless::{Headless, Pace, STEP};
 use okami_visual::{Camera, RenderSceneGlobals, sprite::SpriteDraw, static_mesh::MeshDraw};
 
 /// What the test's hand does.
@@ -28,48 +23,45 @@ use Input::{Click, Move};
 
 const SIZE: (u32, u32) = (320, 180);
 
-/// The window's input (there's no window here): what the test does, one a
-/// step.
-#[derive(Ports)]
-struct Hand {
-    todo: Arc<Mutex<VecDeque<Input>>>,
-    sized: bool,
-    #[outbox(provides = KEY_INPUT)]
-    keys: Outbox<KeyEvent>,
-    #[outbox(provides = POINTER_INPUT)]
-    pointer: Outbox<PointerEvent>,
-    #[outbox(provides = WINDOW_INPUT)]
-    window: Outbox<WindowEvent>,
-}
-
-#[okami_block::block]
-impl Block for Hand {
-    fn process(&mut self, io: &Io) {
-        let (time, modifiers) = (Timestamp::from_secs_f64(0.0), Modifiers::NONE);
-        if !std::mem::replace(&mut self.sized, true) {
-            io.send(self.window, WindowEvent { time, kind: WindowEventKind::Resized { width: SIZE.0, height: SIZE.1 } });
+/// `input`, as the window would say it.
+fn give(engine: &Headless, input: Input) {
+    let (time, modifiers) = (Timestamp::from_secs_f64(0.0), Modifiers::NONE);
+    let pointer = |kind| engine.input(InputEvent::Pointer(PointerEvent { time, kind, modifiers }));
+    match input {
+        Input::Key(key) => {
+            for pressed in [true, false] {
+                engine.key(key, pressed);
+            }
         }
-        let pointer = |kind| io.send(self.pointer, PointerEvent { time, kind, modifiers });
-        match self.todo.lock().unwrap().pop_front() {
-            Some(Input::Key(key)) => {
-                for pressed in [true, false] {
-                    io.send(self.keys, KeyEvent { time, key, pressed, repeat: false, modifiers });
-                }
+        Move(x, y) => pointer(PointerEventKind::Moved { x, y }),
+        Click => {
+            for pressed in [true, false] {
+                pointer(PointerEventKind::Button { button: MouseButton::Left, pressed });
             }
-            Some(Move(x, y)) => pointer(PointerEventKind::Moved { x, y }),
-            Some(Click) => {
-                for pressed in [true, false] {
-                    pointer(PointerEventKind::Button { button: MouseButton::Left, pressed });
-                }
-            }
-            None => {}
         }
     }
 }
 
 struct Tour {
     engine: Headless,
-    todo: Arc<Mutex<VecDeque<Input>>>,
+}
+
+impl Tour {
+    /// A click there, in the scene that's on, and time for what it does to be seen.
+    fn click(&mut self, x: f32, y: f32) {
+        for input in [Move(x, y), Click] {
+            give(&self.engine, input);
+            self.engine.round().unwrap();
+        }
+        (0..60).for_each(|_| self.engine.round().unwrap());
+    }
+
+    fn keys_only(&mut self, keys: &[Key]) {
+        for &key in keys {
+            give(&self.engine, Input::Key(key));
+            (0..30).for_each(|_| self.engine.round().unwrap());
+        }
+    }
 }
 
 /// What's drawn: cameras, scenes, meshes and sprites.
@@ -81,12 +73,15 @@ impl Tour {
         self.go(&keys.iter().map(|&k| Input::Key(k)).collect::<Vec<_>>())
     }
 
-    /// Do `inputs` (none: nothing), then run until the scene drawn is
+    /// Do `inputs` (none: nothing), one a step, then run until the scene drawn is
     /// another, or again from its start, and a while more: all of it made.
     fn go(&mut self, inputs: &[Input]) -> Drawn {
         let mut last = self.engine.time().unwrap_or(f64::INFINITY);
-        self.todo.lock().unwrap().extend(inputs);
+        let mut todo = inputs.iter();
         let started = (0..3000).any(|_| {
+            if let Some(&input) = todo.next() {
+                give(&self.engine, input);
+            }
             self.engine.round().unwrap();
             let now = self.engine.time();
             let started = now.is_some_and(|t| t < last);
@@ -113,32 +108,21 @@ fn project() -> PathBuf {
 
 #[test]
 fn every_demo_starts_from_the_menu_and_esc_comes_back() {
-    let todo: Arc<Mutex<VecDeque<Input>>> = Arc::default();
-    let hand = todo.clone();
-    let game = move |game: &mut okami_sim::Game<'_>| {
-        blocks::game(game)?;
-        maze::game(game)?;
-        platformer::game(game)?;
-        let todo = hand.clone();
-        game.add("hand", move || Hand {
-            todo: todo.clone(),
-            sized: false,
-            keys: Outbox::default(),
-            pointer: Outbox::default(),
-            window: Outbox::default(),
-        });
-        Ok(())
-    };
     let out = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("menu-content");
-    let engine = Headless::start(&project(), game, SIZE, &out, 2).expect("the project starts");
-    let mut tour = Tour { engine, todo };
+    let pace = Pace::Rounds { step: STEP, deltas: 2 };
+    let engine = Headless::start_at(&project(), app::game, app::controllers, SIZE, &out, pace).expect("the project starts");
+    let mut tour = Tour { engine };
     const BACK: &[Key] = &[Key::Escape];
 
     let menu = tour.go(&[]);
-    assert_eq!(menu, (1, 1, 0, 9), "four cards, a frame and a picture each, and the highlight");
+    assert_eq!(menu, (1, 1, 0, 14), "four cards, a frame and a picture each, the switch's two sides, and four players");
+    // All of it is drawn: a material that didn't build leaves the picture empty.
+    let pixels = tour.engine.pixels().unwrap();
+    let colours: std::collections::HashSet<_> = pixels.chunks(4).collect();
+    assert!(colours.len() > 100, "the menu's picture has {} colours", colours.len());
 
-    // Blocks, chosen to begin with. (An arrow with no card that way: still.)
-    let blocks = tour.keys(&[Key::ArrowLeft, Key::ArrowUp, Key::Enter]);
+    // Blocks, chosen to begin with.
+    let blocks = tour.keys(&[Key::Enter]);
     assert!(blocks.0 == 1 && blocks.2 > 30, "the blocks and their tiles: {blocks:?}");
     assert_eq!(tour.keys(BACK), menu);
 
@@ -146,25 +130,30 @@ fn every_demo_starts_from_the_menu_and_esc_comes_back() {
     assert!(platformer.0 == 1 && platformer.2 == 0 && platformer.3 > 20, "tiles: {platformer:?}");
     assert_eq!(tour.keys(BACK), menu);
 
-    let csg = tour.keys(&[Key::ArrowRight, Key::ArrowDown, Key::Enter]);
+    // The other way: round the end, to the last.
+    let csg = tour.keys(&[Key::ArrowLeft, Key::Enter]);
     assert!(csg.0 == 1 && csg.2 > 3 && csg.3 == 0, "the room: {csg:?}");
     assert_eq!(tour.keys(BACK), menu);
 
-    // All the way round, to the maze.
-    let maze = tour.keys(&[Key::ArrowRight, Key::ArrowDown, Key::ArrowLeft, Key::ArrowUp, Key::ArrowDown, Key::Space]);
+    // Round and round, to the maze.
+    let round = [[Key::ArrowRight; 6].as_slice(), &[Key::Enter]].concat();
+    let maze = tour.keys(&round);
     assert!(maze.0 == 1 && maze.2 > 10 && maze.3 == 0 && maze != csg, "the maze: {maze:?}");
     assert_eq!(tour.keys(BACK), menu);
 
-    // The mouse: a click on the platformer's card, then on none (the
-    // picture's corner of the window), then over the CSG room's and Enter.
-    assert_eq!(tour.go(&[Move(210.0, 60.0), Click]), platformer);
+    // The mouse: a click on none; on the card at the right, which is chosen by it, and once
+    // it's there on it again; then an arrow, and Enter.
+    tour.click(3.0, 3.0);
+    tour.click(290.0, 75.0);
+    assert_eq!(tour.go(&[Move(160.0, 75.0), Click]), platformer);
     assert_eq!(tour.keys(BACK), menu);
-    assert_eq!(tour.go(&[Move(3.0, 3.0), Click, Move(210.0, 130.0), Input::Key(Key::Enter)]), csg);
+    tour.click(82.0, 65.0);
+    assert_eq!(tour.keys(&[Key::Enter]), csg);
     assert_eq!(tour.keys(BACK), menu);
 
-    // Again: as it was the first time. (The mouse hasn't moved: it's still
-    // over the CSG room.)
-    assert_eq!(tour.go(&[Move(3.0, 3.0), Input::Key(Key::ArrowUp), Input::Key(Key::ArrowLeft), Input::Key(Key::Enter)]), blocks);
+    // Again: as it was the first time. Nobody here can play with others: the switch does nothing.
+    tour.keys_only(&[Key::Tab]);
+    assert_eq!(tour.keys(&[Key::Enter]), blocks);
 }
 
 /// Every card names a scene that's there, each once; every scene has a card
@@ -176,10 +165,8 @@ fn every_scene_has_a_card() {
     let file: toml::Table = text.parse().unwrap();
     let mut cards = BTreeSet::new();
     for entity in file["entity"].as_array().unwrap() {
-        for run in entity.get("Behaviour").and_then(|b| b.get("run")?.as_array()).into_iter().flatten() {
-            if run["graph"].as_str() == Some("card") {
-                assert!(cards.insert(run["scene"].as_str().unwrap().to_owned()), "twice: {run}");
-            }
+        if let Some(card) = entity.get("Card") {
+            assert!(cards.insert(card["scene"].as_str().unwrap().to_owned()), "twice: {card}");
         }
     }
     let files = std::fs::read_dir(&scenes).unwrap().map(|e| format!("scenes/{}", e.unwrap().file_name().display()));

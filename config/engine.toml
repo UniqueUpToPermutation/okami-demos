@@ -10,7 +10,7 @@
 # (okami_content::runtime::find). `render` finds the window by tag at
 # startup, whatever the order. If any module fails, the engine doesn't
 # run: it says why and shuts down.
-modules = ["winit", "content", "render", "audio", "midi", "sim"]
+modules = ["winit", "content", "render", "audio", "sim", "network"]
 # Threads that run every workstream's Parallel phase, in parallel where the
 # links allow (Begin and End stay on the workstream's own thread). Leave it
 # out for one per core, less one per workstream with a compute-heavy thread
@@ -36,22 +36,26 @@ vsync = true         # wait for the display: no tearing, up to a frame more late
 [modules.render.shadows]   # how a light with `shadows = true` draws them
 distance = 30.0      # how far from the camera shadows reach
 cascades = 4         # shadow maps sharing that distance (1 to 4): near ones sharp, far ones coarse
-map_size = 1024      # each map's size, in texels each way
+map_size = 1024      # each map's size, in texels each way: 512, 1024, 1536 or 2048
 
 [modules.audio]
 device = "default"   # an output whose name contains this, "default", or "none"
-patch = "synth"      # "synth": any MIDI input → test synth → speakers; "empty"
-gain_db = -6.0       # output level, in dB
-
-[modules.midi]
-only = ""            # only MIDI inputs whose names contain this ("": all); they play the audio module's synth
 
 [modules.sim]
 deltas = 2           # frame deltas passed between sim and renderer: the sim runs up to deltas - 1 steps ahead
 max_dt = 0.1         # longest step, in seconds (a stall doesn't become one huge step)
 clear_color = [0.02, 0.02, 0.04] # linear RGB behind everything
 scene = "scenes/menu.scene.toml" # the scene the game starts with: a card per demo
-tags = ["player", "navigation"]    # what entities can be tagged (Tags, in Properties) and behaviours look for (`child`)
+tags = ["navigation"]    # what entities can be tagged (Tags, in Properties) and behaviours look for (`child`)
+server_tick_rate = 60.0 # ticks a second in multiplayer; played alone, the game steps once per frame
+max_players = 4        # how many can play together, whoever hosts too
+
+[modules.network]
+# Playing together (okami's docs/design/multiplayer.md): what it does as it starts.
+# The menu's switch hosts, joins and leaves while it runs. Or, for one run: OKAMI_HOST=1 cargo run -p app, then OKAMI_JOIN=127.0.0.1 cargo run -p app.
+host = ""            # host a game at this address ("0.0.0.0": for other computers too); empty: don't
+join = ""            # join the one hosted at this address; empty: don't
+port = 7777          # UDP, where an address names none
 
 # Which colliders hit which (Project Settings: Collision Layers). Colliders
 # name theirs (`layers = ["player"]`); one without a `mask` hits what its
@@ -59,7 +63,7 @@ tags = ["player", "navigation"]    # what entities can be tagged (Tags, in Prope
 # layer and hits everything.
 [modules.sim.collision_layers]
 level = { hits = ["player"] }
-player = {}
+player = { hits = ["player"] }
 
 [vscode]
 # Where the okami VS Code extension listens ("off" to not connect). The

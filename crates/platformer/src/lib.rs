@@ -14,21 +14,26 @@
 //!   on okami's kinematic bodies (gravity the game's) and shows it;
 //!   [`run::FollowRunner`] keeps the camera on it;
 //! - [`level::Rules`]: a coin touched is taken (its cell erased at run
-//!   time, `SetPixels`), spikes or falling off start again, the flag wins
+//!   time, `SignalMail::paint`), spikes or falling off start again, the flag wins
 //!   (then the level starts again, the coins back).
 //!
 //! Scene: `content/scenes/platformer.scene.toml` (an orthographic camera,
-//! `Scene2D`, the grid, the runner). ▶ in the scene editor, or
+//! `Scene2D`, the grid, a runner for each of four players,
+//! `content/prefabs/runner.prefab.toml`; the second to the fourth are off until
+//! somebody joins). ▶ in the scene editor, or
 //! `OKAMI_SCENE=scenes/platformer.scene.toml cargo run -p app`; paint the
 //! level with B.
 
 pub mod components;
+pub mod controller;
 pub mod level;
 pub mod run;
+pub mod signals;
 
 use okami_engine::ModuleError;
 use okami_sim::Game;
 use okami_sim::voxel::{MadeEntity, PixelEvent, Tile};
+use okami_visual::okami_asset::{Asset, ContentPort, Material, Resource, registry};
 
 use components::{Coin, Goal, Hazard};
 
@@ -60,13 +65,20 @@ pub struct NoProperties {}
 /// the engine's `collider`), and its blocks.
 pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
     register_components()?;
+    signals::register(game)?;
     game.pixel_brush_type::<Pickup>("pickup", |p, tile, event| marked(tile, event, Coin { value: p.value }));
     game.pixel_brush_type::<NoProperties>("hazard", |_, tile, event| marked(tile, event, Hazard {}));
     game.pixel_brush_type::<NoProperties>("goal", |_, tile, event| marked(tile, event, Goal {}));
     game.add("run", run::Run::default);
     game.add("follow runner", run::FollowRunner::default);
-    game.add("rules", level::Rules::default);
+    let rings = load::<Material>(game, "platformer.gen.toml#rings.material")?;
+    game.add("rules", move || level::Rules::new(rings.clone()));
     Ok(())
+}
+
+/// The platformer's controller, for the program to run beside the window.
+pub fn controllers(registry: &mut okami_engine::Registry) {
+    registry.controller("platformer", controller::Controller::default);
 }
 
 /// The tile's sprite, marked with `mark` for the rules.
@@ -74,14 +86,27 @@ fn marked<C: okami_ecs::Component>(tile: &Tile<'_>, event: &PixelEvent, mark: C)
     tile.sprite(event).with(mark).into()
 }
 
-/// The components scene files can hold.
+/// The asset at `path`, through content (which comes before the sim).
+fn load<T: Asset>(game: &Game<'_>, path: &str) -> Result<Resource<T>, ModuleError> {
+    let port = ContentPort::<T>::from_engine(&game.context().engine())
+        .map_err(|err| -> ModuleError { format!("{path}: nothing loads a {} ({err})", T::KIND).into() })?;
+    Ok(registry().load(&port, path))
+}
+
+/// The components scene files can hold, and those made while playing.
 fn register_components() -> Result<(), ModuleError> {
     use components::*;
     let mut registry = okami_ecs::ComponentRegistry::global().write().unwrap_or_else(|p| p.into_inner());
     let err = |e: okami_ecs::ComponentError| -> ModuleError { e.to_string().into() };
     registry.add_with_defaults::<Runner>("Runner").map_err(err)?;
     registry.add_with_defaults::<Look>("Look").map_err(err)?;
+    registry.add_with_defaults::<Level>("Level").map_err(err)?;
     registry.add_with_defaults::<Follow>("Follow").map_err(err)?;
+    registry.add_state::<run::Running>("Running").map_err(err)?;
+    registry.add_state::<run::Controls>("Controls").map_err(err)?;
+    registry.add_state::<run::Restart>("Restart").map_err(err)?;
+    registry.add_state::<level::LevelState>("LevelState").map_err(err)?;
+    registry.add_state::<level::Rings>("Rings").map_err(err)?;
     Ok(())
 }
 

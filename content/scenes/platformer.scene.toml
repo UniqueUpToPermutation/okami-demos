@@ -25,35 +25,55 @@ translation = [3.5, 4, 10]
 [entity.Camera]
 projection = "orthographic"
 height = 12.0
-# Keeps the runner in view (a little below the middle).
+# Keeps its player's runner in view (a little below the middle).
 [entity.Follow]
 offset = [2, 2]
 
-# The runner: its feet at its origin; a capsule a unit tall.
+# The players, each a runner (`runner.prefab.toml`) where it starts, in its
+# player's colour. Alone there's the first; the others are off (drawn only
+# here, to place them) until somebody joins to play them. Whoever joins after the fourth watches.
 [[entity]]
-name = "runner"
+name = "player 1"
 parent = "level"
 [entity.Transform]
 translation = [1.5, 2.02, 0]
-[entity.Collider2D]
-shape = { capsule = { radius = 0.35, half_height = 0.15 } }
-offset = [0, 0.5]
-layers = ["player"]   # hits the level (the project's collision matrix)
-[entity.KinematicBody]
-mass = 80.0
-[entity.Runner]
+[entity.PrefabInstance]
+prefab = "prefabs/runner.prefab.toml"
+[entity.PlayedBy]
+player = 1
 
-# What it looks like: standing or jumping, facing the way it runs.
 [[entity]]
-name = "look"
-parent = "runner"
+name = "player 2"
+parent = "level"
 [entity.Transform]
-[entity.SpriteDraw]
-material = "platformer.gen.toml#tile.material"
-size = [1, 1]
-anchor = [0.5, 0]
-uv_rect = [0.751953, 0.501953, 0.998047, 0.748047]
-[entity.Look]
+translation = [2.5, 2.02, 0]
+[entity.PrefabInstance]
+prefab = "prefabs/runner.prefab.toml"
+[entity.PlayedBy]
+player = 2
+[entity.Disabled]
+
+[[entity]]
+name = "player 3"
+parent = "level"
+[entity.Transform]
+translation = [0.5, 2.02, 0]
+[entity.PrefabInstance]
+prefab = "prefabs/runner.prefab.toml"
+[entity.PlayedBy]
+player = 3
+[entity.Disabled]
+
+[[entity]]
+name = "player 4"
+parent = "level"
+[entity.Transform]
+translation = [3.5, 2.02, 0]
+[entity.PrefabInstance]
+prefab = "prefabs/runner.prefab.toml"
+[entity.PlayedBy]
+player = 4
+[entity.Disabled]
 
 [[entity]]
 name = "sky"
@@ -61,10 +81,20 @@ parent = "level"
 [entity.Sky]
 material = "#sky.material"
 
+# What everybody playing shares is marked `Server` (okami's
+# docs/design/multiplayer.md §3): the runners (in their prefab), the tiles,
+# which lose the coins that are taken, and how the level goes. The rest is each player's own.
+[[entity]]
+name = "rules"
+parent = "level"
+[entity.Level]
+[entity.Server]
+
 [[entity]]
 name = "tiles"
 parent = "level"
 [entity.Transform]
+[entity.Server]
 [entity.PixelGrid]
 cell = [1.0, 1.0]
 chunk = [16, 16]

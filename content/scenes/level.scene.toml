@@ -8,7 +8,7 @@
 # is solid), a mesh, and a `Tile` entity on each open face, which holds
 # its paint and goal (faces by the world's axes: top = +y, right = +x,
 # front = +z); the painted ones and the goals are overrides of tiles.
-# The player, the character controller and the camera are instances of
+# The players, the character controller and the camera are instances of
 # their own scenes.
 
 [[entity]]
@@ -34,12 +34,51 @@ shadows = true
 color = [0.7, 0.8, 1.0]
 intensity = 0.25
 
+# The cubes, one for each player (okami's docs/design/multiplayer.md §3), each in a colour of its own.
 [[entity]]
-name = "player"
+name = "player 1"
 [entity.Transform]
 translation = [0, 1, 0]
 [entity.PrefabInstance]
 prefab = "prefabs/player.prefab.toml"
+[entity.PlayedBy]
+player = 1
+
+[[entity]]
+name = "player 2"
+[entity.Transform]
+translation = [-1, 1, 0]
+[entity.PrefabInstance]
+prefab = "prefabs/player.prefab.toml"
+[entity.PlayedBy]
+player = 2
+[entity.Player]
+color = "blue"
+[entity.Disabled]   # until somebody joins
+
+[[entity]]
+name = "player 3"
+[entity.Transform]
+translation = [1, 1, 0]
+[entity.PrefabInstance]
+prefab = "prefabs/player.prefab.toml"
+[entity.PlayedBy]
+player = 3
+[entity.Player]
+color = "green"
+[entity.Disabled]   # until somebody joins
+
+[[entity]]
+name = "player 4"
+[entity.Transform]
+translation = [0, 1, 1]
+[entity.PrefabInstance]
+prefab = "prefabs/player.prefab.toml"
+[entity.PlayedBy]
+player = 4
+[entity.Player]
+color = "yellow"
+[entity.Disabled]   # until somebody joins
 
 [[entity]]
 name = "controller"
@@ -65,6 +104,7 @@ name = "grid"
 parent = "blocks"
 [entity.Transform]
 translation = [-0.5, -0.5, -0.5]
+[entity.Server]   # the painted faces are everybody's, and the host's to say
 [entity.VoxelGrid]
 cell = [1, 1, 1]
 chunk = [8, 8, 8]

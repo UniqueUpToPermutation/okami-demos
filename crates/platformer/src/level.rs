@@ -2,38 +2,46 @@
 //! Its solid tiles are the engine's `collider` brushes (each a box the
 //! size of its cell).
 
-use okami_block::{Block, In, Io, Out, Outbox, Ports};
-use okami_ecs::{Component, Entity, Query, Store, WorldTransform};
-use okami_sim::voxel::{BrushMade, MadeKey, PIXEL_EDITS, PixelGrid, SetPixels};
-use okami_sim::{SIM_STEP, SimStep};
+use okami_block::{Block, In, Io, Out, Ports};
+use okami_ecs::{Component, Despawn, Entity, Parent, Query, Spawn, Store, WorldTransform};
+use okami_sim::voxel::{BrushMade, MadeKey, PixelGrid};
+use okami_sim::{Messages, SIM_STEP, SceneTime, SignalMail, SimStep};
 use okami_visual::{
-    DebugDraw,
-    glam::{IVec2, Vec2, Vec3, Vec4},
+    InstanceValues, Param, Transform,
+    glam::{IVec2, Vec2, Vec3},
+    okami_asset::{Material, Resource},
+    sprite::SpriteDraw,
 };
 
-use crate::components::{Coin, Goal, Hazard, Runner};
+use serde::{Deserialize, Serialize};
+
+use crate::components::{Coin, Goal, Hazard, Level, Runner};
 use crate::run::Restart;
+use crate::signals::send_back;
 
 /// Below this, a runner has fallen off the level.
 const FALLEN: f32 = -12.0;
 /// How long the win shows before the level starts again, in seconds.
 const CELEBRATE: f64 = 2.5;
+/// The win's rings: a square this wide round the flag, so they reach 2.1
+/// units out (`platformer.gen.toml`'s `rings` has the same `size`).
+const RINGS: f32 = 4.2;
 
 /// The runner's body, as the rules see it: half its width, its height
 /// (its origin at its feet).
 const HALF_WIDTH: f32 = 0.35;
 const HEIGHT: f32 = 1.0;
 
-/// How a scene's level goes, on its root ([`Rules`]). Not in scene files
+/// How a scene's level goes, on its [`Level`] ([`Rules`]). Not in scene files
 /// (it names entities): made when the level is first played.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct LevelState {
     /// The coins taken (grid, cell, palette number), to put back.
     pub taken: Vec<(Entity, IVec2, u32)>,
     /// When the level began (scene time).
     pub began: f64,
-    /// When it was won, and where the flag is.
-    pub won: Option<(f64, Vec3)>,
+    /// When it was won.
+    pub won: Option<f64>,
 }
 
 impl Component for LevelState {
@@ -44,12 +52,22 @@ impl Component for LevelState {
     }
 }
 
+/// The rings spreading from a flag that was reached, under it until the
+/// level starts again. Their material moves them by the scene's time, so
+/// they're smooth however seldom the sim steps.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Rings {}
+
+impl Component for Rings {}
+
 /// Each scene's level's rules, for its [`Runner`]s against its own coins,
-/// spikes and flag: a [`Coin`] touched is taken (its cell erased:
-/// `SetPixels`), [`Hazard`]s or falling off start it again ([`Restart`]),
+/// spikes and flag: a [`Coin`] touched is taken (its cell
+/// erased), [`Hazard`]s or falling off send it back to its start (the
+/// signal `restart`, which its behaviour answers),
 /// the [`Goal`] wins: said, celebrated, then the level starts again with
-/// its coins back. How each level goes is a [`LevelState`] on its root.
-#[derive(Ports, Default)]
+/// its coins back. How each level goes is a [`LevelState`] on its [`Level`]
+/// entity; a scene without one has no rules.
+#[derive(Ports)]
 pub struct Rules {
     #[input(requests = SIM_STEP)]
     pub step: In<SimStep>,
@@ -63,34 +81,85 @@ pub struct Rules {
     pub goals: In<Query<(Goal, WorldTransform)>>,
     #[input]
     pub grids: In<Query<(PixelGrid,)>>,
-    #[outbox(requests = PIXEL_EDITS)]
-    pub edits: Outbox<SetPixels>,
     #[output]
-    pub restart: Out<Store<Restart>>,
+    pub signals: Out<Messages<SignalMail>>,
     #[input]
-    pub levels: In<Query<(LevelState,)>>,
+    pub levels: In<Query<(Level, Option<LevelState>)>>,
     #[output]
     pub set_levels: Out<Store<LevelState>>,
+    /// How long the scenes have run: their materials' time.
+    #[input]
+    pub clocks: In<Query<(SceneTime,)>>,
+    #[input]
+    pub rings: In<Query<(Rings,)>>,
     #[output]
-    pub draw: Out<DebugDraw>,
+    pub spawn: Out<Spawn>,
+    #[output]
+    pub despawn: Out<Despawn>,
+    #[output]
+    pub parents: Out<Store<Parent>>,
+    #[output]
+    pub transforms: Out<Store<Transform>>,
+    #[output]
+    pub marks: Out<Store<Rings>>,
+    #[output]
+    pub sprites: Out<Store<SpriteDraw>>,
+    #[output]
+    pub values: Out<Store<InstanceValues>>,
+    material: Resource<Material>,
+    /// The material's: when they began.
+    began: Param<f32>,
 }
 
 impl Rules {
+    /// The rules, the win's rings drawn with `material`.
+    pub fn new(material: Resource<Material>) -> Self {
+        Self {
+            step: In::default(),
+            runners: In::default(),
+            coins: In::default(),
+            hazards: In::default(),
+            goals: In::default(),
+            grids: In::default(),
+            signals: Out::default(),
+            levels: In::default(),
+            set_levels: Out::default(),
+            clocks: In::default(),
+            rings: In::default(),
+            spawn: Out::default(),
+            despawn: Out::default(),
+            parents: Out::default(),
+            transforms: Out::default(),
+            marks: Out::default(),
+            sprites: Out::default(),
+            values: Out::default(),
+            material,
+            began: Param::new("began"),
+        }
+    }
+
+    /// Rings from now on, spreading from `flag`.
+    fn celebrate(&self, io: &Io, scene: Entity, flag: Entity) {
+        // The scene's clock is the last step's still.
+        let clocks = io.read(self.clocks);
+        let now = clocks.view().get(scene).map_or(0.0, |(t,)| t.0) + f64::from(io.read(self.step).dt);
+        let rings = io.write(self.spawn).spawn();
+        io.write(self.parents).set(rings, Parent::new(flag));
+        // In front of the tiles and the runner.
+        io.write(self.transforms).set(rings, Transform::from_translation(Vec3::Z));
+        io.write(self.marks).set(rings, Rings {});
+        io.write(self.sprites).set(rings, SpriteDraw { size: Vec2::splat(RINGS), ..SpriteDraw::new(self.material.clone()) });
+        io.write(self.values).set(rings, InstanceValues::new().with(self.began, now as f32));
+    }
+
     /// The level again: every runner to its start, every coin back.
-    fn again(&self, io: &Io, level: &mut LevelState, runners: &[Entity]) {
-        let mut restart = io.write(self.restart);
+    fn again(&self, io: &Io, scene: Entity, level: &mut LevelState, runners: &[Entity]) {
+        let mut signals = io.write(self.signals);
         for &runner in runners {
-            restart.set(runner, Restart {});
+            send_back(&mut signals, runner, scene);
         }
-        let mut by_grid: Vec<(Entity, Vec<(IVec2, u32)>)> = Vec::new();
         for (grid, cell, id) in level.taken.drain(..) {
-            match by_grid.iter_mut().find(|(g, _)| *g == grid) {
-                Some((_, cells)) => cells.push((cell, id)),
-                None => by_grid.push((grid, vec![(cell, id)])),
-            }
-        }
-        for (grid, cells) in by_grid {
-            io.send(self.edits, SetPixels { grid, cells });
+            signals.send(SignalMail::paint(grid, cell.extend(0), id, scene));
         }
     }
 }
@@ -104,13 +173,17 @@ impl Block for Rules {
         let (coins, hazards, goals, grids) = (io.read(self.coins), io.read(self.hazards), io.read(self.goals), io.read(self.grids));
         let (coins, hazards, goals, grids) = (coins.view(), hazards.view(), goals.view(), grids.view());
         for (scene, runners) in runners.view().by_scene() {
-            let before = levels.get(scene).map(|(l,)| l.clone());
+            let Some((at, (_, before))) = levels.in_scene(scene).next() else { continue };
+            let before = before.cloned();
             let mut level = before.clone().unwrap_or(LevelState { began: time, ..LevelState::default() });
+            // (On a client, others' runners are the host's to send back.)
+            let here = |e: Entity| !levels.world().is_some_and(|w| w.is_followed(e));
             let runners: Vec<(Entity, Vec3, bool)> =
-                runners.iter().map(|(e, (_, w, restarting))| (*e, w.matrix().w_axis.truncate(), restarting.is_some())).collect();
-            self.level(io, scene, &mut level, &runners, time, (&coins, &hazards, &goals, &grids));
-            if before.as_ref() != Some(&level) {
-                io.write(self.set_levels).set(scene, level);
+                runners.iter().filter(|(e, _)| here(*e)).map(|(e, (_, w, restarting))| (*e, w.matrix().w_axis.truncate(), restarting.is_some())).collect();
+            let followed = levels.world().is_some_and(|w| w.is_followed(at));
+            self.level(io, scene, followed, &mut level, &runners, time, (&coins, &hazards, &goals, &grids));
+            if !followed && before.as_ref() != Some(&level) {
+                io.write(self.set_levels).set(at, level);
             }
         }
     }
@@ -126,30 +199,28 @@ type Things<'a, 'b> = (
 
 impl Rules {
     /// One scene's level for a step: its runners (entity, feet, restarting)
-    /// against its own things.
-    fn level(&self, io: &Io, scene: Entity, level: &mut LevelState, runners: &[(Entity, Vec3, bool)], time: f64, things: Things<'_, '_>) {
+    /// against its own things. `followed`: the host says how the level goes.
+    #[allow(clippy::too_many_arguments)]
+    fn level(&self, io: &Io, scene: Entity, followed: bool, level: &mut LevelState, runners: &[(Entity, Vec3, bool)], time: f64, things: Things<'_, '_>) {
         let (coins, hazards, goals, grids) = things;
         let all: Vec<Entity> = runners.iter().map(|r| r.0).collect();
 
         // Won: celebrated, then the level again.
-        if let Some((at, flag)) = level.won {
-            let t = (time - at) as f32;
-            let mut draw = io.write(self.draw);
-            let draw = draw.scene(scene);
-            for k in 0..3 {
-                let r = (t * 3.0 + k as f32 * 0.7) % 2.1;
-                draw.on_top.circle(flag, Vec3::Z, r, Vec4::new(1.0, 0.85, 0.2, 1.0 - r / 2.1));
-            }
+        if let Some(at) = level.won.filter(|_| !followed) {
             if time - at >= CELEBRATE {
+                for (rings, _) in io.read(self.rings).view().in_scene(scene) {
+                    io.write(self.despawn).despawn(rings);
+                }
                 level.won = None;
                 level.began = time;
-                self.again(io, level, &all);
+                self.again(io, scene, level, &all);
             }
             return;
         }
 
         let mut taking: Vec<(Entity, IVec2, u32)> = Vec::new();
-        let mut fallen: Vec<Entity> = Vec::new();
+        // Each runner sent back, and what did it.
+        let mut fallen: Vec<(Entity, Entity)> = Vec::new();
         for &(runner, feet, restarting) in runners {
             if restarting {
                 continue;
@@ -158,7 +229,8 @@ impl Rules {
             let touches = |at: Vec3, half: Vec2| {
                 (middle.x - at.x).abs() < HALF_WIDTH + half.x && (middle.y - at.y).abs() < HEIGHT * 0.5 + half.y
             };
-            for (_, (_, made, world)) in coins.in_scene(scene) {
+            // (On a client the coins and the flag are the host's to say.)
+            for (_, (_, made, world)) in coins.in_scene(scene).filter(|_| !followed) {
                 let MadeKey::Pixel(cell) = made.key else { continue };
                 let gone = level.taken.iter().chain(&taking).any(|&(g, c, _)| g == made.grid && c == cell);
                 if !gone && touches(world.matrix().w_axis.truncate(), Vec2::splat(0.3)) {
@@ -167,25 +239,27 @@ impl Rules {
                 }
             }
             // Spikes: their lower part.
-            let spiked = hazards.in_scene(scene).any(|(_, (_, w))| touches(w.matrix().w_axis.truncate() - Vec3::Y * 0.2, Vec2::new(0.35, 0.25)));
-            if spiked || feet.y < FALLEN {
-                log::info!("platformer: {} — back to the start", if spiked { "spiked" } else { "fell off" });
-                fallen.push(runner);
+            let spikes = hazards.in_scene(scene).find(|(_, (_, w))| touches(w.matrix().w_axis.truncate() - Vec3::Y * 0.2, Vec2::new(0.35, 0.25)));
+            if spikes.is_some() || feet.y < FALLEN {
+                log::info!("platformer: {} — back to the start", if spikes.is_some() { "spiked" } else { "fell off" });
+                fallen.push((runner, spikes.map_or(scene, |(spikes, _)| spikes)));
             }
-            if let Some((_, (_, w))) = goals.in_scene(scene).find(|(_, (_, w))| touches(w.matrix().w_axis.truncate(), Vec2::new(0.2, 0.5))) {
-                let flag = w.matrix().w_axis.truncate();
+            if let Some((flag, _)) = goals.in_scene(scene).filter(|_| !followed).find(|(_, (_, w))| touches(w.matrix().w_axis.truncate(), Vec2::new(0.2, 0.5))) {
                 log::info!("platformer: the flag, in {:.1} s, with {} coins", time - level.began, level.taken.len() + taking.len());
-                level.won = Some((time, flag));
+                level.won = Some(time);
+                self.celebrate(io, scene, flag);
+                // One win, whoever else is there too.
+                break;
             }
         }
         for &(grid, cell, _) in &taking {
-            io.send(self.edits, SetPixels { grid, cells: vec![(cell, 0)] });
+            io.write(self.signals).send(SignalMail::paint(grid, cell.extend(0), 0, scene));
         }
         level.taken.extend(taking);
         if !fallen.is_empty() {
-            let mut restart = io.write(self.restart);
-            for runner in fallen {
-                restart.set(runner, Restart {});
+            let mut signals = io.write(self.signals);
+            for (runner, from) in fallen {
+                send_back(&mut signals, runner, from);
             }
         }
     }

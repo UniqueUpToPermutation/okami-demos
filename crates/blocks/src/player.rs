@@ -5,24 +5,29 @@
 //! timeline that makes says where it has landed with a [`Standing`] each
 //! time a roll ends, and this block answers it.
 
+use std::collections::HashSet;
+
 use okami_block::{Block, In, Io, Out, Ports};
-use okami_ecs::{Entity, Parent, Query, Store, WorldTransform};
+use okami_ecs::{Changed, Disabled, Entity, Parent, PlayedBy, Query, Store, WorldTransform};
 use okami_sim::{COLLISION_WORLD, Collision};
-use okami_visual::{glam::IVec3, static_mesh::MeshDraw};
+use okami_visual::{Transform, glam::IVec3, static_mesh::MeshDraw};
 
 use crate::{
     behaviours::solid,
-    components::{Paint, Player, PlayerBody, PlayerState, Standing, Tile, TileFace},
+    components::{Paint, Player, PlayerBody, PlayerState, RollCell, Standing, Tile, TileFace, Way},
     grid::{self, BlockFace},
     level::cell_of,
+    ways,
 };
 
-/// A player: its settings, where it is, its state (none until made) and
-/// where its timeline says it has landed (none until it has rolled).
-pub type PlayerQuery = Query<(Player, WorldTransform, Option<PlayerState>, Option<Standing>)>;
+/// A player: its settings, where it is, its state (none until made),
+/// where its timeline says it has landed and its way (none until it has rolled), and its number.
+pub type PlayerQuery =
+    Query<(Player, WorldTransform, Option<PlayerState>, Option<Standing>, Option<Way>, Option<PlayedBy>, Option<Transform>)>;
 
 /// See the [module docs](self). A player's state is a [`PlayerState`] on its
-/// entity, made the first step it's seen, from where the entity is.
+/// entity, made the first step it's seen, from where the entity is; if another cube has that cell when it joins
+/// the game, from the nearest free one.
 #[derive(Ports, Default)]
 pub struct PlayerPaint {
     #[input(requests = COLLISION_WORLD)]
@@ -33,6 +38,17 @@ pub struct PlayerPaint {
     pub bodies: In<Query<(PlayerBody, MeshDraw, Parent)>>,
     #[input]
     pub tiles: In<Query<(Tile, TileFace, WorldTransform, MeshDraw)>>,
+    /// Who joins the game: they were disabled.
+    #[input]
+    pub joined: In<Changed<Disabled>>,
+    #[input]
+    pub nodes: In<Query<(RollCell,)>>,
+    #[output]
+    pub transforms: Out<Store<Transform>>,
+    #[output]
+    pub standings: Out<Store<Standing>>,
+    #[output]
+    pub ways: Out<Store<Way>>,
     #[output]
     pub set_states: Out<Store<PlayerState>>,
     #[output]
@@ -47,8 +63,15 @@ impl Block for PlayerPaint {
         let collision = io.read(self.collision);
         let (players, bodies, tiles) = (io.read(self.players), io.read(self.bodies), io.read(self.tiles));
 
+        let (nodes, joined) = (io.read(self.nodes), io.read(self.joined));
+        let new = |player: Entity| joined.removed().contains(&player);
+        // Where those who join in this step are, and in which scene.
+        let mut given: Vec<(Entity, IVec3)> = Vec::new();
+
         let players = players.view();
-        for (entity, (player, world, before, standing)) in players.iter() {
+        let mut in_order: Vec<_> = players.iter().collect();
+        in_order.sort_by_key(|(e, (.., by, _))| (by.map(|by| by.player), *e));
+        for (entity, (player, world, before, standing, _, _, at)) in in_order {
             // Its own scene's level and tiles.
             let scene = players.scene_of(entity);
             let mut state =
@@ -57,6 +80,25 @@ impl Block for PlayerPaint {
             for &onto in standing.map_or(&[][..], |s| landed_since(&s.landed, state.cell)) {
                 state.cell = onto.cell();
                 state.color = self.land(io, &tiles, scene, onto, solid(collision.in_scene(scene)), state.color);
+            }
+            // Joining where another is by now: beside them instead.
+            if new(entity) {
+                let others = players.in_scene(scene).filter(|(e, _)| !new(*e));
+                let theirs = others.filter_map(|(_, (_, _, state, _, way, ..))| Some(ways::cells(state?, way)));
+                let taken: HashSet<IVec3> =
+                    theirs.flatten().chain(given.iter().filter(|(s, _)| *s == scene).map(|(_, cell)| *cell)).collect();
+                let nodes = nodes.view();
+                let free = ways::nearest_free(state.cell, nodes.in_scene(scene).map(|(_, (node,))| node.cell), &taken);
+                if let (true, Some(cell), Some(at)) = (taken.contains(&state.cell), free, at) {
+                    state.cell = cell;
+                    let above = world.matrix() * at.to_matrix().inverse();
+                    let translation = above.inverse().transform_point3(cell.as_vec3());
+                    io.write(self.transforms).set(entity, Transform { translation, ..*at });
+                    // (From when it was here before: not a way from there.)
+                    io.write(self.standings).remove(entity);
+                    io.write(self.ways).remove(entity);
+                }
+                given.push((scene, state.cell));
             }
             if before != Some(&state) {
                 io.write(self.set_states).set(entity, state);

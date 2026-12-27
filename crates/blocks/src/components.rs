@@ -3,7 +3,7 @@
 //! brush makes ([`Block`], [`Tile`], [`TileFace`]) and those the game's
 //! blocks put on entities as it runs ([`PlayerState`], [`MoveOrder`]).
 
-use okami_ecs::Component;
+use okami_ecs::{Component, Entity};
 use okami_visual::glam::{IVec3, Vec4};
 use serde::{Deserialize, Serialize};
 
@@ -119,7 +119,7 @@ pub struct PlayerBody {}
 
 impl Component for PlayerBody {}
 
-/// Its entity gets okami's `NavGraph` of every way to roll over the level's
+/// Its entity becomes okami's `NavGraph` of every way to roll over the level's
 /// blocks, made by [`Navigation`](crate::navigation::Navigation): what
 /// `find_path` finds the player's way through.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -137,14 +137,11 @@ pub struct CharacterController {
     /// How wide its lines are, in pixels: the outline of the place under the
     /// mouse and the way there are drawn in proportion.
     pub line_width: f32,
-    /// Shown now: keyed by its scene's state machine, `controller`, hidden
-    /// while the player is on its way.
-    pub show: bool,
 }
 
 impl Default for CharacterController {
     fn default() -> Self {
-        Self { line_width: 3.0, show: true }
+        Self { line_width: 3.0 }
     }
 }
 
@@ -232,9 +229,9 @@ impl TileFace {
 }
 
 /// How far the player is on its way: given to it by the timeline that rolls
-/// it ([`roll_timeline`](crate::behaviours)), each time it lands; answered
+/// it ([`Roller`](crate::roller::Roller)), each time it lands; answered
 /// by the painting ([`PlayerPaint`](crate::player::PlayerPaint)).
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Standing {
     /// Every face it has rolled onto since it set out, in order. All of
     /// them, not the last alone: two landings in one long step both count.
@@ -243,9 +240,68 @@ pub struct Standing {
 
 impl Component for Standing {}
 
+/// The way a player set out on: given to it as its timeline is made
+/// ([`Roller`](crate::roller::Roller)). What's still ahead of it is its own ([`ways`](crate::ways)).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Way {
+    pub from: IVec3,
+    pub rolls: Vec<WayRoll>,
+}
+
+impl Component for Way {}
+
+/// One roll of a [`Way`].
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct WayRoll {
+    /// The empty cell it swings through, over an outer edge.
+    pub through: Option<IVec3>,
+    pub to: IVec3,
+}
+
+/// On a node of a [`RollGraph`]: the empty cell it is.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RollCell {
+    pub graph: Entity,
+    pub cell: IVec3,
+}
+
+/// Each program makes the graph's nodes and edges by itself, from the level's blocks: they're neither sent nor saved.
+impl Component for RollCell {
+    const MADE: bool = true;
+
+    fn made_from(&self) -> Option<(Entity, String)> {
+        Some((self.graph, format!("cell {}", self.cell)))
+    }
+
+    fn map_entities(&mut self, map: &mut dyn FnMut(Entity) -> Entity) {
+        self.graph = map(self.graph);
+    }
+}
+
+/// On an edge of a [`RollGraph`]: the roll it is, either way.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RollEdge {
+    pub graph: Entity,
+    /// The cells it joins.
+    pub cells: [IVec3; 2],
+    /// The empty cell a cube swings through, over an outer edge.
+    pub through: Option<IVec3>,
+}
+
+impl Component for RollEdge {
+    const MADE: bool = true;
+
+    fn made_from(&self) -> Option<(Entity, String)> {
+        Some((self.graph, format!("roll {} {}", self.cells[0], self.cells[1])))
+    }
+
+    fn map_entities(&mut self, map: &mut dyn FnMut(Entity) -> Entity) {
+        self.graph = map(self.graph);
+    }
+}
+
 /// The way to show, on the controller: given to it by its behaviour `hints`
-/// ([`draw_path`](crate::behaviours)) when what's under the mouse changes,
-/// drawn every step by [`DrawHints`](crate::controller::DrawHints).
+/// ([`draw_path`](crate::behaviours)) every step, drawn by [`DrawHints`](crate::controller::DrawHints).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct PathHint {
     /// The rolls there, in order; none: nothing to show.
@@ -256,7 +312,7 @@ impl Component for PathHint {}
 
 /// Where the player stands and its colour: kept on the [`Player`] entity by
 /// the painting ([`PlayerPaint`](crate::player::PlayerPaint)).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct PlayerState {
     /// The cell it's in: it stands on every block beside it
     /// ([`grid::contacts`](crate::grid::contacts)).

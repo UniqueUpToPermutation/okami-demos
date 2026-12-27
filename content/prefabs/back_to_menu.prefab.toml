@@ -1,11 +1,8 @@
-# Esc goes back to the main menu: placed in every demo. (In the scene
-# editor's Play it's only logged: Play stays in the scene edited.)
+# Esc goes back to the main menu: placed in every demo. In another's game it leaves
+# that first, to host its own: the host chooses the scene for whoever is in. Its
+# behaviour is in Rust: crates/menu/src/back.rs. (In the scene editor's Play it's only
+# logged: Play stays in the scene edited.)
 
 [[entity]]
 name = "back to menu"
-[entity.Behaviour]
-graph = "back"
-
-[behaviours.back.nodes]
-escape = { op = "on_key", key = "Escape", then = "menu" }
-menu = { op = "load_scene", scene = "scenes/menu.scene.toml" }
+[entity.BackToMenu]

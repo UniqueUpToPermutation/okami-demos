@@ -11,8 +11,9 @@
 //!   ([`build::MazeBrush`]) the crates, elevators and goal;
 //! - [`walk::Walk`] turns the keys into the [`components::Walker`]'s
 //!   velocity, adds gravity (the game's, not okami's) and turns its body;
+//! - [`players`]: the camera on one's own walker, each in its player's colour;
 //! - [`props::Shuttles`] runs the elevators, [`props::Exit`] watches the goal;
-//! - [`dig::Dig`] digs and builds cells at run time (`SetVoxels`): the
+//! - [`dig::Dig`] digs and builds cells as it's played, by signals to the grid: the
 //!   chunk generator builds the maze again around them;
 //! - [`lamp`]: the `lamp` face brush of CSG objects (`content/scenes/csg.scene.toml`).
 //!
@@ -23,8 +24,10 @@
 
 pub mod build;
 pub mod components;
+pub mod controller;
 pub mod dig;
 pub mod lamp;
+pub mod players;
 pub mod props;
 pub mod walk;
 
@@ -35,6 +38,7 @@ use okami_visual::okami_asset::{Asset, ContentPort, Material, Mesh, Resource, re
 /// What the sim runs for the maze: its components and its blocks.
 pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
     register_components()?;
+    game.signals::<controller::Signal>();
     let cube = load::<Mesh>(game, "maze.gen.toml#block.mesh")?;
     let solid = load::<Material>(game, "maze.gen.toml#block.material")?;
     let glow = load::<Material>(game, "maze.gen.toml#glow.material")?;
@@ -57,10 +61,17 @@ pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
     let lamp_glow = glow.clone();
     game.face_brush_type::<lamp::Lamp>("lamp", move |p, face| lamp::make(p, face, &lamp_glow));
     game.add("walk", walk::Walk::default);
+    game.add("chase walker", players::ChaseWalker::default);
+    game.add("wear colors", players::WearColors::default);
     game.add("shuttles", props::Shuttles::default);
     game.add("exit", props::Exit::default);
     game.add("dig", dig::Dig::default);
     Ok(())
+}
+
+/// The maze's controller, for the program to run beside the window.
+pub fn controllers(registry: &mut okami_engine::Registry) {
+    registry.controller("maze", controller::Controller::default);
 }
 
 /// The brush set the maze's types are in: its grid is painted with them.
@@ -82,10 +93,14 @@ fn register_components() -> Result<(), ModuleError> {
     registry.add_with_defaults::<Maze>("Maze").map_err(err)?;
     registry.add_with_defaults::<Walker>("Walker").map_err(err)?;
     registry.add_with_defaults::<Facing>("Facing").map_err(err)?;
+    registry.add_with_defaults::<PlayerColor>("PlayerColor").map_err(err)?;
+    registry.add_with_defaults::<Chase>("Chase").map_err(err)?;
     registry.add_with_defaults::<Falls>("Falls").map_err(err)?;
     registry.add_with_defaults::<Shuttle>("Shuttle").map_err(err)?;
     registry.add_with_defaults::<Goal>("Goal").map_err(err)?;
     registry.add::<GoalRun>("GoalRun").map_err(err)?;
+    registry.add_state::<walk::Walking>("Walking").map_err(err)?;
+    registry.add_state::<props::ShuttleRun>("ShuttleRun").map_err(err)?;
     Ok(())
 }
 

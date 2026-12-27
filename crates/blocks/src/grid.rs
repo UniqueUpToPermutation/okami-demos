@@ -81,7 +81,7 @@ impl Face {
 }
 
 /// A block's face: the block's cell and which face.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct BlockFace {
     pub block: IVec3,
     pub face: Face,
@@ -158,6 +158,11 @@ impl Move {
             MoveKind::Flat => BlockFace::under(self.to, self.up),
             MoveKind::Over => BlockFace::under(self.to, self.dir),
         }
+    }
+
+    /// The empty cell it swings through on the way, over an outer edge.
+    pub fn through(self) -> Option<IVec3> {
+        (self.kind == MoveKind::Over).then(|| self.from + self.dir.normal())
     }
 
     /// How it turns: about which point and axis, how far (radians).
