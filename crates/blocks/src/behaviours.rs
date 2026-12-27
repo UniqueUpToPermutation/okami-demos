@@ -26,9 +26,10 @@ use okami_visual::glam::{IVec3, Mat3, Quat, Vec3};
 
 use crate::{
     level_layer,
-    components::{PathHint, Standing},
+    components::{PathHint, Standing, Way, WayRoll},
     grid::{self, BlockFace, Face, Move},
     signals::Signal,
+    ways::Rolls,
 };
 
 static FACE_AT: OpInfo = OpInfo::pure(
@@ -56,9 +57,10 @@ static QUARTER_TURN: OpInfo = OpInfo::timeline(
 /// How many straight pieces a roll's curve is made of.
 const PIECES: usize = 24;
 
-/// Give the sim the game's signals and blocks.
+/// Give the sim the game's signals, its rules for ways, and its blocks.
 pub fn register(game: &mut Game<'_>) -> Result<(), ModuleError> {
     game.signals::<Signal>();
+    game.nav_costs::<Rolls>()?;
     game.behaviour_value(&FACE_AT, face_at)?;
     game.behaviour_action(&DRAW_PATH, draw_path)?;
     game.behaviour_timeline(&ROLL_TIMELINE, roll_timeline)?;
@@ -109,7 +111,11 @@ fn roll_timeline(cx: &BlockContext<'_>, args: &BlockArgs<'_>) -> Option<NewTimel
         let onto = args.vec3("onto").and_then(BlockFace::from_point);
         let rolls = rolls(grid::cell_at(at)?, &cells, onto, solid(cx.scene_collision()))?;
         let time = args.number("time").filter(|t| t.is_finite())?.max(0.01);
-        let mut timeline = NewTimeline::new(entity, args.entity("in")?, poses(&rolls, turned, time));
+        let way = Way {
+            from: rolls[0].from,
+            rolls: rolls.iter().map(|m| WayRoll { through: m.through(), to: m.to }).collect(),
+        };
+        let mut timeline = NewTimeline::new(entity, args.entity("in")?, poses(&rolls, turned, time)).set(0.0, way);
         let faces: Vec<BlockFace> = rolls.iter().map(|m| m.onto()).collect();
         for landed in 1..=faces.len() {
             timeline = timeline.set(time * landed as f32, Standing { landed: faces[..landed].into() });
@@ -277,6 +283,8 @@ mod tests {
             let graph = okami_behaviour::Graph::read(graph).unwrap_or_else(|err| panic!("{name}: {err}"));
             let signals: Vec<&str> = Signal::CHOICES.iter().map(|s| s.name).collect();
             graph.check_signals(&signals).unwrap_or_else(|err| panic!("{name}: {err}"));
+            let rules: Vec<(&str, &str)> = Rolls::CHOICES.iter().map(|rule| ("costs", rule.name)).collect();
+            graph.check_game_enums(&rules).unwrap_or_else(|err| panic!("{name}: {err}"));
         }
     }
 }

@@ -3,6 +3,7 @@
 //! faces painted, and the cubes in the same places. (See network.rs, the same for the platformer.)
 
 use std::{
+    collections::HashSet,
     net::{Ipv4Addr, UdpSocket},
     path::PathBuf,
     process::Command,
@@ -10,13 +11,15 @@ use std::{
 };
 
 use blocks::{
-    components::{GoalPulse, Paint, PathHint, Player, PlayerBody, PlayerState, Tile, TileFace},
+    components::{GoalPulse, Paint, PathHint, Player, PlayerBody, PlayerState, Tile, TileFace, Way},
     grid::{BlockFace, Face},
+    signals::Signal,
+    ways,
 };
 use okami_core::{InputEvent, Modifiers, MouseButton, PointerEvent, PointerEventKind, Timestamp};
 use okami_ecs::{Animator, Children, Disabled, Entity, PlayedBy, Role, World, WorldTransform};
 use okami_examples::headless::Headless;
-use okami_sim::{CHANGE_SCENE, ChangeScene, Prediction};
+use okami_sim::{BehaviourValue, CHANGE_SCENE, ChangeScene, Prediction, SIGNALS, SignalMail};
 use okami_visual::{Camera, PlacedCamera, glam::IVec3, okami_asset::Transform, static_mesh::MeshDraw};
 
 const SIZE: (u32, u32) = (640, 360);
@@ -69,6 +72,41 @@ fn rolling(game: &Headless, number: u32) -> bool {
     let world = game.sim().world();
     let children = world.get::<Children>(player(&world, number).unwrap()).unwrap();
     children.iter().find_map(|e| world.get::<Animator>(e)?.in_state("player", "rolling")).unwrap()
+}
+
+/// Every face a cube can stand on, in order.
+fn open_faces(game: &Headless) -> Vec<BlockFace> {
+    faces(game).into_iter().map(|(at, ..)| at).collect()
+}
+
+/// Play for `seconds`, sending player `number`'s cube here and there, as clicks do. At the host, no two cubes
+/// are ever on ways that cross.
+fn wander(game: &mut Headless, number: u32, seconds: f32) {
+    let all = open_faces(game);
+    let (mut seed, mut next, mut crossed, mut landed) = (number, 0.0, 0, HashSet::new());
+    let start = Instant::now();
+    until(game, "wandered", |game| {
+        let now = start.elapsed().as_secs_f32();
+        if now >= next {
+            next = now + 0.2;
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            let to = player(&game.sim().world(), number).unwrap();
+            let face = BehaviourValue::Vec3(all[(seed >> 8) as usize % all.len()].to_point());
+            game.send(SIGNALS, SignalMail::to(to, Signal::Move, face, to)).unwrap();
+        }
+        let world = game.sim().world();
+        landed.extend(player(&world, number).and_then(|e| world.get::<PlayerState>(e)).map(|s| s.cell));
+        if matches!(world.role(), Role::Host { .. }) {
+            let mut taken = HashSet::new();
+            let there = [1, 2].map(|n| player(&world, n).unwrap());
+            let mut cells = there.iter().flat_map(|&e| ways::cells(world.get(e).unwrap(), world.get::<Way>(e)));
+            // (Two that set out at once: known a step later.)
+            crossed = if cells.all(|cell| taken.insert(cell)) { 0 } else { crossed + 1 };
+            assert!(crossed <= 1, "ways that cross");
+        }
+        now > seconds
+    });
+    assert!(landed.len() > 4, "it got about: {landed:?}");
 }
 
 fn until(game: &mut Headless, what: &str, mut done: impl FnMut(&Headless) -> bool) {
@@ -182,6 +220,8 @@ fn host() {
     // Its own cube, though another was the last to move.
     click(&game, top(1, 0, 1));
     until(&mut game, "rolled again", |game| rests(game, 1, IVec3::new(1, 1, 1)));
+    until(&mut game, "the guest wanders", |game| state(game, 2).unwrap().cell != IVec3::new(1, 3, -1));
+    wander(&mut game, 1, 4.0);
     let mut ended = None;
     until(&mut game, "the guest's done", |_| {
         ended = guest.try_wait().unwrap();
@@ -220,7 +260,13 @@ fn join(port: &str) {
     assert!(!rolling(&game, 2), "its own doesn't");
     until(&mut game, "and drawn squashed", |game| size(game, 1) < 0.95);
     until(&mut game, "the host's cube went on", |game| rests(game, 1, IVec3::new(1, 1, 1)));
-    wait(&mut game, 2.0);
+    // Not where the other is.
+    click(&game, top(1, 0, 1));
+    wait(&mut game, 0.6);
+    assert!(rests(&game, 2, up.cell()));
+    wander(&mut game, 2, 4.0);
+    // (A whole way may be left of each, then nothing is.)
+    wait(&mut game, 4.0);
     assert!(faces(&game).iter().all(|(.., drawn)| *drawn), "each drawn in its paint");
     save(&game, "blocks-guest");
     std::fs::write(guests_end(), everything(&game)).unwrap();

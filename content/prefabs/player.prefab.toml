@@ -100,7 +100,8 @@ keys = [
 # ------------------------------------------------------------------------
 # Moving (okami's docs/design/behaviours.md). `move`, its value a face to go
 # to (as `face_at` gives it), starts it: it finds the way there, through
-# the level's navigation graph (on the entity tagged `navigation`), and makes
+# the level's navigation graph (on the entity tagged `navigation`) and around the other
+# cubes and their ways (`unoccupied`, crates/blocks/src/ways.rs), and makes
 # one timeline, in the scene above (the level), that rolls it all along it.
 # The timeline says each face it lands on as it goes (the game paints them).
 # `roll` waits for its end. Asked to go where it can't, or while it isn't
@@ -114,7 +115,7 @@ roll_time = 0.28     # seconds, each roll
 here = { op = "get", component = "WorldTransform", field = "translation" }
 level = { op = "parent" }
 rolls = { op = "child", of = "parent_node", tag = "navigation" }
-way = { op = "find_path", graph = "rolls", from = "here", to = "asked.value" }
+way = { op = "find_path", graph = "rolls", from = "here", to = "asked.value", costs = "unoccupied" }
 
 # Told to go somewhere.
 asked = { op = "on", signal = "move", then = "free", comment = "Told to go to a face" }

@@ -59,8 +59,9 @@ WASD turn the camera a quarter around the level: left, right, over the top
 or underneath. Q and E roll it a quarter about the third axis, the one those
 leave alone: Q to the left, E to the right.
 
-**With others** you share the level, its paint and its goals: the cubes start red, blue, green and yellow, and roll
-through one another. A click sends only your own.
+**With others** you share the level, its paint and its goals: the cubes start red, blue, green and yellow. A click sends only your own.
+No two are ever in the same cell: once a cube sets out, its whole way is its own until it has left it behind, and the others
+roll around it, or stay where they are if there's no other way (then no line is shown).
 
 **The game** (`crates/blocks`):
 
@@ -85,9 +86,11 @@ through one another. A click sends only your own.
   the player all along a path), `draw_path` (shows the way along one),
   `quarter_turn` (makes the timeline that turns the camera).
 - `navigation.rs`: okami's `NavGraph` of every way to roll over the blocks
-  (a node per empty cell beside a block, an edge per roll), put on the
-  entity with a `RollGraph` and made again when a block moves.
-- `player.rs`: paints where the player lands, colours its body.
+  (an entity per empty cell beside a block and per roll), under the
+  entity with a `RollGraph`; when a block moves, those that differ are made or taken away.
+- `ways.rs`: whose cells are whose: the enum `Rolls` has the rules `find_path` can go by (`unoccupied`), and who goes of two that
+  set out at once. `tests/ways.rs` sends four cubes everywhere at once.
+- `player.rs`: paints where the player lands, colours its body; who joins where another cube is starts beside it.
 - `controller.rs`: draws the way `draw_path` was given (a `PathHint` on the
   controller) every step, with okami's debug drawing.
 

@@ -3,7 +3,7 @@
 //! brush makes ([`Block`], [`Tile`], [`TileFace`]) and those the game's
 //! blocks put on entities as it runs ([`PlayerState`], [`MoveOrder`]).
 
-use okami_ecs::Component;
+use okami_ecs::{Component, Entity};
 use okami_visual::glam::{IVec3, Vec4};
 use serde::{Deserialize, Serialize};
 
@@ -119,7 +119,7 @@ pub struct PlayerBody {}
 
 impl Component for PlayerBody {}
 
-/// Its entity gets okami's `NavGraph` of every way to roll over the level's
+/// Its entity becomes okami's `NavGraph` of every way to roll over the level's
 /// blocks, made by [`Navigation`](crate::navigation::Navigation): what
 /// `find_path` finds the player's way through.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -239,6 +239,66 @@ pub struct Standing {
 }
 
 impl Component for Standing {}
+
+/// The way a player set out on: given to it as its timeline is made
+/// ([`roll_timeline`](crate::behaviours)). What's still ahead of it is its own ([`ways`](crate::ways)).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Way {
+    pub from: IVec3,
+    pub rolls: Vec<WayRoll>,
+}
+
+impl Component for Way {}
+
+/// One roll of a [`Way`].
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct WayRoll {
+    /// The empty cell it swings through, over an outer edge.
+    pub through: Option<IVec3>,
+    pub to: IVec3,
+}
+
+/// On a node of a [`RollGraph`]: the empty cell it is.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RollCell {
+    pub graph: Entity,
+    pub cell: IVec3,
+}
+
+/// Each program makes the graph's nodes and edges by itself, from the level's blocks: they're neither sent nor saved.
+impl Component for RollCell {
+    const MADE: bool = true;
+
+    fn made_from(&self) -> Option<(Entity, String)> {
+        Some((self.graph, format!("cell {}", self.cell)))
+    }
+
+    fn map_entities(&mut self, map: &mut dyn FnMut(Entity) -> Entity) {
+        self.graph = map(self.graph);
+    }
+}
+
+/// On an edge of a [`RollGraph`]: the roll it is, either way.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RollEdge {
+    pub graph: Entity,
+    /// The cells it joins.
+    pub cells: [IVec3; 2],
+    /// The empty cell a cube swings through, over an outer edge.
+    pub through: Option<IVec3>,
+}
+
+impl Component for RollEdge {
+    const MADE: bool = true;
+
+    fn made_from(&self) -> Option<(Entity, String)> {
+        Some((self.graph, format!("roll {} {}", self.cells[0], self.cells[1])))
+    }
+
+    fn map_entities(&mut self, map: &mut dyn FnMut(Entity) -> Entity) {
+        self.graph = map(self.graph);
+    }
+}
 
 /// The way to show, on the controller: given to it by its behaviour `hints`
 /// ([`draw_path`](crate::behaviours)) every step, drawn by [`DrawHints`](crate::controller::DrawHints).

@@ -9,6 +9,7 @@
 //! - [`navigation::Navigation`] makes the graph of every way to roll;
 //! - [`player::PlayerPaint`] paints what the player lands on (or takes its
 //!   colour);
+//! - [`ways`] keeps the cubes out of each other's cells;
 //! - [`controller::DrawHints`] draws the way to the place under the mouse;
 //! - [`signals::Signal`] are the signals its behaviours send;
 //! - [`behaviours`] are the game's own blocks for the scenes' behaviours,
@@ -29,6 +30,7 @@ pub mod level;
 pub mod navigation;
 pub mod player;
 pub mod signals;
+pub mod ways;
 
 use okami_engine::ModuleError;
 use okami_sim::Game;
@@ -65,6 +67,7 @@ pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
     game.add("level", level::Level::default);
     game.add("navigation", navigation::Navigation::default);
     behaviours::register(game)?;
+    game.add("right of way", ways::RightOfWay::default);
     game.add("player paint", player::PlayerPaint::default);
     game.add("draw hints", controller::DrawHints::default);
     Ok(())
@@ -86,6 +89,7 @@ fn register_components() -> Result<(), ModuleError> {
     registry.add_with_defaults::<RollGraph>("RollGraph").map_err(err)?;
     registry.add_with_defaults::<CharacterController>("CharacterController").map_err(err)?;
     registry.add_state::<components::Standing>("Standing").map_err(err)?;
+    registry.add_state::<components::Way>("Way").map_err(err)?;
     registry.add_state::<components::PlayerState>("PlayerState").map_err(err)?;
     Ok(())
 }

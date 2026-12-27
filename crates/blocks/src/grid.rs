@@ -160,6 +160,11 @@ impl Move {
         }
     }
 
+    /// The empty cell it swings through on the way, over an outer edge.
+    pub fn through(self) -> Option<IVec3> {
+        (self.kind == MoveKind::Over).then(|| self.from + self.dir.normal())
+    }
+
     /// How it turns: about which point and axis, how far (radians).
     pub fn roll(self) -> Roll {
         let n = self.up.normal().as_vec3();

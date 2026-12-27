@@ -46,7 +46,7 @@ tick = { op = "on_tick", then = "show", comment = "Show the way to what's under 
 mouse_ray = { op = "mouse_ray" }
 ray = { op = "raycast", origin = "mouse_ray.origin", direction = "mouse_ray.direction" }
 face = { op = "face_at", point = "ray.point", normal = "ray.normal" }
-way = { op = "find_path", graph = "rolls", from = "here", to = "face" }
+way = { op = "find_path", graph = "rolls", from = "here", to = "face", mover = "player", costs = "unoccupied" }
 show = { op = "draw_path", path = "way.path", onto = "face" }
 
 # From where the player is, through the graph of every way to roll.
