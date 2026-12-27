@@ -13,7 +13,7 @@ use std::{
 
 use okami_ecs::{Disabled, PlayedBy, Role};
 use okami_examples::headless::Headless;
-use okami_sim::{CHANGE_SCENE, ChangeScene};
+use okami_sim::{CHANGE_SCENE, ChangeScene, Prediction};
 use okami_core::Key;
 use okami_visual::{glam::{Vec3, Vec4}, okami_asset::Transform, sprite::SpriteDraw};
 use platformer::{components::{Coin, Runner}, level::LevelState};
@@ -99,9 +99,22 @@ fn save(game: &mut Headless, name: &str) {
     picture.save(PathBuf::from(dir).join(format!("{name}.png"))).unwrap();
 }
 
-/// Where the one that joins says where its runner ended.
-fn guests_place() -> PathBuf {
-    PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("network-guest-place.txt")
+/// Where the one that joins says where the runners ended, for it.
+fn guests_places() -> PathBuf {
+    PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("network-guest-places.txt")
+}
+
+/// Where both runners are.
+fn places(game: &Headless) -> String {
+    format!("{:?} {:?}", place(game, 1).unwrap(), place(game, 2).unwrap())
+}
+
+/// `key` held for a while, then let go.
+fn hold(game: &mut Headless, key: Key) {
+    let pressed = Instant::now();
+    game.key(key, true);
+    until(game, "a second and a half", |_| pressed.elapsed() > Duration::from_millis(1500));
+    game.key(key, false);
 }
 
 /// For the test run again as the one that joins: the host's port.
@@ -143,6 +156,8 @@ fn host() {
     // The guest's goes left, by its own keys, and stands where it does over there.
     let start = place(&game, 2).unwrap();
     until(&mut game, "the guest's runner goes", |game| place(game, 2).unwrap().x < start.x - 1.0);
+    // Into one another: each guesses what the other does, and the host says what's so.
+    hold(&mut game, Key::KeyA);
     let mut ended = None;
     until(&mut game, "the guest's done", |_| {
         ended = guest.try_wait().unwrap();
@@ -150,10 +165,10 @@ fn host() {
     });
     assert!(ended.unwrap().success(), "the one that joined failed: its output is above");
     until(&mut game, "the second player's gone", |game| runners(game)[1] == (2, false));
-    let there: f32 = std::fs::read_to_string(guests_place()).unwrap().parse().unwrap();
-    let here = place(&game, 2).unwrap().x;
-    println!("the guest's runner: x = {here} at the host, {there} at the guest");
-    assert!((here - there).abs() < 0.3, "{here} at the host, {there} at the guest");
+    let there = std::fs::read_to_string(guests_places()).unwrap();
+    let here = places(&game);
+    println!("the runners at the host:  {here}\nthe runners at the guest: {there}");
+    assert_eq!(here, there, "at the host, and at the guest");
 }
 
 fn join(port: &str) {
@@ -162,7 +177,8 @@ fn join(port: &str) {
     // Its own way out of the menu leads nowhere: the host decides.
     game.send(CHANGE_SCENE, ChangeScene::to("scenes/maze.scene.toml")).unwrap();
     until(&mut game, "both runners at the guest's", has_both);
-    // Where the scene puts it.
+    // Where the scene puts it, with all the level's there.
+    until(&mut game, "the coins", |game| coins(game) > 0);
     let (start, all) = (hosts_runner(&game).unwrap(), coins(&game));
     let mut seen = vec![start.x];
     until(&mut game, "the host's runner goes, and takes a coin", |game| {
@@ -181,5 +197,13 @@ fn join(port: &str) {
     game.key(Key::KeyA, false);
     let let_go = Instant::now();
     until(&mut game, "it stands", |_| let_go.elapsed() > Duration::from_millis(500));
-    std::fs::write(guests_place(), place(&game, 2).unwrap().x.to_string()).unwrap();
+    // Into the host's, and long enough after for all to be said.
+    hold(&mut game, Key::KeyD);
+    let let_go = Instant::now();
+    until(&mut game, "both stand", |_| let_go.elapsed() > Duration::from_secs(3));
+    std::fs::write(guests_places(), places(&game)).unwrap();
+    let world = game.sim().world();
+    let (_, prediction) = world.storage::<Prediction>().unwrap().iter().next().unwrap();
+    println!("the guest: {prediction:?}");
+    assert!(prediction.states > 100 && prediction.wrong < prediction.states / 2, "mostly right: {prediction:?}");
 }
