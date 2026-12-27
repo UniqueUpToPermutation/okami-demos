@@ -237,7 +237,7 @@ impl TileFace {
 /// How far the player is on its way: given to it by the timeline that rolls
 /// it ([`roll_timeline`](crate::behaviours)), each time it lands; answered
 /// by the painting ([`PlayerPaint`](crate::player::PlayerPaint)).
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Standing {
     /// Every face it has rolled onto since it set out, in order. All of
     /// them, not the last alone: two landings in one long step both count.
@@ -259,7 +259,7 @@ impl Component for PathHint {}
 
 /// Where the player stands and its colour: kept on the [`Player`] entity by
 /// the painting ([`PlayerPaint`](crate::player::PlayerPaint)).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct PlayerState {
     /// The cell it's in: it stands on every block beside it
     /// ([`grid::contacts`](crate::grid::contacts)).

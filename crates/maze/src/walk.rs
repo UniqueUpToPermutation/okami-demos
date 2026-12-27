@@ -18,6 +18,8 @@ use okami_visual::{
     glam::{Quat, Vec2, Vec3},
 };
 
+use serde::{Deserialize, Serialize};
+
 use crate::components::{Facing, Falls, Walker};
 use crate::controller::Signal;
 
@@ -46,7 +48,7 @@ fn move_towards(from: Vec2, to: Vec2, by: f32) -> Vec2 {
 }
 
 /// How a [`Walker`] goes: made when it's first stepped.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Walking {
     /// Which way its player wants to go (x, z), until they say otherwise.
     pub wish: Vec2,

@@ -14,8 +14,9 @@ use std::{
 use okami_ecs::{Disabled, PlayedBy, Role};
 use okami_examples::headless::Headless;
 use okami_sim::{CHANGE_SCENE, ChangeScene};
-use okami_visual::{glam::Vec4, sprite::SpriteDraw};
-use platformer::components::Runner;
+use okami_core::Key;
+use okami_visual::{glam::{Vec3, Vec4}, okami_asset::Transform, sprite::SpriteDraw};
+use platformer::{components::{Coin, Runner}, level::LevelState};
 
 const SIZE: (u32, u32) = (320, 180);
 
@@ -55,11 +56,30 @@ fn has_both(game: &Headless) -> bool {
     runners(game) == [(1, true), (2, true), (3, false), (4, false)] && tinted == 1
 }
 
+/// Where the host's runner is.
+fn hosts_runner(game: &Headless) -> Option<Vec3> {
+    let world = game.sim().world();
+    let mut players = world.storage::<PlayedBy>()?.iter().filter(|(e, p)| p.player == 1 && world.get::<Runner>(*e).is_some());
+    world.get::<Transform>(players.next()?.0).map(|t| t.translation)
+}
+
+/// How many of the level's coins are taken.
+fn taken(game: &Headless) -> usize {
+    let world = game.sim().world();
+    let levels = world.storage::<LevelState>().into_iter().flat_map(|s| s.iter());
+    levels.map(|(_, level)| level.taken.len()).sum()
+}
+
+/// How many coins there are.
+fn coins(game: &Headless) -> usize {
+    game.sim().world().storage::<Coin>().map_or(0, |s| s.len())
+}
+
 /// Run `game` until `done`.
 fn until(game: &mut Headless, what: &str, mut done: impl FnMut(&Headless) -> bool) {
     let start = Instant::now();
     while !done(game) {
-        assert!(start.elapsed() < Duration::from_secs(40), "never: {what}; {:?}, {:?}", runners(game), game.sim().world().role());
+        assert!(start.elapsed() < Duration::from_secs(40), "never: {what}; {:?}, {:?}, {:?}, frame {:?}", runners(game), game.sim().world().role(), hosts_runner(game), game.sim().world().frame());
         game.round().unwrap();
         std::thread::sleep(Duration::from_millis(4));
     }
@@ -99,6 +119,16 @@ fn host() {
     until(&mut game, "the menu", someone);
     game.send(CHANGE_SCENE, ChangeScene::to("scenes/platformer.scene.toml")).unwrap();
     until(&mut game, "both runners at the host's", has_both);
+    // It runs to the first coin: the guest sees it go.
+    let (start, all) = (hosts_runner(&game).unwrap(), coins(&game));
+    // Over the second runner, which stands in the way, onto the bricks: the first coin is there.
+    game.key(Key::Space, true);
+    game.key(Key::KeyD, true);
+    until(&mut game, "above the second runner", |game| hosts_runner(game).unwrap().y > 3.4);
+    game.key(Key::Space, false);
+    until(&mut game, "the host's runner takes a coin", |game| taken(game) > 0 && coins(game) < all);
+    game.key(Key::KeyD, false);
+    assert!(hosts_runner(&game).unwrap().x > start.x + 1.0);
     save(&mut game, "host");
     let mut ended = None;
     until(&mut game, "the guest's done", |_| {
@@ -115,5 +145,17 @@ fn join(port: &str) {
     // Its own way out of the menu leads nowhere: the host decides.
     game.send(CHANGE_SCENE, ChangeScene::to("scenes/maze.scene.toml")).unwrap();
     until(&mut game, "both runners at the guest's", has_both);
+    // Where the scene puts it.
+    let (start, all) = (hosts_runner(&game).unwrap(), coins(&game));
+    let mut seen = vec![start.x];
+    until(&mut game, "the host's runner goes, and takes a coin", |game| {
+        let x = hosts_runner(game).unwrap().x;
+        if seen.last() != Some(&x) {
+            seen.push(x);
+        }
+        taken(game) > 0 && x > start.x + 1.0
+    });
+    assert!(seen.len() > 5, "step by step, not at once: {seen:?}");
+    until(&mut game, "the coin's gone here too", |game| coins(game) < all);
     save(&mut game, "guest");
 }

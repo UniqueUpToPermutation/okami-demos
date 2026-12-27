@@ -13,6 +13,8 @@ use okami_visual::{
     sprite::SpriteDraw,
 };
 
+use serde::{Deserialize, Serialize};
+
 use crate::components::{Coin, Goal, Hazard, Level, Runner};
 use crate::run::Restart;
 use crate::signals::send_back;
@@ -32,7 +34,7 @@ const HEIGHT: f32 = 1.0;
 
 /// How a scene's level goes, on its [`Level`] ([`Rules`]). Not in scene files
 /// (it names entities): made when the level is first played.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct LevelState {
     /// The coins taken (grid, cell, palette number), to put back.
     pub taken: Vec<(Entity, IVec2, u32)>,
@@ -53,7 +55,7 @@ impl Component for LevelState {
 /// The rings spreading from a flag that was reached, under it until the
 /// level starts again. Their material moves them by the scene's time, so
 /// they're smooth however seldom the sim steps.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Rings {}
 
 impl Component for Rings {}
@@ -184,10 +186,13 @@ impl Block for Rules {
             let Some((at, (_, before))) = levels.in_scene(scene).next() else { continue };
             let before = before.cloned();
             let mut level = before.clone().unwrap_or(LevelState { began: time, ..LevelState::default() });
+            // (On a client, others' runners are the host's to send back.)
+            let here = |e: Entity| !levels.world().is_some_and(|w| w.is_followed(e));
             let runners: Vec<(Entity, Vec3, bool)> =
-                runners.iter().map(|(e, (_, w, restarting))| (*e, w.matrix().w_axis.truncate(), restarting.is_some())).collect();
-            self.level(io, scene, &mut level, &runners, time, (&coins, &hazards, &goals, &grids));
-            if before.as_ref() != Some(&level) {
+                runners.iter().filter(|(e, _)| here(*e)).map(|(e, (_, w, restarting))| (*e, w.matrix().w_axis.truncate(), restarting.is_some())).collect();
+            let followed = levels.world().is_some_and(|w| w.is_followed(at));
+            self.level(io, scene, followed, &mut level, &runners, time, (&coins, &hazards, &goals, &grids));
+            if !followed && before.as_ref() != Some(&level) {
                 io.write(self.set_levels).set(at, level);
             }
         }
@@ -204,13 +209,14 @@ type Things<'a, 'b> = (
 
 impl Rules {
     /// One scene's level for a step: its runners (entity, feet, restarting)
-    /// against its own things.
-    fn level(&self, io: &Io, scene: Entity, level: &mut LevelState, runners: &[(Entity, Vec3, bool)], time: f64, things: Things<'_, '_>) {
+    /// against its own things. `followed`: the host says how the level goes.
+    #[allow(clippy::too_many_arguments)]
+    fn level(&self, io: &Io, scene: Entity, followed: bool, level: &mut LevelState, runners: &[(Entity, Vec3, bool)], time: f64, things: Things<'_, '_>) {
         let (coins, hazards, goals, grids) = things;
         let all: Vec<Entity> = runners.iter().map(|r| r.0).collect();
 
         // Won: celebrated, then the level again.
-        if let Some(at) = level.won {
+        if let Some(at) = level.won.filter(|_| !followed) {
             if time - at >= CELEBRATE {
                 for (rings, _) in io.read(self.rings).view().in_scene(scene) {
                     io.write(self.despawn).despawn(rings);
@@ -233,7 +239,8 @@ impl Rules {
             let touches = |at: Vec3, half: Vec2| {
                 (middle.x - at.x).abs() < HALF_WIDTH + half.x && (middle.y - at.y).abs() < HEIGHT * 0.5 + half.y
             };
-            for (_, (_, made, world)) in coins.in_scene(scene) {
+            // (On a client the coins and the flag are the host's to say.)
+            for (_, (_, made, world)) in coins.in_scene(scene).filter(|_| !followed) {
                 let MadeKey::Pixel(cell) = made.key else { continue };
                 let gone = level.taken.iter().chain(&taking).any(|&(g, c, _)| g == made.grid && c == cell);
                 if !gone && touches(world.matrix().w_axis.truncate(), Vec2::splat(0.3)) {
@@ -247,7 +254,7 @@ impl Rules {
                 log::info!("platformer: {} — back to the start", if spikes.is_some() { "spiked" } else { "fell off" });
                 fallen.push((runner, spikes.map_or(scene, |(spikes, _)| spikes)));
             }
-            if let Some((flag, _)) = goals.in_scene(scene).find(|(_, (_, w))| touches(w.matrix().w_axis.truncate(), Vec2::new(0.2, 0.5))) {
+            if let Some((flag, _)) = goals.in_scene(scene).filter(|_| !followed).find(|(_, (_, w))| touches(w.matrix().w_axis.truncate(), Vec2::new(0.2, 0.5))) {
                 log::info!("platformer: the flag, in {:.1} s, with {} coins", time - level.began, level.taken.len() + taking.len());
                 level.won = Some(time);
                 self.celebrate(io, scene, flag);

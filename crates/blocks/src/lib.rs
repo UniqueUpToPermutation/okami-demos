@@ -85,6 +85,8 @@ fn register_components() -> Result<(), ModuleError> {
     registry.add_with_defaults::<PlayerBody>("PlayerBody").map_err(err)?;
     registry.add_with_defaults::<RollGraph>("RollGraph").map_err(err)?;
     registry.add_with_defaults::<CharacterController>("CharacterController").map_err(err)?;
+    registry.add_state::<components::Standing>("Standing").map_err(err)?;
+    registry.add_state::<components::PlayerState>("PlayerState").map_err(err)?;
     Ok(())
 }
 

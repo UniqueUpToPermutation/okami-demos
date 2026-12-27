@@ -110,7 +110,7 @@ pub fn run(runner: &Runner, going: Vec3, grounded: bool, intent: Intent, dt: f32
 }
 
 /// How a [`Runner`]'s run goes, made when it's first stepped.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Running {
     /// Where it began.
     pub start: Vec3,
@@ -138,7 +138,7 @@ impl Running {
 impl Component for Running {}
 
 /// What a [`Runner`]'s player wants, until they say otherwise.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Controls {
     /// −1, 0 or 1.
     pub run: f32,

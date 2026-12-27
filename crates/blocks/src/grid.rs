@@ -81,7 +81,7 @@ impl Face {
 }
 
 /// A block's face: the block's cell and which face.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct BlockFace {
     pub block: IVec3,
     pub face: Face,

@@ -93,7 +93,7 @@ fn load<T: Asset>(game: &Game<'_>, path: &str) -> Result<Resource<T>, ModuleErro
     Ok(registry().load(&port, path))
 }
 
-/// The components scene files can hold.
+/// The components scene files can hold, and those made while playing.
 fn register_components() -> Result<(), ModuleError> {
     use components::*;
     let mut registry = okami_ecs::ComponentRegistry::global().write().unwrap_or_else(|p| p.into_inner());
@@ -102,6 +102,11 @@ fn register_components() -> Result<(), ModuleError> {
     registry.add_with_defaults::<Look>("Look").map_err(err)?;
     registry.add_with_defaults::<Level>("Level").map_err(err)?;
     registry.add_with_defaults::<Follow>("Follow").map_err(err)?;
+    registry.add_state::<run::Running>("Running").map_err(err)?;
+    registry.add_state::<run::Controls>("Controls").map_err(err)?;
+    registry.add_state::<run::Restart>("Restart").map_err(err)?;
+    registry.add_state::<level::LevelState>("LevelState").map_err(err)?;
+    registry.add_state::<level::Rings>("Rings").map_err(err)?;
     Ok(())
 }
 

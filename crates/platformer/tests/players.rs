@@ -28,7 +28,7 @@ fn steps(headless: &mut Headless, count: usize) {
     (0..count).for_each(|_| headless.round().unwrap());
 }
 
-/// Somebody else's runner told to run, as the server would.
+/// Somebody's runner told to run, as their keys would.
 fn run(headless: &Headless, number: u32, way: f32) {
     let to = runner(&headless.sim().world(), number);
     headless.send(SIGNALS, SignalMail::to(to, Signal::Run, BehaviourValue::Number(way), to)).unwrap();
@@ -85,7 +85,14 @@ fn players_join_meet_fall_and_leave() {
     assert!(feet(&headless, 2).x > before[1].x + 0.1, "{} from {}", feet(&headless, 2), before[1]);
     assert!(feet(&headless, 1).distance(before[0]) < 1e-3, "another's stays where it is");
 
+    // Nor is it stepped here: it's as the host says, whatever this program would do.
+    run(&headless, 1, 1.0);
+    steps(&mut headless, 20);
+    assert!(feet(&headless, 1).distance(before[0]) < 1e-3, "another's is the host's to run");
+
+    // On the host's computer (the second's, say) everybody's is stepped.
     // The first runs into them: pushes, and never through.
+    headless.send(ROLE, Role::Host { player: 2 }).unwrap();
     let before = feet(&headless, 2);
     run(&headless, 1, 1.0);
     let mut nearest = f32::INFINITY;
@@ -108,7 +115,7 @@ fn players_join_meet_fall_and_leave() {
     }
     assert!(lowest > 0.95, "on their head: {lowest}");
 
-    // The camera is on this client's own.
+    // The camera is on this program's own.
     let camera = |headless: &Headless| {
         let world = headless.sim().world();
         let (camera, follow) = world.storage::<Follow>().unwrap().iter().next().unwrap();
@@ -137,6 +144,7 @@ fn players_join_meet_fall_and_leave() {
 
     // The second leaves: gone from the way.
     headless.send(PLAYERS, PlayerChange::Left(2)).unwrap();
+    headless.send(ROLE, Role::Host { player: 1 }).unwrap();
     steps(&mut headless, 5);
     assert_eq!(off(&headless), [false, true, true, true]);
     let before = feet(&headless, 2);
