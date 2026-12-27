@@ -100,10 +100,13 @@ fn wander(game: &mut Headless, number: u32, seconds: f32) {
     assert!(landed.len() > 4, "it got about: {landed:?}");
 }
 
+/// The longest a step may take: CI's Windows draws two games on a few processors.
+const PATIENCE: Duration = Duration::from_secs(120);
+
 fn until(game: &mut Headless, what: &str, mut done: impl FnMut(&Headless) -> bool) {
     let start = Instant::now();
     while !done(game) {
-        assert!(start.elapsed() < Duration::from_secs(40), "never: {what}; {:?}", game.sim().world().role());
+        assert!(start.elapsed() < PATIENCE, "never: {what}; {:?}", game.sim().world().role());
         game.round().unwrap();
         std::thread::sleep(Duration::from_millis(4));
     }

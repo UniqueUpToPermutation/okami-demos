@@ -11,3 +11,8 @@ fail-fast = false
 failure-output = "immediate-final"
 # Warn of a test that takes over 2 minutes; kill it at 10 (a hang).
 slow-timeout = { period = "120s", terminate-after = 5 }
+
+# Two games play together, by the clock: they have the machine to themselves.
+[[profile.ci.overrides]]
+filter = 'binary(/^network/) | binary(menu_multiplayer)'
+threads-required = "num-test-threads"

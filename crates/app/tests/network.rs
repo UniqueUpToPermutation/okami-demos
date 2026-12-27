@@ -71,11 +71,14 @@ fn coins(game: &Headless) -> usize {
     game.sim().world().storage::<Coin>().map_or(0, |s| s.len())
 }
 
+/// The longest a step may take: CI's Windows draws two games on a few processors.
+const PATIENCE: Duration = Duration::from_secs(120);
+
 /// Run `game` until `done`.
 fn until(game: &mut Headless, what: &str, mut done: impl FnMut(&Headless) -> bool) {
     let start = Instant::now();
     while !done(game) {
-        assert!(start.elapsed() < Duration::from_secs(40), "never: {what}; {:?}, {:?}, {:?}, frame {:?}", runners(game), game.sim().world().role(), hosts_runner(game), game.sim().world().frame());
+        assert!(start.elapsed() < PATIENCE, "never: {what}; {:?}, {:?}, {:?}, frame {:?}", runners(game), game.sim().world().role(), hosts_runner(game), game.sim().world().frame());
         game.round().unwrap();
         std::thread::sleep(Duration::from_millis(4));
     }
@@ -93,6 +96,11 @@ fn save(game: &mut Headless, name: &str) {
 /// Where the one that joins says where the runners ended, for it.
 fn guests_places() -> PathBuf {
     PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("network-guest-places.txt")
+}
+
+/// There once the one that joins has seen where everybody starts: the host's runner stands still till then.
+fn guest_is_ready() -> PathBuf {
+    PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("network-guest-is-ready")
 }
 
 /// Where both runners are.
@@ -123,6 +131,7 @@ fn host() {
     let port = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).unwrap().local_addr().unwrap().port();
     let mut game = start("network-host", format!("host = \"127.0.0.1\"\nport = {port}"));
     let this = std::env::current_exe().unwrap();
+    let _ = std::fs::remove_file(guest_is_ready()); // another run's
     let mut guest = Command::new(this)
         .args(["the_second_player_is_in_both_games", "--exact", "--nocapture"])
         .env(JOINING, port.to_string())
@@ -133,6 +142,7 @@ fn host() {
     until(&mut game, "the menu", someone);
     game.send(CHANGE_SCENE, ChangeScene::to("scenes/platformer.scene.toml")).unwrap();
     until(&mut game, "both runners at the host's", has_both);
+    until(&mut game, "the guest's ready", |_| guest_is_ready().exists());
     // It runs to the first coin: the guest sees it go.
     let (start, all) = (hosts_runner(&game).unwrap(), coins(&game));
     // Over the second runner, which stands in the way, onto the bricks: the first coin is there.
@@ -173,6 +183,7 @@ fn join(port: &str) {
     until(&mut game, "the coins", |game| coins(game) > 0);
     let (start, all) = (hosts_runner(&game).unwrap(), coins(&game));
     let mut seen = vec![start.x];
+    std::fs::write(guest_is_ready(), "").unwrap();
     until(&mut game, "the host's runner goes, and takes a coin", |game| {
         let x = hosts_runner(game).unwrap().x;
         if seen.last() != Some(&x) {
