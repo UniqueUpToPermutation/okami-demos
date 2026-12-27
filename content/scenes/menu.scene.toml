@@ -1,6 +1,6 @@
 # The main menu, the scene the project starts with: one demo at a time, the others
 # to its sides, and under them whether it's played alone or with others. Made of
-# behaviours alone, below. Esc in a demo comes back: prefabs/back_to_menu.prefab.toml.
+# behaviours alone: graphs, below, and the address field, in Rust (crates/menu). Esc in a demo comes back: prefabs/back_to_menu.prefab.toml.
 #
 # A new demo is a new card: the card itself (its `Behaviour` naming the scene, and
 # its `place` in the row, from 0), a picture (content/menu, 16:9) and three texts
@@ -492,8 +492,7 @@ align = "center"
 color = [1, 0.62, 0.3, 1]
 [entity.TextString]
 text = " "
-[entity.Behaviour]
-graph = "address"
+[entity.AddressField]   # a behaviour in Rust: crates/menu
 
 [[entity]]
 name = "typed"
@@ -705,44 +704,6 @@ as_host = { op = "select", if = "fine", a = "opening", b = "now.problem" }
 as_guest = { op = "select", if = "now.joined", a = "joined", b = { op = "select", if = "fine", a = { op = "join_text", a = "joining", b = { op = "text", text = "…" } }, b = { op = "join_text", a = "joining", b = "trouble" } } }
 with_others = { op = "select", if = "now.hosting", a = "as_host", b = "as_guest" }
 say = { op = "set", component = "TextString", field = "text", value = { op = "select", if = "now.on", a = "with_others", b = "alone" } }
-
-# ------------------------------------------------------------------------
-# The address to join, typed whenever it's played with others. Enter joins; Esc
-# clears it, and with nothing typed leaves the game joined: this program hosts again.
-
-[behaviours.address.variables]
-words = ""
-
-[behaviours.address.nodes]
-now = { op = "multiplayer" }
-nothing = { op = "text", text = "" }
-count = { op = "text_length", text = "words" }
-empty = { op = "equals", a = "count", b = 0 }
-typed = { op = "entity", name = "typed" }
-
-typing = { op = "on_text", then = "wanted" }
-wanted = { op = "branch", if = { op = "and", a = "now.on", b = { op = "and", a = { op = "lt", a = "count", b = 40 }, b = { op = "ne", a = "typing.text", b = { op = "text", text = " " } } } }, then = "add" }
-add = { op = "set_var", var = "words", value = { op = "join_text", a = "words", b = "typing.text" } }
-back = { op = "on_key", key = "Backspace", then = "shorten" }
-shorten = { op = "set_var", var = "words", value = { op = "drop_last", text = "words" } }
-
-enter = { op = "on_key", key = "Enter", then = "ready" }
-ready = { op = "branch", if = { op = "and", a = "now.on", b = { op = "not", x = "empty" } }, then = "join" }
-join = { op = "join_game", address = "words", then = "clear" }
-clear = { op = "set_var", var = "words", value = "nothing" }
-
-escape = { op = "on_key", key = "Escape", then = "give_up" }
-give_up = { op = "branch", if = "empty", then = "stop", else = "clear" }
-stop = { op = "branch", if = { op = "and", a = "now.on", b = { op = "not", x = "now.hosting" } }, then = "host" }
-host = { op = "host_game" }
-
-tick = { op = "on_tick", then = ["show", "tell", "forget"] }
-line = { op = "join_text", a = { op = "text", text = "Join: " }, b = { op = "join_text", a = "words", b = { op = "text", text = "_" } } }
-asks = { op = "select", if = "empty", a = { op = "text", text = "Type an IP address to join a game" }, b = "line" }
-hint = { op = "select", if = { op = "and", a = "empty", b = { op = "not", x = "now.hosting" } }, a = { op = "text", text = "Esc hosts your own again" }, b = "asks" }
-show = { op = "set", component = "TextString", field = "text", value = { op = "select", if = "now.on", a = "hint", b = "nothing" } }
-tell = { op = "set", of = "typed", component = "Transform", field = "translation", value = { op = "vec3", x = "count", y = 0, z = 0 } }
-forget = { op = "branch", if = "now.on", else = "clear", comment = "Played alone: nothing to join" }
 
 # ------------------------------------------------------------------------
 # The players' figures stay in the window's top right corner, whatever its shape.

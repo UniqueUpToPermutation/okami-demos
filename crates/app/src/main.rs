@@ -8,25 +8,16 @@
 //! engine's `audio`, okami-ui's `winit` window, okami-content's `content`,
 //! okami-visual's `render`, okami-sim's `sim`, okami-net's `network`) plus this project's own. Add
 //! a module crate to the workspace (`crates/`), depend on it here, and
-//! register it.
+//! register it. A game's own blocks and controllers go in `lib.rs`.
 
 fn main() -> std::process::ExitCode {
     let mut registry = okami_engine::Registry::builtin();
     okami_ui::register(&mut registry);
     okami_content::register(&mut registry);
     okami_visual::register(&mut registry);
-    // The sim, with the games' blocks: the blocks puzzle (crates/blocks),
-    // the maze demo (crates/maze) and the 2D demo (crates/platformer). Each
-    // acts only on its own components, so the scene decides which one plays.
-    okami_sim::register_with_game(&mut registry, |game| {
-        blocks::game(game)?;
-        maze::game(game)?;
-        platformer::game(game)
-    });
-    // What turns the window's keys into the games' signals. They all run,
-    // each with signals of its own: those nothing in the scene uses are ignored.
-    maze::controllers(&mut registry);
-    platformer::controllers(&mut registry);
+    // The games: lib.rs.
+    okami_sim::register_with_game(&mut registry, app::game);
+    app::controllers(&mut registry);
     // Playing together: the menu's switch asks for it, or OKAMI_HOST=1 hosts, OKAMI_JOIN=<address> joins.
     okami_net::register(&mut registry);
     okami_editor::main(registry)

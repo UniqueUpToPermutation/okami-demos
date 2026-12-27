@@ -28,7 +28,7 @@ fn a_selections_box_is_round_what_it_draws() {
     let mut registry = okami_engine::Registry::new();
     okami_content::register(&mut registry);
     okami_visual::register(&mut registry);
-    okami_sim::register(&mut registry);
+    okami_sim::register_with_game(&mut registry, app::game);
     let mut session =
         Session::start(&project, &registry, Some(&out), Some("scenes/menu.scene.toml")).expect("the helper starts");
     session.resize(2200, 960);

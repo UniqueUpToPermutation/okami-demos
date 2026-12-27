@@ -93,7 +93,7 @@ first = { op = "quarter_turn", in = "level", axis = "asked.value", time = "turn_
 keep = { op = "set_var", var = "next", value = "asked.value", comment = "Busy: do it next" }
 
 # There: on with the next, if there is one.
-more = { op = "branch", if = { op = "ne", a = "next", b = [0, 0, 0] }, then = ["forget", "again"], else = "done" }
+more = { op = "branch", if = { op = "ne", a = "next", b = [0, 0, 0] }, then = ["again", "forget"], else = "done" }
 forget = { op = "set_var", var = "next", value = [0, 0, 0] }
 again = { op = "quarter_turn", in = "level", axis = "next", time = "turn_time", then = "more" }
 done = { op = "fire", machine = "camera", trigger = "turned" }

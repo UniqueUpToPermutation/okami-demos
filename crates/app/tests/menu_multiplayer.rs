@@ -23,16 +23,7 @@ const GUEST: &str = "MENU_GUEST_PORT";
 fn start(name: &str, network: String) -> Headless {
     let project = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let out = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(name);
-    let game = |game: &mut okami_sim::Game<'_>| {
-        blocks::game(game)?;
-        maze::game(game)?;
-        platformer::game(game)
-    };
-    let controllers = |registry: &mut okami_engine::Registry| {
-        maze::controllers(registry);
-        platformer::controllers(registry);
-    };
-    Headless::start_networked(&project, game, controllers, SIZE, &out, network.parse().unwrap()).unwrap()
+    Headless::start_networked(&project, app::game, app::controllers, SIZE, &out, network.parse().unwrap()).unwrap()
 }
 
 /// Everything written on the screen.

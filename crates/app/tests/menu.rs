@@ -108,18 +108,9 @@ fn project() -> PathBuf {
 
 #[test]
 fn every_demo_starts_from_the_menu_and_esc_comes_back() {
-    let game = |game: &mut okami_sim::Game<'_>| {
-        blocks::game(game)?;
-        maze::game(game)?;
-        platformer::game(game)
-    };
     let out = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("menu-content");
-    let controllers = |registry: &mut okami_engine::Registry| {
-        maze::controllers(registry);
-        platformer::controllers(registry);
-    };
     let pace = Pace::Rounds { step: STEP, deltas: 2 };
-    let engine = Headless::start_at(&project(), game, controllers, SIZE, &out, pace).expect("the project starts");
+    let engine = Headless::start_at(&project(), app::game, app::controllers, SIZE, &out, pace).expect("the project starts");
     let mut tour = Tour { engine };
     const BACK: &[Key] = &[Key::Escape];
 

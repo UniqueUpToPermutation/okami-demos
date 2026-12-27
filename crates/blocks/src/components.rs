@@ -229,7 +229,7 @@ impl TileFace {
 }
 
 /// How far the player is on its way: given to it by the timeline that rolls
-/// it ([`roll_timeline`](crate::behaviours)), each time it lands; answered
+/// it ([`Roller`](crate::roller::Roller)), each time it lands; answered
 /// by the painting ([`PlayerPaint`](crate::player::PlayerPaint)).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Standing {
@@ -241,7 +241,7 @@ pub struct Standing {
 impl Component for Standing {}
 
 /// The way a player set out on: given to it as its timeline is made
-/// ([`roll_timeline`](crate::behaviours)). What's still ahead of it is its own ([`ways`](crate::ways)).
+/// ([`Roller`](crate::roller::Roller)). What's still ahead of it is its own ([`ways`](crate::ways)).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Way {
     pub from: IVec3,

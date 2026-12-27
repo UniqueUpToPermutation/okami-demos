@@ -29,6 +29,7 @@ pub mod grid;
 pub mod level;
 pub mod navigation;
 pub mod player;
+pub mod roller;
 pub mod signals;
 pub mod ways;
 
@@ -67,6 +68,7 @@ pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
     game.add("level", level::Level::default);
     game.add("navigation", navigation::Navigation::default);
     behaviours::register(game)?;
+    game.behaviour::<roller::Roller>("Roller")?;
     game.add("right of way", ways::RightOfWay::default);
     game.add("player paint", player::PlayerPaint::default);
     game.add("draw hints", controller::DrawHints::default);

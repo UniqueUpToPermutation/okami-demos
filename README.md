@@ -42,6 +42,8 @@ cargo run --manifest-path .okami/Cargo.toml -p xtask -- web --dev --open   # bui
 `main` (once, in the repository's settings: Pages ▸ Source ▸ GitHub Actions).
 A phone can start a demo by a tap, but only blocks plays without a keyboard.
 
+The menu is made of behaviours: graphs in its scene, and the address field, in Rust (`crates/menu`).
+
 **A new demo** is a new card in `menu.scene.toml`: copy a card's five
 entities, name the scene and its `place` in the row in its `Behaviour`, count it
 in the `card` graph's `cards`, and give it a picture
@@ -91,9 +93,9 @@ roll around it, or stay where they are if there's no other way (then no line is 
 - `signals.rs`: the signals behaviours send one another: an enum, with what
   each is for. Add a variant to have a new one; VS Code offers them in a
   drop-down, and a scene naming another doesn't load.
-- `behaviours.rs`: the game's own blocks for behaviours: `face_at` (the
-  face a raycast hit), `roll_timeline` (makes the timeline that rolls
-  the player all along a path), `draw_path` (shows the way along one),
+- `roller.rs`: how a player gets about, `Roller`: a behaviour in Rust (okami's docs/design/rust-behaviours.md).
+- `behaviours.rs`: the game's own blocks for behaviours' graphs: `face_at` (the
+  face a raycast hit), `draw_path` (shows the way along a path),
   `quarter_turn` (makes the timeline that turns the camera).
 - `navigation.rs`: okami's `NavGraph` of every way to roll over the blocks
   (an entity per empty cell beside a block and per roll), under the
@@ -104,19 +106,19 @@ roll around it, or stay where they are if there's no other way (then no line is 
 - `controller.rs`: draws the way `draw_path` was given (a `PathHint` on the
   controller) every step, with okami's debug drawing.
 
-**Moving is three behaviours**, graphs in the scenes, edited in VS Code's
-Behaviours tab:
+**Moving is three behaviours**, two of them graphs in the scenes, edited in VS Code's
+Behaviours tab, and one in Rust:
 
 - `steer` (`controller.prefab.toml`): a click → `raycast` → `face_at` → the
   signal `move` to the player that's played here (okami's `own_player`).
 - `hints` (`controller.prefab.toml`, on the same entity as `steer`): each
   step, `mouse_ray` → `raycast` → `face_at` → `find_path` from where that
   player is → `draw_path`.
-- `move` (`player.prefab.toml`): on `move`, if its state machine, `player`,
+- `Roller` (`roller.rs`; on the player in `player.prefab.toml`): on `move`, if its state machine, `player`,
   is `idle` (otherwise nothing), it finds the way with okami's
   `find_path` (A* through the `NavGraph` on the level's `blocks`, found by its
   tag, `navigation`), and makes one timeline in the level for all of it, which also says
-  each face it lands on (`Standing`: `player.rs` paints them). How long each roll takes is its variable `roll_time`.
+  each face it lands on (`Standing`: `player.rs` paints them). How long each roll takes is its field `roll_time`.
 
 **The camera is another**, `turn` (`camera.prefab.toml`): each key sends it the
 signal `turn` with the axis to turn about; `quarter_turn` makes the timeline.
@@ -229,7 +231,7 @@ kept outside a component fails it.
 - `config/engine.toml`: which modules the engine creates, and their settings.
 - `content/`: textures, sounds and other assets.
 - `crates/`: this project's code. `app` is the binary; add module crates
-  next to it and register them in `app/src/main.rs`.
+  next to it and register them in `app/src/main.rs`, a game in `app/src/lib.rs`.
 - `.okami/`: okami itself, a git submodule pinned to the commit this project
   builds against.
 

@@ -1,11 +1,9 @@
 //! The game's own blocks for behaviours (the scenes' `[behaviours.*]`
 //! graphs; okami's docs/design/behaviours.md): what those graphs can't say
-//! with the engine's. The controller's and the player's graphs are in their
-//! scenes; these know the rules of moving ([`grid`]).
+//! with the engine's. The controller's and the camera's graphs are in their
+//! scenes; these know the rules of moving ([`grid`]). The player's behaviour is in Rust: [`roller`](crate::roller).
 //!
 //! - `face_at { point, normal }` → `face`: the block face a `raycast` hit.
-//! - `roll_timeline { in, path, onto?, time }`: make the timeline rolling the
-//!   player all the way along a path; its `then` runs when it's there.
 //! - `draw_path { path?, onto? }`: show the way along a path, until the next
 //!   `draw_path` (with no path: nothing).
 //! - `quarter_turn { in, axis, time }`: make the timeline turning this entity a
@@ -26,7 +24,7 @@ use okami_visual::glam::{IVec3, Mat3, Quat, Vec3};
 
 use crate::{
     level_layer,
-    components::{PathHint, Standing, Way, WayRoll},
+    components::PathHint,
     grid::{self, BlockFace, Face, Move},
     signals::Signal,
     ways::Rolls,
@@ -37,11 +35,6 @@ static FACE_AT: OpInfo = OpInfo::pure(
     &[data("point"), data("normal")],
     &["face"],
     "The block face at a point on it, its normal pointing out (a raycast's point and normal).",
-);
-static ROLL_TIMELINE: OpInfo = OpInfo::timeline(
-    "roll_timeline",
-    &[data("in"), data("path"), maybe("onto"), data("time")],
-    "Make a timeline under `in` that rolls this entity along `path` (from `find_path`), the last roll onto the face `onto` if one can be, each taking `time` seconds. `then`: once it's at the end.",
 );
 static DRAW_PATH: OpInfo = OpInfo::action(
     "draw_path",
@@ -63,7 +56,6 @@ pub fn register(game: &mut Game<'_>) -> Result<(), ModuleError> {
     game.nav_costs::<Rolls>()?;
     game.behaviour_value(&FACE_AT, face_at)?;
     game.behaviour_action(&DRAW_PATH, draw_path)?;
-    game.behaviour_timeline(&ROLL_TIMELINE, roll_timeline)?;
     game.behaviour_timeline(&QUARTER_TURN, quarter_turn)?;
     Ok(())
 }
@@ -101,33 +93,6 @@ fn draw_path(cx: &BlockContext<'_>, args: &BlockArgs<'_>, writes: &mut BlockWrit
         rolls(*cells.first()?, &cells, onto, solid(cx.scene_collision()))
     })();
     writes.set(cx.me(), PathHint { rolls: way.unwrap_or_default() });
-}
-
-fn roll_timeline(cx: &BlockContext<'_>, args: &BlockArgs<'_>) -> Option<NewTimeline> {
-    let entity = cx.me();
-    let timeline = (|| {
-        let (_, turned, at) = cx.world(entity)?.to_scale_rotation_translation();
-        let cells = cells(args)?;
-        let onto = args.vec3("onto").and_then(BlockFace::from_point);
-        let rolls = rolls(grid::cell_at(at)?, &cells, onto, solid(cx.scene_collision()))?;
-        let time = args.number("time").filter(|t| t.is_finite())?.max(0.01);
-        let way = Way {
-            from: rolls[0].from,
-            rolls: rolls.iter().map(|m| WayRoll { through: m.through(), to: m.to }).collect(),
-        };
-        let mut timeline = NewTimeline::new(entity, args.entity("in")?, poses(&rolls, turned, time)).set(0.0, way);
-        let faces: Vec<BlockFace> = rolls.iter().map(|m| m.onto()).collect();
-        for landed in 1..=faces.len() {
-            timeline = timeline.set(time * landed as f32, Standing { landed: faces[..landed].into() });
-        }
-        Some(timeline)
-    })();
-    if timeline.is_none() {
-        log::warn!(
-            "roll_timeline: `path` must be cells each a roll from the last, the first the player's or a roll from it (as `find_path` gives them), `in` an entity, `time` a number"
-        );
-    }
-    timeline
 }
 
 fn quarter_turn(cx: &BlockContext<'_>, args: &BlockArgs<'_>) -> Option<NewTimeline> {
@@ -175,7 +140,7 @@ pub fn rolls(mut cell: IVec3, path: &[IVec3], onto: Option<BlockFace>, solid: im
 
 /// Where a cube turned `turned` is as it goes through `rolls`, `time`
 /// seconds each: the timeline's poses.
-fn poses(rolls: &[Move], turned: Quat, time: f32) -> Vec<(f32, Vec3, Quat)> {
+pub fn poses(rolls: &[Move], turned: Quat, time: f32) -> Vec<(f32, Vec3, Quat)> {
     let mut turned = snap(turned);
     let mut poses: Vec<_> = rolls.first().map(|m| (0.0, m.from.as_vec3(), turned)).into_iter().collect();
     for (i, step) in rolls.iter().enumerate() {
@@ -268,11 +233,10 @@ mod tests {
     /// unknown, nor a signal (a scene with one wouldn't load).
     #[test]
     fn the_scenes_behaviours_read() {
-        for info in [&FACE_AT, &DRAW_PATH, &ROLL_TIMELINE, &QUARTER_TURN] {
+        for info in [&FACE_AT, &DRAW_PATH, &QUARTER_TURN] {
             okami_sim::behaviour_catalogue::register(info).unwrap();
         }
         let scenes = [
-            ("move", include_str!("../../../content/prefabs/player.prefab.toml")),
             ("turn", include_str!("../../../content/prefabs/camera.prefab.toml")),
             ("steer", include_str!("../../../content/prefabs/controller.prefab.toml")),
             ("hints", include_str!("../../../content/prefabs/controller.prefab.toml")),
