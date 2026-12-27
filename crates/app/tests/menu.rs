@@ -46,6 +46,24 @@ struct Tour {
     engine: Headless,
 }
 
+impl Tour {
+    /// A click there, in the scene that's on, and time for what it does to be seen.
+    fn click(&mut self, x: f32, y: f32) {
+        for input in [Move(x, y), Click] {
+            give(&self.engine, input);
+            self.engine.round().unwrap();
+        }
+        (0..60).for_each(|_| self.engine.round().unwrap());
+    }
+
+    fn keys_only(&mut self, keys: &[Key]) {
+        for &key in keys {
+            give(&self.engine, Input::Key(key));
+            (0..30).for_each(|_| self.engine.round().unwrap());
+        }
+    }
+}
+
 /// What's drawn: cameras, scenes, meshes and sprites.
 type Drawn = (usize, usize, usize, usize);
 
@@ -106,10 +124,14 @@ fn every_demo_starts_from_the_menu_and_esc_comes_back() {
     const BACK: &[Key] = &[Key::Escape];
 
     let menu = tour.go(&[]);
-    assert_eq!(menu, (1, 1, 0, 9), "four cards, a frame and a picture each, and the highlight");
+    assert_eq!(menu, (1, 1, 0, 14), "four cards, a frame and a picture each, the switch's two sides, and four players");
+    // All of it is drawn: a material that didn't build leaves the picture empty.
+    let pixels = tour.engine.pixels().unwrap();
+    let colours: std::collections::HashSet<_> = pixels.chunks(4).collect();
+    assert!(colours.len() > 100, "the menu's picture has {} colours", colours.len());
 
-    // Blocks, chosen to begin with. (An arrow with no card that way: still.)
-    let blocks = tour.keys(&[Key::ArrowLeft, Key::ArrowUp, Key::Enter]);
+    // Blocks, chosen to begin with.
+    let blocks = tour.keys(&[Key::Enter]);
     assert!(blocks.0 == 1 && blocks.2 > 30, "the blocks and their tiles: {blocks:?}");
     assert_eq!(tour.keys(BACK), menu);
 
@@ -117,25 +139,30 @@ fn every_demo_starts_from_the_menu_and_esc_comes_back() {
     assert!(platformer.0 == 1 && platformer.2 == 0 && platformer.3 > 20, "tiles: {platformer:?}");
     assert_eq!(tour.keys(BACK), menu);
 
-    let csg = tour.keys(&[Key::ArrowRight, Key::ArrowDown, Key::Enter]);
+    // The other way: round the end, to the last.
+    let csg = tour.keys(&[Key::ArrowLeft, Key::Enter]);
     assert!(csg.0 == 1 && csg.2 > 3 && csg.3 == 0, "the room: {csg:?}");
     assert_eq!(tour.keys(BACK), menu);
 
-    // All the way round, to the maze.
-    let maze = tour.keys(&[Key::ArrowRight, Key::ArrowDown, Key::ArrowLeft, Key::ArrowUp, Key::ArrowDown, Key::Space]);
+    // Round and round, to the maze.
+    let round = [[Key::ArrowRight; 6].as_slice(), &[Key::Enter]].concat();
+    let maze = tour.keys(&round);
     assert!(maze.0 == 1 && maze.2 > 10 && maze.3 == 0 && maze != csg, "the maze: {maze:?}");
     assert_eq!(tour.keys(BACK), menu);
 
-    // The mouse: a click on the platformer's card, then on none (the
-    // picture's corner of the window), then over the CSG room's and Enter.
-    assert_eq!(tour.go(&[Move(210.0, 60.0), Click]), platformer);
+    // The mouse: a click on none; on the card at the right, which is chosen by it, and once
+    // it's there on it again; then an arrow, and Enter.
+    tour.click(3.0, 3.0);
+    tour.click(290.0, 75.0);
+    assert_eq!(tour.go(&[Move(160.0, 75.0), Click]), platformer);
     assert_eq!(tour.keys(BACK), menu);
-    assert_eq!(tour.go(&[Move(3.0, 3.0), Click, Move(210.0, 130.0), Input::Key(Key::Enter)]), csg);
+    tour.click(82.0, 65.0);
+    assert_eq!(tour.keys(&[Key::Enter]), csg);
     assert_eq!(tour.keys(BACK), menu);
 
-    // Again: as it was the first time. (The mouse hasn't moved: it's still
-    // over the CSG room.)
-    assert_eq!(tour.go(&[Move(3.0, 3.0), Input::Key(Key::ArrowUp), Input::Key(Key::ArrowLeft), Input::Key(Key::Enter)]), blocks);
+    // Again: as it was the first time. Nobody here can play with others: the switch does nothing.
+    tour.keys_only(&[Key::Tab]);
+    assert_eq!(tour.keys(&[Key::Enter]), blocks);
 }
 
 /// Every card names a scene that's there, each once; every scene has a card

@@ -48,10 +48,11 @@ clear_color = [0.02, 0.02, 0.04] # linear RGB behind everything
 scene = "scenes/menu.scene.toml" # the scene the game starts with: a card per demo
 tags = ["navigation"]    # what entities can be tagged (Tags, in Properties) and behaviours look for (`child`)
 server_tick_rate = 60.0 # ticks a second in multiplayer; played alone, the game steps once per frame
+max_players = 4        # how many can play together, whoever hosts too
 
 [modules.network]
-# Playing together (okami's docs/design/multiplayer.md). Usually said for one
-# run instead: OKAMI_HOST=1 cargo run -p app, then OKAMI_JOIN=127.0.0.1 cargo run -p app.
+# Playing together (okami's docs/design/multiplayer.md): what it does as it starts.
+# The menu's switch hosts, joins and leaves while it runs. Or, for one run: OKAMI_HOST=1 cargo run -p app, then OKAMI_JOIN=127.0.0.1 cargo run -p app.
 host = ""            # host a game at this address ("0.0.0.0": for other computers too); empty: don't
 join = ""            # join the one hosted at this address; empty: don't
 port = 7777          # UDP, where an address names none

@@ -5,15 +5,24 @@ An okami project holding demos of the engine: **blocks**, a puzzle game,
 shapes to walk around in, and **platformer**, a 2D platformer.
 
 **Play:** `cargo run -p app` opens the **menu**
-(`content/scenes/menu.scene.toml`): click a demo, or use the arrows and Enter.
-Esc comes back to it. The menu has no Rust: it's behaviours, graphs edited in
-VS Code's Behaviours tab. `highlight` moves the frame behind the chosen card,
-`card` starts a card's demo with okami's `load_scene`, and `back`
-(`prefabs/back_to_menu.prefab.toml`, placed in every demo) returns on Esc. To start one demo straight away, name its scene:
+(`content/scenes/menu.scene.toml`): left and right (or a click) turn through the
+demos, Enter (or a click on the middle one) starts it, and Esc comes back. The
+menu has no Rust: it's behaviours, graphs edited in VS Code's Behaviours tab.
+`row` and `card` turn the row and start a demo with okami's `load_scene`,
+`mode`, `status` and `address` are the multiplayer switch and what's under it,
+and `back` (`prefabs/back_to_menu.prefab.toml`, placed in every demo) returns on
+Esc. To start one demo straight away, name its scene:
 `OKAMI_SCENE=scenes/maze.scene.toml cargo run -p app`, or add
 `?scene=scenes/maze.scene.toml` to the web page's address.
 
-**With somebody else** (being built): one hosts, others join, on one computer:
+**With somebody else** (being built): the menu's switch (Tab, or a click).
+*Singleplayer* steps the game once per frame; *Multiplayer* hosts a game,
+says the address others join it at, and shows who's there by the figures at the top right (your system may ask whether to let it through the
+firewall). To join one instead, type its address and press Enter. The host
+chooses the demos; Esc leaves its game and hosts your own again.
+
+On one computer, two windows: only one program can host at the usual port, so
+start them with their parts given:
 
 ```sh
 OKAMI_HOST=1 cargo run -p app             # window 1: player 1
@@ -34,7 +43,8 @@ cargo run --manifest-path .okami/Cargo.toml -p xtask -- web --dev --open   # bui
 A phone can start a demo by a tap, but only blocks plays without a keyboard.
 
 **A new demo** is a new card in `menu.scene.toml`: copy a card's five
-entities, name the scene in its `Behaviour`'s `scene`, and give it a picture
+entities, name the scene and its `place` in the row in its `Behaviour`, count it
+in the `card` graph's `cards`, and give it a picture
 (`content/menu`, 640 × 360) with a generator of its own; then place
 `back_to_menu.prefab.toml` in the demo's scene. `crates/app/tests/menu.rs`
 checks that every scene has both, and goes into every demo and back.

@@ -1,11 +1,23 @@
-# Esc goes back to the main menu: placed in every demo. (In the scene
-# editor's Play it's only logged: Play stays in the scene edited.)
+# Esc goes back to the main menu: placed in every demo. In another's game it leaves
+# that first, to host its own: the host chooses the scene for whoever is in. (In the
+# scene editor's Play it's only logged: Play stays in the scene edited.)
 
 [[entity]]
 name = "back to menu"
 [entity.Behaviour]
 graph = "back"
 
+[behaviours.back.variables]
+leaving = false
+
 [behaviours.back.nodes]
-escape = { op = "on_key", key = "Escape", then = "menu" }
+now = { op = "multiplayer" }
+escape = { op = "on_key", key = "Escape", then = "joined" }
+joined = { op = "branch", if = "now.joined", then = ["leave", "wait"], else = "menu" }
+leave = { op = "host_game" }
+wait = { op = "set_var", var = "leaving", value = true }
+
+tick = { op = "on_tick", then = "left" }
+left = { op = "branch", if = { op = "and", a = "leaving", b = { op = "not", x = "now.joined" } }, then = ["done", "menu"], comment = "It has been left" }
+done = { op = "set_var", var = "leaving", value = false }
 menu = { op = "load_scene", scene = "scenes/menu.scene.toml" }

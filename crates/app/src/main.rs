@@ -27,7 +27,7 @@ fn main() -> std::process::ExitCode {
     // each with signals of its own: those nothing in the scene uses are ignored.
     maze::controllers(&mut registry);
     platformer::controllers(&mut registry);
-    // Playing together: OKAMI_HOST=1 hosts, OKAMI_JOIN=<address> joins.
+    // Playing together: the menu's switch asks for it, or OKAMI_HOST=1 hosts, OKAMI_JOIN=<address> joins.
     okami_net::register(&mut registry);
     okami_editor::main(registry)
 }

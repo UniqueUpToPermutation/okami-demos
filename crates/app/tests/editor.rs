@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use okami_editor::{Image, Session};
 
 /// Where the selection's box is drawn (its colour), in pixels: left, top,
-/// right, bottom. Only the left half is looked at, where the maze's card is:
+/// right, bottom. Only the left half is looked at, where the CSG room's card is:
 /// the platformer's coin has the same yellow.
 fn outline(image: &Image) -> Option<[u32; 4]> {
     let mut found: Option<[u32; 4]> = None;
@@ -31,7 +31,7 @@ fn a_selections_box_is_round_what_it_draws() {
     okami_sim::register(&mut registry);
     let mut session =
         Session::start(&project, &registry, Some(&out), Some("scenes/menu.scene.toml")).expect("the helper starts");
-    session.resize(1280, 960);
+    session.resize(2200, 960);
     let text = std::fs::read_to_string(project.join("content/scenes/menu.scene.toml")).unwrap();
     session.scene(&text).expect("the scene loads");
     session.home();
@@ -60,15 +60,15 @@ fn a_selections_box_is_round_what_it_draws() {
     };
     let shape = |[l, t, r, b]: [f32; 4]| (r - l) / (b - t);
 
-    // The maze's picture: 5.24 × 2.9475, hanging from its top.
-    let picture = boxed("maze picture", 100);
-    assert!((shape(picture) - 5.24 / 2.9475).abs() < 0.03, "{picture:?}");
+    // The room's picture: 7.8 × 4.3875, hanging from its top.
+    let picture = boxed("csg picture", 100);
+    assert!((shape(picture) - 7.8 / 4.3875).abs() < 0.03, "{picture:?}");
     // The card: the box round it all, its picture and its texts.
-    let card = boxed("maze", 100);
-    assert!((shape(card) - 5.4 / 4.12).abs() < 0.03, "{card:?}");
-    assert!(card[0] < picture[0] && card[1] < picture[1] && card[2] > picture[2] && card[3] > picture[3] + 50.0);
+    let card = boxed("csg", 100);
+    assert!((shape(card) - 8.0 / 6.0).abs() < 0.03, "{card:?}");
+    assert!(card[0] < picture[0] && card[1] < picture[1] && card[2] > picture[2] && card[3] > picture[3] + 20.0);
     // A text: a line of it, under the picture, on the card.
-    let line = boxed("maze line", 100);
+    let line = boxed("csg line", 100);
     assert!(shape(line) > 10.0, "{line:?}");
     assert!(line[0] > card[0] && line[1] > picture[3] && line[2] < card[2] && line[3] < card[3], "{line:?} on {card:?}");
 }
