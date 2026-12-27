@@ -28,7 +28,7 @@ use okami_visual::glam::IVec3;
 const KEY_EVERY: f64 = 0.4;
 
 /// Sends the player to each place in turn, from 0.25 s: the next once it
-/// stands at the last, its timeline over (until then it refuses).
+/// stands at the last, its timeline over (until then it doesn't listen).
 #[derive(Ports)]
 struct Script {
     #[input(requests = SIM_STEP)]
@@ -58,7 +58,6 @@ impl Block for Script {
         let there = self.sent == 0 || !rolling && self.steps[self.sent - 1].cell() == state.cell;
         if let Some(to) = self.steps.get(self.sent).filter(|_| there) {
             let value = BehaviourValue::Vec3(to.to_point());
-            // `arrived` would go to the player itself, which ignores it.
             io.write(self.signals).send(SignalMail::to(player, Signal::Move, value, player));
             self.sent += 1;
         }

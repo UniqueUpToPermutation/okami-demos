@@ -3,14 +3,14 @@
 //! the faces it rolls across.
 //!
 //! What to draw is a [`PathHint`], kept on the controller by its scene's
-//! behaviour, `hints` (`controller.prefab.toml`): the mouse moves, a
-//! `raycast`, `find_path`, and the game's `draw_path`
+//! behaviour, `hints` (`controller.prefab.toml`): each step, a
+//! `raycast` from the mouse, `find_path`, and the game's `draw_path`
 //! ([`behaviours`](crate::behaviours)). The way is the one a click takes:
 //! the player's behaviour asks the same `find_path`, and its rolls are made
 //! by the same function ([`rolls`](crate::behaviours::rolls)).
 //!
-//! Debug drawing lasts one step, and the mouse doesn't move every step: so
-//! the behaviour says what, when it changes, and this draws it every step.
+//! Only for the player that's played here, and only while it stands: on its
+//! way there's nothing to click for.
 
 use okami_block::{Block, In, Io, Out, Ports};
 use okami_ecs::{Query, WorldTransform};
@@ -50,14 +50,15 @@ impl Block for DrawHints {
         let (controllers, players) = (controllers.view(), players.view());
         let collision = io.read(self.collision);
         let mut draw = io.write(self.draw);
-        // Each scene's player, by its own controller, against its own level.
+        // Each scene's player that's played here, by its own controller, against its own level.
+        let here = |e| players.world().is_some_and(|w| w.is_controlled_here(e));
         for (scene, players) in players.by_scene() {
-            let Some(&(_, (state, world))) = players.first() else { continue };
+            let Some(&(_, (state, world))) = players.iter().find(|&&(e, _)| here(e)) else { continue };
             let Some((_, (settings, PathHint { rolls }))) = controllers.in_scene(scene).next() else { continue };
             let (Some(first), Some(last)) = (rolls.first(), rolls.last()) else { continue };
             // Only from where it stands: not on its way, nor a way from before.
             let at = world.matrix().w_axis.truncate();
-            if !settings.show || first.from != state.cell || !at.abs_diff_eq(state.cell.as_vec3(), 1e-3) {
+            if first.from != state.cell || !at.abs_diff_eq(state.cell.as_vec3(), 1e-3) {
                 continue;
             }
             // Every face it would stand on there, not only the one rolled

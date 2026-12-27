@@ -20,9 +20,8 @@ OKAMI_HOST=1 cargo run -p app             # window 1: player 1
 OKAMI_JOIN=127.0.0.1 cargo run -p app     # window 2: player 2 (the same build and content, or it's refused)
 ```
 
-The second follows the first into whatever demo they start. The **platformer**, the **CSG** courtyard and
-the **maze** have up to four players, each with a runner or walker in a colour of their own; whoever joins after the
-fourth watches. **Blocks** is still for one.
+The second follows the first into whatever demo they start. Every demo has up to four players, each with a runner, walker or
+cube in a colour of their own; whoever joins after the fourth watches.
 
 **In a browser:** the demos are also one web page, for browsers with WebGPU:
 
@@ -60,6 +59,9 @@ WASD turn the camera a quarter around the level: left, right, over the top
 or underneath. Q and E roll it a quarter about the third axis, the one those
 leave alone: Q to the left, E to the right.
 
+**With others** you share the level, its paint and its goals: the cubes start red, blue, green and yellow, and roll
+through one another. A click sends only your own.
+
 **The game** (`crates/blocks`):
 
 - `grid.rs`: the rules of moving (which faces it stands on, rolling flat or
@@ -93,23 +95,15 @@ leave alone: Q to the left, E to the right.
 Behaviours tab:
 
 - `steer` (`controller.prefab.toml`): a click → `raycast` → `face_at` → the
-  signal `move` to the player (beside it in the level, found by its tag,
-  `player`: tags are declared in `config/engine.toml`). Then it waits for
-  `arrived` (or `refused`). Its state machine, `controller`, remembers which
-  (`ready` or `waiting`: a click counts only in `ready`, asked with
-  `in_state`) and hides the way meanwhile: its states' animations key
-  `CharacterController.show`.
-- `hints` (`controller.prefab.toml`, on the same entity as `steer`): the mouse
-  moves → `raycast` → `face_at` → `find_path` from where the player is →
-  `draw_path`. It's asked again when the player has `arrived`, as the mouse
-  may not have moved.
+  signal `move` to the player that's played here (okami's `own_player`).
+- `hints` (`controller.prefab.toml`, on the same entity as `steer`): each
+  step, `mouse_ray` → `raycast` → `face_at` → `find_path` from where that
+  player is → `draw_path`.
 - `move` (`player.prefab.toml`): on `move`, if its state machine, `player`,
-  is `idle` (otherwise it answers `refused`), it finds the way with okami's
+  is `idle` (otherwise nothing), it finds the way with okami's
   `find_path` (A* through the `NavGraph` on the level's `blocks`, found by its
   tag, `navigation`), and makes one timeline in the level for all of it, which also says
-  each face it lands on (`Standing`: `player.rs` paints them). When that's
-  over (`roll_timeline`'s `then` waits for it), it answers `arrived` to
-  whoever asked. How long each roll takes is its variable `roll_time`.
+  each face it lands on (`Standing`: `player.rs` paints them). How long each roll takes is its variable `roll_time`.
 
 **The camera is another**, `turn` (`camera.prefab.toml`): each key sends it the
 signal `turn` with the axis to turn about; `quarter_turn` makes the timeline.

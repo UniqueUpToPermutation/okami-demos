@@ -2224,6 +2224,7 @@ dependencies = [
  "glam 0.34.2",
  "okami-behaviour-derive",
  "okami-core",
+ "serde",
  "toml",
 ]
 

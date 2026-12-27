@@ -30,9 +30,10 @@ pub struct Navigation {
     pub graphs: In<GraphQuery>,
     #[input]
     pub made: In<Query<(RollCells,)>>,
-    #[output]
+    // (Worked out from the blocks: each program its own, made whenever they're heard of.)
+    #[output(initial = Store::derived())]
     pub set_graphs: Out<Store<NavGraph>>,
-    #[output]
+    #[output(initial = Store::derived())]
     pub set_made: Out<Store<RollCells>>,
 }
 

@@ -137,14 +137,11 @@ pub struct CharacterController {
     /// How wide its lines are, in pixels: the outline of the place under the
     /// mouse and the way there are drawn in proportion.
     pub line_width: f32,
-    /// Shown now: keyed by its scene's state machine, `controller`, hidden
-    /// while the player is on its way.
-    pub show: bool,
 }
 
 impl Default for CharacterController {
     fn default() -> Self {
-        Self { line_width: 3.0, show: true }
+        Self { line_width: 3.0 }
     }
 }
 
@@ -199,10 +196,7 @@ pub struct RollCells {
     pub cells: std::collections::BTreeSet<[i32; 3]>,
 }
 
-impl Component for RollCells {
-    /// It says what the graphs, which are shared, were made from.
-    const GOES_BACK: bool = true;
-}
+impl Component for RollCells {}
 
 /// On a scene's root: whether its level is complete
 /// ([`Level`](crate::level::Level): said once).
@@ -247,8 +241,7 @@ pub struct Standing {
 impl Component for Standing {}
 
 /// The way to show, on the controller: given to it by its behaviour `hints`
-/// ([`draw_path`](crate::behaviours)) when what's under the mouse changes,
-/// drawn every step by [`DrawHints`](crate::controller::DrawHints).
+/// ([`draw_path`](crate::behaviours)) every step, drawn by [`DrawHints`](crate::controller::DrawHints).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct PathHint {
     /// The rolls there, in order; none: nothing to show.

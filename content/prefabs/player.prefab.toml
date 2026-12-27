@@ -8,8 +8,6 @@
 [[entity]]
 name = "player"
 [entity.Transform]
-[entity.Tags]
-player = true     # how the controller finds it
 [entity.Server]
 predicted = true   # its player's clicks move it at once
 [entity.Player]
@@ -26,6 +24,7 @@ mesh = "blocks.gen.toml#player.mesh"
 material = "blocks.gen.toml#player.material"
 color = [0.85, 0.08, 0.06, 1]
 [entity.PlayerBody]
+[entity.Client]   # it only shows the player: breathing needn't be alike in every window
 
 # ------------------------------------------------------------------------
 # Animations (docs/design/timeline.md): the state machine plays them.
@@ -104,9 +103,9 @@ keys = [
 # the level's navigation graph (on the entity tagged `navigation`), and makes
 # one timeline, in the scene above (the level), that rolls it all along it.
 # The timeline says each face it lands on as it goes (the game paints them).
-# `roll` waits for its end; then it tells who asked: `arrived`. Asked to go
-# where it can't, or while it isn't `idle`: `refused`. The state machine,
-# `player`, is what knows whether it's on its way.
+# `roll` waits for its end. Asked to go where it can't, or while it isn't
+# `idle`, it does nothing: the state machine, `player`, is what knows whether
+# it's on its way, and whoever wants to know looks at the player.
 
 [behaviours.move.variables]
 roll_time = 0.28     # seconds, each roll
@@ -119,14 +118,12 @@ way = { op = "find_path", graph = "rolls", from = "here", to = "asked.value" }
 
 # Told to go somewhere.
 asked = { op = "on", signal = "move", then = "free", comment = "Told to go to a face" }
-free = { op = "branch", if = { op = "and", a = { op = "in_state", machine = "player", state = "idle" }, b = { op = "gt", a = "way.cost", b = 0 } }, then = "roll_anim", else = "refuse" }
-refuse = { op = "send", signal = "refused", to = "asked.from" }
+free = { op = "branch", if = { op = "and", a = { op = "in_state", machine = "player", state = "idle" }, b = { op = "gt", a = "way.cost", b = 0 } }, then = "roll_anim" }
 roll_anim = { op = "fire", machine = "player", trigger = "roll", then = "roll" }
 roll = { op = "roll_timeline", in = "level", path = "way.path", onto = "asked.value", time = "roll_time", then = "land_anim", comment = "Goes on once it's there" }
 
 # There.
-land_anim = { op = "fire", machine = "player", trigger = "land", then = "tell" }
-tell = { op = "send", signal = "arrived", to = "asked.from" }
+land_anim = { op = "fire", machine = "player", trigger = "land" }
 parent_node = { op = "parent" }
 
 [behaviours.move.places]
@@ -138,11 +135,9 @@ free = [1060, 0]
 here = [17, 517]
 land_anim = [2040, 0]
 level = [1546, 142]
-refuse = [1352, 288]
 roll = [1780, 0]
 "roll.time" = [1542, 230]
 roll_anim = [1320, 0]
 rolls = [91, 404]
-tell = [2300, 0]
 way = [370, 365]
 parent_node = [-123, 410]
