@@ -58,8 +58,13 @@ fn has_both(game: &Headless) -> bool {
 
 /// Where the host's runner is.
 fn hosts_runner(game: &Headless) -> Option<Vec3> {
+    place(game, 1)
+}
+
+/// Where player `number`'s runner is.
+fn place(game: &Headless, number: u32) -> Option<Vec3> {
     let world = game.sim().world();
-    let mut players = world.storage::<PlayedBy>()?.iter().filter(|(e, p)| p.player == 1 && world.get::<Runner>(*e).is_some());
+    let mut players = world.storage::<PlayedBy>()?.iter().filter(|(e, p)| p.player == number && world.get::<Runner>(*e).is_some());
     world.get::<Transform>(players.next()?.0).map(|t| t.translation)
 }
 
@@ -92,6 +97,11 @@ fn save(game: &mut Headless, name: &str) {
     until(game, "a moment more", |_| start.elapsed() > Duration::from_millis(500));
     let picture = image::RgbaImage::from_raw(SIZE.0, SIZE.1, game.pixels().unwrap()).unwrap();
     picture.save(PathBuf::from(dir).join(format!("{name}.png"))).unwrap();
+}
+
+/// Where the one that joins says where its runner ended.
+fn guests_place() -> PathBuf {
+    PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("network-guest-place.txt")
 }
 
 /// For the test run again as the one that joins: the host's port.
@@ -130,6 +140,9 @@ fn host() {
     game.key(Key::KeyD, false);
     assert!(hosts_runner(&game).unwrap().x > start.x + 1.0);
     save(&mut game, "host");
+    // The guest's goes left, by its own keys, and stands where it does over there.
+    let start = place(&game, 2).unwrap();
+    until(&mut game, "the guest's runner goes", |game| place(game, 2).unwrap().x < start.x - 1.0);
     let mut ended = None;
     until(&mut game, "the guest's done", |_| {
         ended = guest.try_wait().unwrap();
@@ -137,6 +150,10 @@ fn host() {
     });
     assert!(ended.unwrap().success(), "the one that joined failed: its output is above");
     until(&mut game, "the second player's gone", |game| runners(game)[1] == (2, false));
+    let there: f32 = std::fs::read_to_string(guests_place()).unwrap().parse().unwrap();
+    let here = place(&game, 2).unwrap().x;
+    println!("the guest's runner: x = {here} at the host, {there} at the guest");
+    assert!((here - there).abs() < 0.3, "{here} at the host, {there} at the guest");
 }
 
 fn join(port: &str) {
@@ -158,4 +175,11 @@ fn join(port: &str) {
     assert!(seen.len() > 5, "step by step, not at once: {seen:?}");
     until(&mut game, "the coin's gone here too", |game| coins(game) < all);
     save(&mut game, "guest");
+    let start = place(&game, 2).unwrap();
+    game.key(Key::KeyA, true);
+    until(&mut game, "its own runner goes", |game| place(game, 2).unwrap().x < start.x - 1.0);
+    game.key(Key::KeyA, false);
+    let let_go = Instant::now();
+    until(&mut game, "it stands", |_| let_go.elapsed() > Duration::from_millis(500));
+    std::fs::write(guests_place(), place(&game, 2).unwrap().x.to_string()).unwrap();
 }
