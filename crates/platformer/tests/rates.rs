@@ -6,11 +6,12 @@
 use std::path::{Path, PathBuf};
 
 use okami_core::Key;
-use okami_ecs::{Entity, PlayedBy, World, WorldTransform};
+use okami_ecs::{Entity, Parent, PlayedBy, World, WorldTransform};
 use okami_examples::headless::{Headless, Pace};
 use okami_sim::KinematicMotion;
 use okami_visual::glam::Vec2;
-use platformer::components::{Goal, Runner};
+use okami_visual::sprite::SpriteDraw;
+use platformer::components::{Goal, Look, Runner};
 use platformer::run::Controls;
 
 /// Steps a second: a slow display's, the server's, two fast displays'. Each
@@ -76,6 +77,14 @@ fn play(project: &Path, out: &Path, rate: u32) -> Went {
         let world = headless.sim().world();
         world.get::<Controls>(runner(&world).unwrap()).is_some_and(|c| c.run != 0.0)
     };
+    let picture = |headless: &Headless| {
+        let world = headless.sim().world();
+        let runner = runner(&world);
+        let mut looks = world.storage::<Look>().unwrap().entities().iter().copied();
+        let look = looks.find(|&e| world.get::<Parent>(e).map(|p| p.get()) == runner).unwrap();
+        world.get::<SpriteDraw>(look).unwrap().uv_rect
+    };
+    let standing = picture(&headless);
     for step in 0..LAST * a_mark {
         for (_, key, pressed) in KEYS.into_iter().filter(|&(at, ..)| at * a_mark == step) {
             headless.key(key, pressed);
@@ -83,6 +92,9 @@ fn play(project: &Path, out: &Path, rate: u32) -> Went {
         headless.round().unwrap();
         assert!(step > 0 || held(&headless), "{rate}: a key reaches the runner in the step after it's pressed");
         let at = feet(&headless) - start;
+        if step == 6 * a_mark {
+            assert!(at.y > 0.0 && picture(&headless) != standing, "{rate}: it goes up, and looks it, in the step after it's pressed");
+        }
         let mark = (step + 1) / a_mark;
         if (6..18).contains(&mark) {
             went.highest[0] = went.highest[0].max(at.y);

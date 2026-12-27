@@ -14,7 +14,8 @@ use serde::{Deserialize, Serialize};
 /// ```toml
 /// [entity.Runner]
 /// speed = 7.0          # running, units per second
-/// acceleration = 70.0  # towards it (in the air: half)
+/// acceleration = 210.0 # up to it (in the air: half)
+/// braking = 280.0      # down from it, to stop or turn round (in the air: half)
 /// jump_speed = 12.0    # up, when it jumps
 /// gravity = 34.0       # down, units per second per second
 /// ```
@@ -23,6 +24,7 @@ use serde::{Deserialize, Serialize};
 pub struct Runner {
     pub speed: f32,
     pub acceleration: f32,
+    pub braking: f32,
     pub jump_speed: f32,
     pub gravity: f32,
     /// Gravity's multiple while rising with the jump let go.
@@ -33,7 +35,7 @@ pub struct Runner {
 
 impl Default for Runner {
     fn default() -> Self {
-        Self { speed: 7.0, acceleration: 70.0, jump_speed: 12.0, gravity: 34.0, cut: 2.5, grace: 0.1 }
+        Self { speed: 7.0, acceleration: 210.0, braking: 280.0, jump_speed: 12.0, gravity: 34.0, cut: 2.5, grace: 0.1 }
     }
 }
 

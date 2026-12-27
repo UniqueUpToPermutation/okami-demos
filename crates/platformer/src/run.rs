@@ -82,6 +82,20 @@ fn towards(from: f32, to: f32, rate: f32, dt: f32) -> (f32, f32, f32) {
     (to, ((from + to) * 0.5 * needs + to * left) / dt, left)
 }
 
+/// `from` (a velocity) going towards `to`, as [`towards`]: slowing down by `braking`, and once it goes
+/// the right way (or stands), speeding up by `acceleration`.
+fn steer(from: f32, to: f32, acceleration: f32, braking: f32, dt: f32) -> (f32, f32) {
+    // As slow as it gets before it speeds up: standing, if it turns round.
+    let slowest = if from * to <= 0.0 { 0.0 } else { from.abs().min(to.abs()).copysign(to) };
+    let (slowed, average, left) = towards(from, slowest, braking, dt);
+    if left <= 0.0 {
+        return (slowed, average);
+    }
+    // `average` has it at `slowest` for what's left: instead, what it does then.
+    let (end, after, _) = towards(slowed, to, acceleration, left);
+    (end, average + (after - slowest) * left / dt)
+}
+
 /// `up` (a velocity) after `dt` seconds of gravity, and its average: harder
 /// while rising with the jump let go.
 fn fall(runner: &Runner, up: f32, holding: bool, dt: f32) -> (f32, f32) {
@@ -92,12 +106,13 @@ fn fall(runner: &Runner, up: f32, holding: bool, dt: f32) -> (f32, f32) {
 }
 
 /// A runner's next step, from its velocity and whether it's on the ground:
-/// across towards `run · speed`, up by a jump (pressed within `grace` of
+/// across towards `run · speed` (braking harder than it speeds up), up by a jump (pressed within `grace` of
 /// being on the ground: coyote time and the jump buffer), and down by
 /// gravity.
 pub fn run(runner: &Runner, going: Vec3, grounded: bool, intent: Intent, dt: f32) -> Stride {
-    let accel = if grounded { runner.acceleration } else { runner.acceleration * 0.5 };
-    let (across, across_average, _) = towards(going.x, intent.run * runner.speed, accel, dt);
+    let grip = if grounded { 1.0 } else { 0.5 };
+    let (across, across_average) =
+        steer(going.x, intent.run * runner.speed, runner.acceleration * grip, runner.braking * grip, dt);
     let jumped = (grounded || intent.since_ground <= runner.grace) && intent.since_press <= runner.grace;
     let (up, up_average) = if jumped {
         fall(runner, runner.jump_speed, intent.holding, dt)
@@ -240,8 +255,9 @@ impl Block for Run {
                 // One jump a press; none again until it's left the ground.
                 (state.since_press, state.since_ground) = (f32::INFINITY, f32::INFINITY);
             }
-            if stride.velocity.x.abs() > 0.1 {
-                state.left = stride.velocity.x < 0.0;
+            // The way its player wants, at once, still sliding the other way or not.
+            if controls.run != 0.0 {
+                state.left = controls.run < 0.0;
             }
             commands.add_velocity(entity, stride.average - body.velocity);
             runnings.set(entity, state);
@@ -254,8 +270,11 @@ impl Block for Run {
         let mut set_looks = io.write(self.set_looks);
         for (entity, (_, parent, sprite)) in looks.view().iter() {
             let Some(state) = now.get(&parent.get()) else { continue };
+            // Jumping from the step it jumps in: the ground is still the step before's, and only a jump goes
+            // up from it.
             let grounded = bodies.get(parent.get()).and_then(|(_, _, _, m, ..)| m).is_some_and(|m| m.grounded);
-            let [u0, v0, u1, v1] = uv_rect(if grounded { STANDING } else { JUMPING });
+            let standing = grounded && state.velocity.y <= 0.0;
+            let [u0, v0, u1, v1] = uv_rect(if standing { STANDING } else { JUMPING });
             let uv_rect = if state.left { [u1, v0, u0, v1] } else { [u0, v0, u1, v1] };
             let color = tint(players.get(parent.get()).map(|(p,)| p));
             if sprite.uv_rect != uv_rect || sprite.color != color {
@@ -329,9 +348,9 @@ mod tests {
     #[test]
     fn a_runner_speeds_up_and_jumps_with_some_grace() {
         let runner = Runner::default();
-        let step = run(&runner, Vec3::ZERO, true, intent(1.0), 0.05);
-        assert!((step.velocity.x - 3.5).abs() < 1e-5 && step.velocity.y == 0.0, "70 per second², 0.05 s: {step:?}");
-        assert!((step.average.x - 1.75).abs() < 1e-5, "from standing: {step:?}");
+        let step = run(&runner, Vec3::ZERO, true, intent(1.0), 0.02);
+        assert!((step.velocity.x - 4.2).abs() < 1e-5 && step.velocity.y == 0.0, "210 per second², 0.02 s: {step:?}");
+        assert!((step.average.x - 2.1).abs() < 1e-5, "from standing: {step:?}");
         assert_eq!(run(&runner, Vec3::X * 6.9, true, intent(1.0), 0.05).velocity.x, 7.0, "no faster than its speed");
         // Pressed just before landing (the buffer) or just after leaving an edge (coyote time).
         let pressed = Intent { since_press: 0.05, holding: true, ..intent(0.0) };
@@ -339,6 +358,16 @@ mod tests {
         assert!(step.jumped && (step.velocity.y - (runner.jump_speed - 34.0 * 0.05)).abs() < 1e-5, "{step:?}");
         assert!(run(&runner, Vec3::NEG_Y, false, Intent { since_ground: 0.05, ..pressed }, 0.05).jumped, "coyote time");
         assert!(!run(&runner, Vec3::NEG_Y, false, Intent { since_ground: 0.5, ..pressed }, 0.05).jumped, "too late");
+    }
+
+    #[test]
+    fn it_turns_round_and_stops_faster_than_it_speeds_up() {
+        let runner = Runner::default();
+        let after = |going: f32, wants, dt| run(&runner, Vec3::X * going, true, intent(wants), dt).velocity.x;
+        assert!(after(7.0, -1.0, 0.025).abs() < 1e-4, "280 per second²: standing after 25 ms");
+        assert!((after(7.0, -1.0, 0.045) + 4.2).abs() < 1e-4, "then 210 per second² the other way");
+        assert_eq!(after(7.0, 0.0, 0.05), 0.0, "to a stop, and no further");
+        assert_eq!(after(9.0, 1.0, 0.05), 7.0, "down to its speed");
     }
 
     #[test]
@@ -353,7 +382,7 @@ mod tests {
     #[test]
     fn a_long_step_is_many_short_ones() {
         let runner = Runner::default();
-        for (going, grounded) in [(Vec3::ZERO, true), (Vec3::new(-2.0, 5.0, 0.0), false)] {
+        for (going, grounded) in [(Vec3::ZERO, true), (Vec3::new(-2.0, 5.0, 0.0), false), (Vec3::X * -7.0, true)] {
             let long = run(&runner, going, grounded, intent(1.0), 0.2);
             let (mut velocity, mut moved) = (going, Vec3::ZERO);
             for _ in 0..200 {
