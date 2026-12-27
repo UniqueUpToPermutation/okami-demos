@@ -155,7 +155,8 @@ fn host() {
     save(&mut game, "host");
     // The guest's goes left, by its own keys, and stands where it does over there.
     let start = place(&game, 2).unwrap();
-    until(&mut game, "the guest's runner goes", |game| place(game, 2).unwrap().x < start.x - 1.0);
+    // (Less far than over there, if the press came too late for its tick: the guest is put right.)
+    until(&mut game, "the guest's runner goes", |game| place(game, 2).unwrap().x < start.x - 0.5);
     // Into one another: each guesses what the other does, and the host says what's so.
     hold(&mut game, Key::KeyA);
     let mut ended = None;
