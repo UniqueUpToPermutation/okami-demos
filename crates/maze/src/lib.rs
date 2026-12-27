@@ -13,7 +13,7 @@
 //!   velocity, adds gravity (the game's, not okami's) and turns its body;
 //! - [`players`]: the camera on one's own walker, each in its player's colour;
 //! - [`props::Shuttles`] runs the elevators, [`props::Exit`] watches the goal;
-//! - [`dig::Dig`] digs and builds cells at run time (`SetVoxels`): the
+//! - [`dig::Dig`] digs and builds cells as it's played, by signals to the grid: the
 //!   chunk generator builds the maze again around them;
 //! - [`lamp`]: the `lamp` face brush of CSG objects (`content/scenes/csg.scene.toml`).
 //!
@@ -100,6 +100,7 @@ fn register_components() -> Result<(), ModuleError> {
     registry.add_with_defaults::<Goal>("Goal").map_err(err)?;
     registry.add::<GoalRun>("GoalRun").map_err(err)?;
     registry.add_state::<walk::Walking>("Walking").map_err(err)?;
+    registry.add_state::<props::ShuttleRun>("ShuttleRun").map_err(err)?;
     Ok(())
 }
 

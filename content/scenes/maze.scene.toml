@@ -50,75 +50,59 @@ chunk = [32, 4, 32]
 palette = { 1 = "wall", 2 = "curb", 3 = "ledge", 4 = "plateau", 5 = "goal", 6 = "elevator", 7 = "crate" }
 cells = "ASAAAAAEAAAAIAAAAAEAAAAAAAAAAAAAAAAAAAB8AAAAEQAAAAEAAABvAAAAAAAAAAEAAAABAAAABQAAAAAAAAABAAAAAQAAAAUAAAAAAAAAAQAAAAEAAAACAAAABAAAAAEAAAAFAAAAAQAAAAEAAABvAAAAAAAAAAEAAAABAAAAAQAAAAAAAAADAAAAAQAAAAEAAAAAAAAAAQAAAAEAAAABAAAAAAAAAAMAAAABAAAAAQAAAAAAAAABAAAAAQAAAAMAAAAEAAAAAQAAAAEAAABvAAAAAAAAAAEAAAABAAAAAwAAAAAAAAABAAAAAQAAAAMAAAAAAAAAAQAAAAEAAAADAAAAAAAAAAEAAAABAAAAAQAAAAYAAAACAAAAAAAAAAEAAAABAAAAbwAAAAAAAAADAAAAAQAAAAEAAAAAAAAABwAAAAEAAAABAAAAAAAAAAEAAAABAAAAAQAAAAAAAAADAAAAAQAAAG8AAAAAAAAAAQAAAAEAAAADAAAAAAAAAAEAAAABAAAABQAAAAAAAAABAAAAAQAAAAEAAAAAAAAAAQAAAAEAAAADAAAAAAAAAAEAAAABAAAAbwAAAAAAAAABAAAAAQAAAAEAAAAAAAAAAQAAAAEAAAABAAAAAAAAAAEAAAABAAAAAgAAAAAAAAABAAAABwAAAAIAAAAAAAAAAQAAAAEAAAADAAAAAAAAAAEAAAABAAAAAQAAAAAAAAABAAAAAQAAAG8AAAAAAAAAAQAAAAEAAAABAAAAAAAAAAEAAAABAAAAAwAAAAAAAAAEAAAAAgAAAAEAAAAAAAAAAgAAAAEAAAABAAAAAAAAAAEAAAABAAAAAQAAAAAAAAABAAAAAQAAAG8AAAAAAAAAAQAAAAEAAAABAAAAAAAAAAUAAAABAAAAAQAAAAAAAAABAAAAAQAAAAMAAAAAAAAAAQAAAAEAAAABAAAAAAAAAAEAAAABAAAAAQAAAAAAAAABAAAAAQAAAG8AAAAAAAAAAQAAAAEAAAAFAAAAAAAAAAEAAAABAAAAAQAAAAAAAAABAAAAAQAAAAEAAAAAAAAAAQAAAAMAAAABAAAAAAAAAAEAAAABAAAAAQAAAAAAAAABAAAAAQAAAAEAAAAAAAAAAQAAAAEAAABvAAAAAAAAAAUAAAABAAAAAQAAAAAAAAABAAAAAQAAAAEAAAAAAAAAAQAAAAEAAAABAAAAAAAAAAEAAAADAAAAAQAAAAAAAAABAAAAAQAAAAMAAAAAAAAAAQAAAAEAAABvAAAAAAAAAAEAAAABAAAABwAAAAAAAAABAAAAAQAAAAcAAAAAAAAAAQAAAAEAAABvAAAAAAAAABEAAAABAAAA7wkAAAAAAAA="
 sets = ["maze"]
-[entity.Server]    # its crates, elevators and goal too: the player touches them all
-predicted = true
+[entity.Server]    # everybody's is the host's; its crates and elevators are predicted (crates/maze/src/build.rs)
 [entity.Maze]
 rebuild_after = 1
 
-# The character, standing on S: its capsule (1.6 tall) is the kinematic
-# body; heavier than a crate, so it pushes them.
+# The characters, one for each player (okami's docs/design/multiplayer.md §3), the first on S:
+# heavier than a crate, so they push them.
 [[entity]]
-name = "player"
+name = "player 1"
 [entity.Transform]
 translation = [1, 0.02, 11]
-[entity.Collider]
-shape = { capsule = { radius = 0.3, half_height = 0.5 } }
-offset = [0, 0.8, 0]
-[entity.KinematicBody]
-mass = 80.0
-[entity.Server]
-predicted = true
-[entity.Walker]
-
-# What turns to face where it walks: the body and its eyes.
-[[entity]]
-name = "body"
-parent = "player"
-[entity.Transform]
-[entity.Facing]
+[entity.PrefabInstance]
+prefab = "prefabs/walker.prefab.toml"
+[entity.PlayedBy]
+player = 1
 
 [[entity]]
-name = "torso"
-parent = "body"
+name = "player 2"
 [entity.Transform]
-translation = [0, 0.8, 0]
-scale = [0.6, 1.6, 0.6]
-[entity.MeshDraw]
-mesh = "maze.gen.toml#character.mesh"
-material = "maze.gen.toml#character.material"
-color = [0.15, 0.75, 0.85, 1]
+translation = [2, 0.02, 11]
+[entity.PrefabInstance]
+prefab = "prefabs/walker.prefab.toml"
+[entity.PlayedBy]
+player = 2
+[entity.Disabled]   # until somebody joins
 
 [[entity]]
-name = "left eye"
-parent = "body"
+name = "player 3"
 [entity.Transform]
-translation = [-0.11, 1.3, -0.24]
-scale = [0.12, 0.12, 0.12]
-[entity.MeshDraw]
-mesh = "maze.gen.toml#character.mesh"
-material = "maze.gen.toml#block.material"
-color = [0.02, 0.02, 0.03, 1]
+translation = [3, 0.02, 11]
+[entity.PrefabInstance]
+prefab = "prefabs/walker.prefab.toml"
+[entity.PlayedBy]
+player = 3
+[entity.Disabled]   # until somebody joins
 
 [[entity]]
-name = "right eye"
-parent = "body"
+name = "player 4"
 [entity.Transform]
-translation = [0.11, 1.3, -0.24]
-scale = [0.12, 0.12, 0.12]
-[entity.MeshDraw]
-mesh = "maze.gen.toml#character.mesh"
-material = "maze.gen.toml#block.material"
-color = [0.02, 0.02, 0.03, 1]
+translation = [4, 0.02, 11]
+[entity.PrefabInstance]
+prefab = "prefabs/walker.prefab.toml"
+[entity.PlayedBy]
+player = 4
+[entity.Disabled]   # until somebody joins
 
-# The camera follows the character (a child: the body solver moves only
-# the character's translation), looking down over it along −z.
+# Over one's own character, looking down along −z.
 [[entity]]
 name = "camera"
-parent = "player"
 [entity.Transform]
-translation = [0, 9, 4.6]
+translation = [1, 9.02, 15.6]
 rotation_degrees = [-63, 0, 0]
-[entity.Client]   # only its player's
+[entity.Chase]
+offset = [0, 9, 4.6]
 [entity.Camera]
 tonemap = "aces"
 

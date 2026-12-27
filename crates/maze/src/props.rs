@@ -1,10 +1,8 @@
 //! The maze's moving and watching parts: [`Shuttles`] run the elevators,
 //! [`Exit`] watches the goal.
 
-use std::collections::HashMap;
-
 use okami_block::{Block, In, Io, Out, Ports};
-use okami_ecs::{Entity, Query, Store, WorldTransform};
+use okami_ecs::{Component, Query, Store, WorldTransform};
 use okami_sim::{BodyCommands, KinematicBody, SIM_STEP, SimStep};
 use okami_visual::{
     DebugDraw, Transform,
@@ -12,15 +10,24 @@ use okami_visual::{
     static_mesh::MeshDraw,
 };
 
+use serde::{Deserialize, Serialize};
+
 use crate::components::{Goal, GoalRun, Shuttle, Walker};
 
-/// Where a shuttle is in its run.
-#[derive(Clone, Copy, Debug)]
-struct Run {
-    start: Vec3,
-    out: bool,
-    waiting: f32,
+/// Where a [`Shuttle`] is in its run: made when it's first stepped.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ShuttleRun {
+    pub start: Vec3,
+    /// Going to the far end, or back.
+    pub out: bool,
+    /// How much longer it stands where it is.
+    pub waiting: f32,
 }
+
+impl Component for ShuttleRun {}
+
+/// Each shuttle, its body, where it is, and how its run goes.
+pub type ShuttleQuery = Query<(Shuttle, KinematicBody, Transform, Option<ShuttleRun>)>;
 
 /// Each [`Shuttle`]'s velocity: towards the end it's going to, slowing to
 /// arrive exactly, waiting there, then back.
@@ -30,11 +37,11 @@ pub struct Shuttles {
     #[input(requests = SIM_STEP)]
     pub step: In<SimStep>,
     #[input]
-    pub shuttles: In<Query<(Shuttle, KinematicBody, Transform)>>,
+    pub shuttles: In<ShuttleQuery>,
     #[output]
     pub commands: Out<BodyCommands>,
-    #[state]
-    runs: HashMap<Entity, Run>,
+    #[output(name = "runs")]
+    pub set_runs: Out<Store<ShuttleRun>>,
 }
 
 #[okami_block::block]
@@ -43,10 +50,9 @@ impl Block for Shuttles {
         let dt = io.read(self.step).dt;
         let shuttles = io.read(self.shuttles);
         let shuttles = shuttles.view();
-        self.runs.retain(|e, _| shuttles.get(*e).is_some());
-        let mut commands = io.write(self.commands);
-        for (entity, (shuttle, body, transform)) in shuttles.iter() {
-            let run = self.runs.entry(entity).or_insert(Run { start: transform.translation, out: true, waiting: shuttle.wait });
+        let (mut commands, mut runs) = (io.write(self.commands), io.write(self.set_runs));
+        for (entity, (shuttle, body, transform, before)) in shuttles.iter() {
+            let mut run = before.copied().unwrap_or(ShuttleRun { start: transform.translation, out: true, waiting: shuttle.wait });
             if dt <= 0.0 {
                 continue;
             }
@@ -64,6 +70,9 @@ impl Block for Shuttles {
                     gap.normalize() * shuttle.speed.min(gap.length() / dt)
                 }
             };
+            if before != Some(&run) {
+                runs.set(entity, run);
+            }
             commands.add_velocity(entity, velocity - body.velocity);
         }
     }
@@ -100,6 +109,8 @@ impl Block for Exit {
         let (goals, walkers) = (goals.view(), walkers.view());
         let (mut draws, mut runs, mut draw) = (io.write(self.draws), io.write(self.runs), io.write(self.draw));
         for (goal, (_, world, mesh, run)) in goals.iter() {
+            // (On a client the host says who's out.)
+            let followed = goals.world().is_some_and(|w| w.is_followed(goal));
             let Some(&GoalRun { started, reached }) = run else {
                 runs.set(goal, GoalRun { started: time, reached: false });
                 continue;
@@ -117,7 +128,7 @@ impl Block for Exit {
                 let off = feet - pad;
                 Vec3::new(off.x, 0.0, off.z).length() < 0.5 && (-0.1..0.5).contains(&off.y)
             });
-            if on {
+            if on && !followed {
                 runs.set(goal, GoalRun { started, reached: true });
                 log::info!("maze: out in {:.1} s!", time - started);
                 draws.set(goal, MeshDraw { color: Vec4::new(0.2, 1.0, 0.4, 1.0), ..mesh.clone() });

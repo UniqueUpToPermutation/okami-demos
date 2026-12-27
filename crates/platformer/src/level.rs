@@ -4,7 +4,7 @@
 
 use okami_block::{Block, In, Io, Out, Ports};
 use okami_ecs::{Component, Despawn, Entity, Parent, Query, Spawn, Store, WorldTransform};
-use okami_sim::voxel::{BrushMade, MadeKey, PixelGrid, SetPixels};
+use okami_sim::voxel::{BrushMade, MadeKey, PixelGrid};
 use okami_sim::{Messages, SIM_STEP, SceneTime, SignalMail, SimStep};
 use okami_visual::{
     InstanceValues, Param, Transform,
@@ -61,8 +61,8 @@ pub struct Rings {}
 impl Component for Rings {}
 
 /// Each scene's level's rules, for its [`Runner`]s against its own coins,
-/// spikes and flag: a [`Coin`] touched is taken (its cell erased:
-/// `SetPixels`), [`Hazard`]s or falling off send it back to its start (the
+/// spikes and flag: a [`Coin`] touched is taken (its cell
+/// erased), [`Hazard`]s or falling off send it back to its start (the
 /// signal `restart`, which its behaviour answers),
 /// the [`Goal`] wins: said, celebrated, then the level starts again with
 /// its coins back. How each level goes is a [`LevelState`] on its [`Level`]
@@ -81,8 +81,6 @@ pub struct Rules {
     pub goals: In<Query<(Goal, WorldTransform)>>,
     #[input]
     pub grids: In<Query<(PixelGrid,)>>,
-    #[output]
-    pub edits: Out<Messages<SetPixels>>,
     #[output]
     pub signals: Out<Messages<SignalMail>>,
     #[input]
@@ -123,7 +121,6 @@ impl Rules {
             hazards: In::default(),
             goals: In::default(),
             grids: In::default(),
-            edits: Out::default(),
             signals: Out::default(),
             levels: In::default(),
             set_levels: Out::default(),
@@ -161,15 +158,8 @@ impl Rules {
         for &runner in runners {
             send_back(&mut signals, runner, scene);
         }
-        let mut by_grid: Vec<(Entity, Vec<(IVec2, u32)>)> = Vec::new();
         for (grid, cell, id) in level.taken.drain(..) {
-            match by_grid.iter_mut().find(|(g, _)| *g == grid) {
-                Some((_, cells)) => cells.push((cell, id)),
-                None => by_grid.push((grid, vec![(cell, id)])),
-            }
-        }
-        for (grid, cells) in by_grid {
-            io.write(self.edits).send(SetPixels { grid, cells });
+            signals.send(SignalMail::paint(grid, cell.extend(0), id, scene));
         }
     }
 }
@@ -263,7 +253,7 @@ impl Rules {
             }
         }
         for &(grid, cell, _) in &taking {
-            io.write(self.edits).send(SetPixels { grid, cells: vec![(cell, 0)] });
+            io.write(self.signals).send(SignalMail::paint(grid, cell.extend(0), 0, scene));
         }
         level.taken.extend(taking);
         if !fallen.is_empty() {

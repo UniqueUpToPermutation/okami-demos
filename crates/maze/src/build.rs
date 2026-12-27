@@ -7,7 +7,7 @@
 use std::sync::Arc;
 
 use okami_block::{Block, In, Io, Out, Ports};
-use okami_ecs::{Changed, Query};
+use okami_ecs::{Changed, Query, Server};
 use okami_sim::{
     Collider, KinematicBody,
     voxel::{BuildChunk, MadeEntity, VOXEL_EVENTS, VoxelChange, VoxelEvents, VoxelGrid, VoxelMade},
@@ -198,21 +198,25 @@ impl MazeBrush {
         Self { events: In::default(), mazes: In::default(), changed: In::default(), made: Out::default(), kind: kind.into(), assets }
     }
 
-    /// What a cell of this type makes.
+    /// What a cell of this type makes. What a player pushes or rides is predicted, though the grid
+    /// isn't (okami's docs/design/multiplayer.md §3): it moves at once under one's own.
     fn make(&self, maze: &Maze, grid: &VoxelGrid, cell: IVec3) -> Vec<MadeEntity> {
         let centre = grid.centre(cell);
         let floor = Vec3::new(centre.x, cell.y as f32 * grid.cell.y, centre.z);
         let a = &self.assets;
+        let predicted = Server { predicted: true };
         match &*self.kind {
             "crate" => vec![
                 a.block("crate", floor + Vec3::Y * 0.41, Vec3::splat(0.8), maze.crate_color, false, true)
                     .with(KinematicBody { mass: maze.crate_mass, ..KinematicBody::default() })
-                    .with(Falls::default()),
+                    .with(Falls::default())
+                    .with(predicted),
             ],
             "elevator" => vec![
                 a.block("platform", floor + Vec3::Y * 0.1, Vec3::new(0.96, 0.2, 0.96), maze.platform_color, false, true)
                     .with(KinematicBody { mass: f32::INFINITY, ..KinematicBody::default() })
-                    .with(Shuttle { to: Vec3::Y * (maze.plateau_height - 0.2), ..Shuttle::default() }),
+                    .with(Shuttle { to: Vec3::Y * (maze.plateau_height - 0.2), ..Shuttle::default() })
+                    .with(predicted),
             ],
             "goal" => {
                 let at = floor + Vec3::Y * (maze.plateau_height + 0.03);

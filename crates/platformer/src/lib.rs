@@ -14,7 +14,7 @@
 //!   on okami's kinematic bodies (gravity the game's) and shows it;
 //!   [`run::FollowRunner`] keeps the camera on it;
 //! - [`level::Rules`]: a coin touched is taken (its cell erased at run
-//!   time, `SetPixels`), spikes or falling off start again, the flag wins
+//!   time, `SignalMail::paint`), spikes or falling off start again, the flag wins
 //!   (then the level starts again, the coins back).
 //!
 //! Scene: `content/scenes/platformer.scene.toml` (an orthographic camera,

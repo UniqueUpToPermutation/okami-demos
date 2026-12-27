@@ -132,7 +132,8 @@ impl Block for Walk {
         for (entity, (_, parent, transform)) in faces.view().iter() {
             let Some(&yaw) = facing.get(&parent.get()) else { continue };
             let rotation = Quat::from_rotation_y(yaw);
-            if !transform.rotation.abs_diff_eq(rotation, 1e-5) {
+            // (To the last digit: a client's must come to be the host's.)
+            if transform.rotation != rotation {
                 transforms.set(entity, Transform { rotation, ..*transform });
             }
         }

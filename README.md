@@ -20,9 +20,9 @@ OKAMI_HOST=1 cargo run -p app             # window 1: player 1
 OKAMI_JOIN=127.0.0.1 cargo run -p app     # window 2: player 2 (the same build and content, or it's refused)
 ```
 
-The second follows the first into whatever demo they start. The **platformer** and the **CSG** courtyard
-have up to four players, each with a runner or walker in a colour of their own; whoever joins after the fourth
-watches. The others are still for one.
+The second follows the first into whatever demo they start. The **platformer**, the **CSG** courtyard and
+the **maze** have up to four players, each with a runner or walker in a colour of their own; whoever joins after the
+fourth watches. **Blocks** is still for one.
 
 **In a browser:** the demos are also one web page, for browsers with WebGPU:
 
@@ -142,7 +142,7 @@ elevator (a body of infinite mass). Gravity and jumping are the game's.
 scene editor with `maze.scene.toml` open (the editor shows the maze as the
 game makes it). WASD or the arrows walk, Space
 jumps. Pale low curbs are stepped over, the pale higher ledges jumped onto,
-crates pushed; the orange elevator goes up to the plateau with the goal
+crates pushed; F digs out the wall faced and G builds one; the orange elevator goes up to the plateau with the goal
 (the pulsing ring). Stand on it to get out: it turns green, and the log
 says how long you took.
 
@@ -168,8 +168,9 @@ it into a grid's TOML with `cargo run -p maze --example rows -- <file>`
 - `walk.rs`: the keys held into the walker's velocity (from last step's
   `KinematicMotion`: what the velocity became, whether it's on the ground),
   gravity for walkers and crates, turning the body.
-- `players.rs`: with several players (the CSG courtyard, `prefabs/walker.prefab.toml`): the camera on one's
+- `players.rs`: up to four players (`prefabs/walker.prefab.toml`, in the maze and the CSG courtyard): the camera on one's
   own walker (`Chase`), each in its player's colour (`PlayerColor`).
+- `dig.rs`: digging and building, by signals to the grid (at the host, playing together).
 - `props.rs`: the elevators' run (`Shuttles`) and the goal (`Exit`).
 - `tests/scene.rs`: the scene's grid reads, the player stands on floor,
   and the goal can be reached; `tests/dump.rs`: played and dumped, the

@@ -1,17 +1,20 @@
-//! Digging and building: the maze changed while it's played, through
-//! okami's run-time voxel edits (`SetVoxels`). F knocks out the wall,
+//! Digging and building: the maze changed while it's played, by
+//! signals to its grid (okami's `SignalMail::paint`). F knocks out the wall,
 //! curb or ledge the character faces; G puts a wall in the empty cell it
 //! faces (not onto anything standing there). The grid's chunk generator
 //! builds the maze's boxes again (colliders too), so the character can
-//! walk through the gap, or not through the new wall, the next step.
+//! walk through the gap, or not through the new wall, two steps later.
 //!
-//! The cell faced is drawn: orange where F would dig, green where G would
+//! Played with others, the host does it: a client's F reaches its own walker
+//! there, which tells the grid, and the grid comes back with the host's state.
+//!
+//! The cell one's own character faces is drawn: orange where F would dig, green where G would
 //! build.
 
 use okami_block::{Block, In, Io, Out, Ports};
 use okami_ecs::{Parent, Query, WorldTransform};
-use okami_sim::{KinematicBody, Messages, PLAYER_INPUT, PlayerSignals};
-use okami_sim::voxel::{SetVoxels, VoxelGrid};
+use okami_sim::voxel::VoxelGrid;
+use okami_sim::{KinematicBody, Messages, PLAYER_INPUT, PlayerSignals, SignalMail};
 use okami_visual::{
     DebugDraw,
     glam::{IVec3, Mat4, Vec3, Vec4},
@@ -59,7 +62,7 @@ pub struct Dig {
     #[input]
     pub bodies: In<Query<(KinematicBody, WorldTransform)>>,
     #[output]
-    pub edits: Out<Messages<SetVoxels>>,
+    pub signals: Out<Messages<SignalMail>>,
     #[output]
     pub draw: Out<DebugDraw>,
 }
@@ -72,9 +75,11 @@ impl Block for Dig {
             (io.read(self.grids), io.read(self.walkers), io.read(self.faces), io.read(self.bodies));
         let (faces, grids, bodies) = (faces.view(), grids.view(), bodies.view());
         let walkers = walkers.view();
+        let Some(world) = walkers.world() else { return };
         let mut draw = io.write(self.draw);
         for (walker, (_, at)) in walkers.iter() {
             let told = |to| input.heard_by::<Signal>(walker).any(|(signal, _)| signal == to);
+            let own = world.is_controlled_here(walker);
             let (dig, build) = (told(Signal::Dig), told(Signal::Build));
             // Its own scene's grids and bodies.
             let scene = walkers.scene_of(walker);
@@ -98,17 +103,19 @@ impl Block for Dig {
                         off.length() > ROOM || p.y > high.y || p.y + 1.6 < low.y
                     })
                 };
-                if diggable {
+                if !own {
+                    // Somebody else's.
+                } else if diggable {
                     draw.scene(scene).box_lines_width(box_world(target), 2.5, DIG);
                 } else if free {
                     draw.scene(scene).box_lines_width(box_world(target), 2.5, BUILD);
                 }
                 if dig && diggable {
-                    io.write(self.edits).send(SetVoxels { grid: grid_entity, cells: vec![(target, 0)] });
+                    io.write(self.signals).send(SignalMail::paint(grid_entity, target, 0, walker));
                 } else if build && free {
                     // The palette has a wall (the maze's own); else nothing to build.
                     if let Some(id) = grid.palette.id_of(BUILT) {
-                        io.write(self.edits).send(SetVoxels { grid: grid_entity, cells: vec![(target, id)] });
+                        io.write(self.signals).send(SignalMail::paint(grid_entity, target, id, walker));
                     }
                 }
             }
