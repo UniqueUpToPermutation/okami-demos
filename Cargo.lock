@@ -1615,6 +1615,7 @@ dependencies = [
 name = "menu"
 version = "0.1.0"
 dependencies = [
+ "okami-behaviour",
  "okami-engine",
  "okami-sim",
  "okami-visual",

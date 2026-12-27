@@ -1,24 +1,18 @@
 # The main menu, the scene the project starts with: one demo at a time, the others
-# to its sides, and under them whether it's played alone or with others. Made of
-# behaviours alone: graphs, below, and the address field, in Rust (crates/menu). Esc in a demo comes back: prefabs/back_to_menu.prefab.toml.
+# to its sides, and under them whether it's played alone or with others. What it does
+# is behaviours in Rust (crates/menu), each a component here (`[entity.Card]`). Esc in
+# a demo comes back: prefabs/back_to_menu.prefab.toml.
 #
-# A new demo is a new card: the card itself (its `Behaviour` naming the scene, and
-# its `place` in the row, from 0), a picture (content/menu, 16:9) and three texts
-# under it; and one more in the `card` behaviour's `cards`.
-#
-# Behaviours read each other by where entities are, so two that draw nothing hold
-# what several need:
-# - `chosen`: its x is the card chosen. It only counts (card 5 of 4 is card 1), so
-#   the row turns the short way round.
-# - `row`: its x follows, smoothly: what the cards place themselves by.
-# - `typed`: its x is how many characters of an address are typed: Enter joins then,
-#   rather than start the demo.
+# A new demo is a new card: the card itself (its `Card` naming the scene, and its
+# `place` in the row, from 0), a picture (content/menu, 16:9) and three texts under it.
 
 [[entity]]
 name = "menu"
 [entity.Transform]
 [entity.Scene2D]
 pixels_per_unit = 72.0
+[entity.CardRow]
+spacing = 7.7
 
 [[entity]]
 name = "camera"
@@ -82,18 +76,6 @@ text = "Left and right choose  ·  Enter plays  ·  Tab: alone or together  ·  
 # The row of cards.
 
 [[entity]]
-name = "chosen"
-parent = "menu"
-[entity.Transform]
-
-[[entity]]
-name = "row"
-parent = "menu"
-[entity.Transform]
-[entity.Behaviour]
-graph = "row"
-
-[[entity]]
 name = "previous"
 parent = "menu"
 [entity.Transform]
@@ -109,8 +91,8 @@ text = "<"
 [entity.Collider2D]
 shape = { rect = { size = [0.8, 1.6] } }
 offset = [0, 0.3]
-[entity.Behaviour]
-run = [{ graph = "step", by = -1 }]
+[entity.Step]
+by = -1.0
 
 [[entity]]
 name = "next"
@@ -128,8 +110,8 @@ text = ">"
 [entity.Collider2D]
 shape = { rect = { size = [0.8, 1.6] } }
 offset = [0, 0.3]
-[entity.Behaviour]
-run = [{ graph = "step", by = 1 }]
+[entity.Step]
+by = 1.0
 
 # ------------------------------------------------------------------------
 [[entity]]
@@ -144,8 +126,9 @@ anchor = [0.5, 0.5]
 color = [0.03, 0.035, 0.07, 1]
 [entity.Collider2D]
 shape = { rect = { size = [8, 6.0] } }
-[entity.Behaviour]
-run = [{ graph = "card", scene = "scenes/level.scene.toml", place = 0 }]
+[entity.Card]
+scene = "scenes/level.scene.toml"
+place = 0.0
 
 [[entity]]
 name = "blocks picture"
@@ -156,8 +139,7 @@ translation = [0, 2.9, 0.1]
 material = "#blocks.material"
 size = [7.8, 4.3875]
 anchor = [0.5, 1]
-[entity.Behaviour]
-graph = "dim"
+[entity.CardPicture]
 
 [[entity]]
 name = "blocks title"
@@ -212,8 +194,9 @@ anchor = [0.5, 0.5]
 color = [0.03, 0.035, 0.07, 1]
 [entity.Collider2D]
 shape = { rect = { size = [8, 6.0] } }
-[entity.Behaviour]
-run = [{ graph = "card", scene = "scenes/platformer.scene.toml", place = 1 }]
+[entity.Card]
+scene = "scenes/platformer.scene.toml"
+place = 1.0
 
 [[entity]]
 name = "platformer picture"
@@ -224,8 +207,7 @@ translation = [0, 2.9, 0.1]
 material = "#platformer.material"
 size = [7.8, 4.3875]
 anchor = [0.5, 1]
-[entity.Behaviour]
-graph = "dim"
+[entity.CardPicture]
 
 [[entity]]
 name = "platformer title"
@@ -280,8 +262,9 @@ anchor = [0.5, 0.5]
 color = [0.03, 0.035, 0.07, 1]
 [entity.Collider2D]
 shape = { rect = { size = [8, 6.0] } }
-[entity.Behaviour]
-run = [{ graph = "card", scene = "scenes/maze.scene.toml", place = 2 }]
+[entity.Card]
+scene = "scenes/maze.scene.toml"
+place = 2.0
 
 [[entity]]
 name = "maze picture"
@@ -292,8 +275,7 @@ translation = [0, 2.9, 0.1]
 material = "#maze.material"
 size = [7.8, 4.3875]
 anchor = [0.5, 1]
-[entity.Behaviour]
-graph = "dim"
+[entity.CardPicture]
 
 [[entity]]
 name = "maze title"
@@ -348,8 +330,9 @@ anchor = [0.5, 0.5]
 color = [0.03, 0.035, 0.07, 1]
 [entity.Collider2D]
 shape = { rect = { size = [8, 6.0] } }
-[entity.Behaviour]
-run = [{ graph = "card", scene = "scenes/csg.scene.toml", place = 3 }]
+[entity.Card]
+scene = "scenes/csg.scene.toml"
+place = 3.0
 
 [[entity]]
 name = "csg picture"
@@ -360,8 +343,7 @@ translation = [0, 2.9, 0.1]
 material = "#csg.material"
 size = [7.8, 4.3875]
 anchor = [0.5, 1]
-[entity.Behaviour]
-graph = "dim"
+[entity.CardPicture]
 
 [[entity]]
 name = "csg title"
@@ -417,8 +399,8 @@ anchor = [0.5, 0.5]
 color = [0.9, 0.35, 0.08, 1]
 [entity.Collider2D]
 shape = { rect = { size = [3.1, 0.62] } }
-[entity.Behaviour]
-run = [{ graph = "mode", others = false }]
+[entity.ModeSwitch]
+others = false
 
 [[entity]]
 name = "singleplayer text"
@@ -446,8 +428,8 @@ anchor = [0.5, 0.5]
 color = [0.05, 0.06, 0.12, 1]
 [entity.Collider2D]
 shape = { rect = { size = [3.1, 0.62] } }
-[entity.Behaviour]
-run = [{ graph = "mode", others = true }]
+[entity.ModeSwitch]
+others = true
 
 [[entity]]
 name = "multiplayer text"
@@ -476,8 +458,7 @@ align = "center"
 color = [0.85, 0.88, 0.95, 1]
 [entity.TextString]
 text = " "
-[entity.Behaviour]
-graph = "status"
+[entity.SessionStatus]
 
 [[entity]]
 name = "address"
@@ -492,12 +473,7 @@ align = "center"
 color = [1, 0.62, 0.3, 1]
 [entity.TextString]
 text = " "
-[entity.AddressField]   # a behaviour in Rust: crates/menu
-
-[[entity]]
-name = "typed"
-parent = "menu"
-[entity.Transform]
+[entity.AddressField]
 
 # ------------------------------------------------------------------------
 # Who's playing, at the top right: a figure for each of a demo's four players, lit
@@ -508,8 +484,7 @@ name = "players"
 parent = "menu"
 [entity.Transform]
 translation = [9, 4.9, 0]
-[entity.Behaviour]
-graph = "corner"
+[entity.PlayersCorner]
 
 [[entity]]
 name = "player 1"
@@ -520,8 +495,8 @@ translation = [-1.65, 0, 0]
 material = "#player.material"
 size = [0.48, 0.48]
 anchor = [0.5, 0.5]
-[entity.Behaviour]
-run = [{ graph = "player", number = 1 }]
+[entity.PlayerFigure]
+number = 1
 
 [[entity]]
 name = "player 2"
@@ -532,8 +507,8 @@ translation = [-1.1, 0, 0]
 material = "#player.material"
 size = [0.48, 0.48]
 anchor = [0.5, 0.5]
-[entity.Behaviour]
-run = [{ graph = "player", number = 2 }]
+[entity.PlayerFigure]
+number = 2
 
 [[entity]]
 name = "player 3"
@@ -544,8 +519,8 @@ translation = [-0.55, 0, 0]
 material = "#player.material"
 size = [0.48, 0.48]
 anchor = [0.5, 0.5]
-[entity.Behaviour]
-run = [{ graph = "player", number = 3 }]
+[entity.PlayerFigure]
+number = 3
 
 [[entity]]
 name = "player 4"
@@ -556,8 +531,8 @@ translation = [0, 0, 0]
 material = "#player.material"
 size = [0.48, 0.48]
 anchor = [0.5, 0.5]
-[entity.Behaviour]
-run = [{ graph = "player", number = 4 }]
+[entity.PlayerFigure]
+number = 4
 
 [[entity]]
 name = "watching"
@@ -572,171 +547,7 @@ align = "right"
 color = [0.5, 0.55, 0.7, 1]
 [entity.TextString]
 text = " "
-[entity.Behaviour]
-graph = "watching"
-
-# ------------------------------------------------------------------------
-# The row goes after the card chosen: most of the way in a tenth of a second.
-
-[behaviours.row.nodes]
-tick = { op = "on_tick", then = "follow" }
-here = { op = "x", of = { op = "get", component = "Transform", field = "translation" } }
-chosen = { op = "entity", name = "chosen" }
-there = { op = "x", of = { op = "get", of = "chosen", component = "Transform", field = "translation" } }
-part = { op = "min", a = { op = "mul", a = "tick.dt", b = 14 }, b = 1 }
-to = { op = "add", a = "here", b = { op = "mul", a = { op = "sub", a = "there", b = "here" }, b = "part" } }
-follow = { op = "set", component = "Transform", field = "translation", value = { op = "vec3", x = "to", y = 0, z = 0 } }
-
-left = { op = "on_key", key = "ArrowLeft", then = "to_left" }
-to_left = { op = "set", of = "chosen", component = "Transform", field = "translation", value = { op = "vec3", x = { op = "sub", a = "there", b = 1 }, y = 0, z = 0 } }
-right = { op = "on_key", key = "ArrowRight", then = "to_right" }
-to_right = { op = "set", of = "chosen", component = "Transform", field = "translation", value = { op = "vec3", x = { op = "add", a = "there", b = 1 }, y = 0, z = 0 } }
-
-# ------------------------------------------------------------------------
-# An arrow beside the row: clicked, the next card that way.
-
-[behaviours.step.variables]
-by = 1
-
-[behaviours.step.nodes]
-click = { op = "on_click", button = "left", then = "clicked" }
-ray = { op = "raycast", origin = "click.origin", direction = "click.direction" }
-clicked = { op = "branch", if = { op = "equals", a = "ray.entity", b = "self" }, then = "go", comment = "On this arrow?" }
-chosen = { op = "entity", name = "chosen" }
-there = { op = "get", of = "chosen", component = "Transform", field = "translation" }
-go = { op = "set", of = "chosen", component = "Transform", field = "translation", value = { op = "vec3", x = { op = "add", a = { op = "x", of = "there" }, b = "by" }, y = 0, z = 0 } }
-
-# ------------------------------------------------------------------------
-# A card: it places itself by how far along the row it is from the middle, from -2
-# to 2, smaller to the sides and gone at the ends, where it changes sides. Clicked in
-# the middle (or chosen, and Enter), it starts its demo; at a side, it's chosen.
-
-[behaviours.card.variables]
-scene = "scenes/level.scene.toml"   # each card has its own
-place = 0
-cards = 4
-
-[behaviours.card.nodes]
-tick = { op = "on_tick", then = ["move", "grow"] }
-row = { op = "entity", name = "row" }
-along = { op = "x", of = { op = "get", of = "row", component = "Transform", field = "translation" } }
-half = { op = "div", a = "cards", b = 2 }
-off = { op = "sub", a = { op = "mod", a = { op = "add", a = { op = "sub", a = "place", b = "along" }, b = "half" }, b = "cards" }, b = "half", comment = "How far from the middle, in cards" }
-far = { op = "abs", x = "off" }
-move = { op = "set", component = "Transform", field = "translation", value = { op = "vec3", x = { op = "mul", a = "off", b = 7.7 }, y = 0.9, z = { op = "mul", a = "far", b = -0.5 } } }
-near = { op = "sub", a = 1, b = { op = "mul", a = 0.3, b = { op = "min", a = "far", b = 1 } } }
-gone = { op = "mul", a = 0.7, b = { op = "max", a = 0, b = { op = "sub", a = "far", b = 1 } } }
-size = { op = "max", a = 0.001, b = { op = "sub", a = "near", b = "gone" } }
-grow = { op = "set", component = "Transform", field = "scale", value = { op = "vec3", x = "size", y = "size", z = 1 } }
-
-chosen = { op = "entity", name = "chosen" }
-choice = { op = "x", of = { op = "get", of = "chosen", component = "Transform", field = "translation" } }
-from_it = { op = "sub", a = { op = "mod", a = { op = "add", a = { op = "sub", a = "place", b = "choice" }, b = "half" }, b = "cards" }, b = "half", comment = "How many cards from the chosen one" }
-is_chosen = { op = "equals", a = "from_it", b = 0 }
-
-click = { op = "on_click", button = "left", then = "clicked" }
-ray = { op = "raycast", origin = "click.origin", direction = "click.direction" }
-clicked = { op = "branch", if = { op = "equals", a = "ray.entity", b = "self" }, then = "which", comment = "On this card?" }
-which = { op = "branch", if = "is_chosen", then = "start", else = "choose" }
-choose = { op = "set", of = "chosen", component = "Transform", field = "translation", value = { op = "vec3", x = { op = "add", a = "choice", b = "from_it" }, y = 0, z = 0 } }
-
-enter = { op = "on_key", key = "Enter", then = "entered" }
-typed = { op = "entity", name = "typed" }
-letters = { op = "x", of = { op = "get", of = "typed", component = "Transform", field = "translation" } }
-entered = { op = "branch", if = { op = "and", a = "is_chosen", b = { op = "equals", a = "letters", b = 0 } }, then = "start", comment = "This one, and no address typed?" }
-
-start = { op = "load_scene", scene = "scene", comment = "(In another's game the host chooses: this does nothing.)" }
-
-# ------------------------------------------------------------------------
-# A picture is as dark as its card is small.
-
-[behaviours.dim.nodes]
-tick = { op = "on_tick", then = "tint" }
-size = { op = "x", of = { op = "get", of = "parent", component = "Transform", field = "scale" } }
-light = { op = "max", a = 0.1, b = { op = "sub", a = { op = "mul", a = "size", b = 2.5 }, b = 1.5 } }
-tint = { op = "set", component = "SpriteDraw", field = "color", value = { op = "vec4", x = "light", y = "light", z = "light", w = 1 } }
-
-# ------------------------------------------------------------------------
-# One side of the switch: lit while it's so; a click or Tab makes it so. With others,
-# this program hosts (until an address is typed, below); alone, the game steps once a
-# frame.
-
-[behaviours.mode.variables]
-others = false   # which side it is
-
-[behaviours.mode.nodes]
-tick = { op = "on_tick", then = "tint" }
-now = { op = "multiplayer" }
-lit = { op = "equals", a = "now.on", b = "others" }
-can = { op = "or", a = "now.available", b = "lit", comment = "Not in a web page: greyed out" }
-unlit = { op = "select", if = "can", a = [0.05, 0.06, 0.12, 1], b = [0.015, 0.018, 0.03, 1] }
-tint = { op = "set", component = "SpriteDraw", field = "color", value = { op = "select", if = "lit", a = [0.9, 0.35, 0.08, 1], b = "unlit" } }
-
-click = { op = "on_click", button = "left", then = "clicked" }
-ray = { op = "raycast", origin = "click.origin", direction = "click.direction" }
-clicked = { op = "branch", if = { op = "equals", a = "ray.entity", b = "self" }, then = "change", comment = "On this side?" }
-tab = { op = "on_key", key = "Tab", then = "change" }
-change = { op = "branch", if = { op = "not", x = "lit" }, then = "side" }
-side = { op = "branch", if = "others", then = "host", else = "leave" }
-host = { op = "host_game" }
-leave = { op = "leave_game" }
-
-# ------------------------------------------------------------------------
-# How it goes, in words.
-
-[behaviours.status.nodes]
-tick = { op = "on_tick", then = "say" }
-now = { op = "multiplayer" }
-alone = { op = "select", if = "now.available", a = { op = "text", text = "" }, b = { op = "text", text = "Multiplayer needs the desktop version" } }
-
-at = { op = "join_text", a = { op = "text", text = "Hosting: others join at " }, b = "now.address" }
-playing = { op = "join_text", a = { op = "text", text = "  ·  playing: " }, b = "now.players" }
-hosting = { op = "join_text", a = "at", b = "playing" }
-opening = { op = "select", if = { op = "equals", a = "now.address", b = { op = "text", text = "" } }, a = { op = "text", text = "Starting to host…" }, b = "hosting" }
-
-with = { op = "join_text", a = { op = "text", text = "In the game at " }, b = "now.address" }
-joined = { op = "join_text", a = { op = "join_text", a = "with", b = "playing" }, b = { op = "text", text = "  ·  the host chooses" } }
-joining = { op = "join_text", a = { op = "text", text = "Joining " }, b = "now.address" }
-trouble = { op = "join_text", a = { op = "text", text = ": " }, b = "now.problem" }
-fine = { op = "equals", a = "now.problem", b = { op = "text", text = "" } }
-
-as_host = { op = "select", if = "fine", a = "opening", b = "now.problem" }
-as_guest = { op = "select", if = "now.joined", a = "joined", b = { op = "select", if = "fine", a = { op = "join_text", a = "joining", b = { op = "text", text = "…" } }, b = { op = "join_text", a = "joining", b = "trouble" } } }
-with_others = { op = "select", if = "now.hosting", a = "as_host", b = "as_guest" }
-say = { op = "set", component = "TextString", field = "text", value = { op = "select", if = "now.on", a = "with_others", b = "alone" } }
-
-# ------------------------------------------------------------------------
-# The players' figures stay in the window's top right corner, whatever its shape.
-
-[behaviours.corner.nodes]
-tick = { op = "on_tick", then = "place" }
-corner = { op = "view_ray", x = 1, y = 0 }
-now = { op = "multiplayer" }
-fewer = { op = "max", a = 0, b = { op = "sub", a = 4, b = "now.limit" }, comment = "Figures the game has no players for: none there" }
-in = { op = "sub", a = 0.6, b = { op = "mul", a = "fewer", b = 0.55 } }
-place = { op = "set", component = "Transform", field = "translation", value = { op = "vec3", x = { op = "sub", a = { op = "x", of = "corner.origin" }, b = "in" }, y = { op = "sub", a = { op = "y", of = "corner.origin" }, b = 0.6 }, z = 0 } }
-
-# One figure: bright if that many are playing, faint if not; none for more than the
-# game takes (Project Settings: Maximum players), and none at all alone.
-
-[behaviours.player.variables]
-number = 1
-
-[behaviours.player.nodes]
-tick = { op = "on_tick", then = "tint" }
-now = { op = "multiplayer" }
-here = { op = "ge", a = "now.players", b = "number" }
-light = { op = "select", if = "here", a = [1, 1, 1, 1], b = [1, 1, 1, 0.18] }
-shown = { op = "and", a = "now.on", b = { op = "ge", a = "now.limit", b = "number" } }
-tint = { op = "set", component = "SpriteDraw", field = "color", value = { op = "select", if = "shown", a = "light", b = [1, 1, 1, 0] } }
-
-[behaviours.watching.nodes]
-tick = { op = "on_tick", then = "say" }
-now = { op = "multiplayer" }
-more = { op = "sub", a = "now.players", b = 4 }
-some = { op = "and", a = "now.on", b = { op = "gt", a = "more", b = 0 } }
-words = { op = "join_text", a = "more", b = { op = "text", text = " watching" } }
-say = { op = "set", component = "TextString", field = "text", value = { op = "select", if = "some", a = "words", b = { op = "text", text = "" } } }
+[entity.Watching]
 
 # ------------------------------------------------------------------------
 [generators.player]

@@ -165,10 +165,8 @@ fn every_scene_has_a_card() {
     let file: toml::Table = text.parse().unwrap();
     let mut cards = BTreeSet::new();
     for entity in file["entity"].as_array().unwrap() {
-        for run in entity.get("Behaviour").and_then(|b| b.get("run")?.as_array()).into_iter().flatten() {
-            if run["graph"].as_str() == Some("card") {
-                assert!(cards.insert(run["scene"].as_str().unwrap().to_owned()), "twice: {run}");
-            }
+        if let Some(card) = entity.get("Card") {
+            assert!(cards.insert(card["scene"].as_str().unwrap().to_owned()), "twice: {card}");
         }
     }
     let files = std::fs::read_dir(&scenes).unwrap().map(|e| format!("scenes/{}", e.unwrap().file_name().display()));

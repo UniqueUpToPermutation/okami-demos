@@ -1,6 +1,6 @@
 [package]
 name = "menu"
-description = "The main menu's behaviours that are clearer in Rust than as graphs."
+description = "The main menu's behaviours."
 edition.workspace = true
 version.workspace = true
 publish = false
@@ -9,5 +9,7 @@ publish = false
 okami-engine.workspace = true
 # `#[behaviour]`, and what a behaviour reads and does.
 okami-sim.workspace = true
-# The text a line shows (TextString), and places (Transform).
+# Their signals (#[derive(BehaviourEnum)]).
+okami-behaviour.workspace = true
+# What they read and change: texts, sprites, places. And glam.
 okami-visual.workspace = true

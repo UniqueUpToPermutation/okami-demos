@@ -6,12 +6,12 @@ shapes to walk around in, and **platformer**, a 2D platformer.
 
 **Play:** `cargo run -p app` opens the **menu**
 (`content/scenes/menu.scene.toml`): left and right (or a click) turn through the
-demos, Enter (or a click on the middle one) starts it, and Esc comes back. The
-menu has no Rust: it's behaviours, graphs edited in VS Code's Behaviours tab.
-`row` and `card` turn the row and start a demo with okami's `load_scene`,
-`mode`, `status` and `address` are the multiplayer switch and what's under it,
-and `back` (`prefabs/back_to_menu.prefab.toml`, placed in every demo) returns on
-Esc. To start one demo straight away, name its scene:
+demos, Enter (or a click on the middle one) starts it, and Esc comes back. What
+the menu does is behaviours in Rust (`crates/menu`), components of its scene's
+entities: `CardRow` and `Card` turn the row and start a demo, `ModeSwitch`,
+`SessionStatus` and `AddressField` are the multiplayer switch and what's under
+it, and `BackToMenu` (`prefabs/back_to_menu.prefab.toml`, placed in every demo)
+returns on Esc. To start one demo straight away, name its scene:
 `OKAMI_SCENE=scenes/maze.scene.toml cargo run -p app`, or add
 `?scene=scenes/maze.scene.toml` to the web page's address.
 
@@ -42,11 +42,8 @@ cargo run --manifest-path .okami/Cargo.toml -p xtask -- web --dev --open   # bui
 `main` (once, in the repository's settings: Pages ▸ Source ▸ GitHub Actions).
 A phone can start a demo by a tap, but only blocks plays without a keyboard.
 
-The menu is made of behaviours: graphs in its scene, and the address field, in Rust (`crates/menu`).
-
 **A new demo** is a new card in `menu.scene.toml`: copy a card's five
-entities, name the scene and its `place` in the row in its `Behaviour`, count it
-in the `card` graph's `cards`, and give it a picture
+entities, name the scene and its `place` in the row in its `Card`, and give it a picture
 (`content/menu`, 640 × 360) with a generator of its own; then place
 `back_to_menu.prefab.toml` in the demo's scene. `crates/app/tests/menu.rs`
 checks that every scene has both, and goes into every demo and back.
