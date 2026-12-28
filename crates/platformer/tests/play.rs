@@ -2,9 +2,10 @@
 //! as the webview would: the runner stands on the ground (the grid's
 //! merged colliders), runs into the bricks and stops, jumps onto them and
 //! takes the coin there (its cell erased), and falling off the level takes
-//! it back to the start.
+//! it back to the start. Every step is as long as the next, however slow the
+//! machine: by the clock, long steps would have its jumps land elsewhere.
 
-use std::{path::PathBuf, thread, time::Duration};
+use std::{fs, path::{Path, PathBuf}, thread, time::Duration};
 
 use okami_editor::Session;
 use okami_protocol::scene::SceneCommand;
@@ -15,9 +16,35 @@ fn key(session: &mut Session, key: &str, pressed: bool) {
     session.command(SceneCommand::Key { key: key.into(), pressed, repeat: false });
 }
 
-/// Frames until `done` (at most `seconds`); whether it came.
+/// How long every step is, in seconds; each frame [`until`] draws is one.
+const STEP: f32 = 0.01;
+
+/// The project at `from` copied to `to`, its sim's steps all [`STEP`] long.
+fn with_even_steps(from: &Path, to: &Path) {
+    fn copy(from: &Path, to: &Path) {
+        fs::create_dir_all(to).unwrap();
+        for entry in fs::read_dir(from).unwrap().map(Result::unwrap) {
+            let to = to.join(entry.file_name());
+            if entry.file_type().unwrap().is_dir() {
+                copy(&entry.path(), &to);
+            } else {
+                fs::copy(entry.path(), to).unwrap();
+            }
+        }
+    }
+    let _ = fs::remove_dir_all(to); // another run's
+    copy(&from.join("content"), &to.join("content"));
+    fs::copy(from.join("okami.toml"), to.join("okami.toml")).unwrap();
+    let config = fs::read_to_string(from.join("config/engine.toml")).unwrap();
+    let sim = "[modules.sim]";
+    assert_eq!(config.matches(sim).count(), 1);
+    fs::create_dir_all(to.join("config")).unwrap();
+    fs::write(to.join("config/engine.toml"), config.replace(sim, &format!("{sim}\nfixed_dt = {STEP}"))).unwrap();
+}
+
+/// Frames until `done` (at most `seconds`, as the game counts them); whether it came.
 fn until(session: &mut Session, seconds: f32, mut done: impl FnMut(&Session) -> bool) -> bool {
-    let frames = (seconds * 100.0) as usize;
+    let frames = (seconds / STEP) as usize;
     for _ in 0..frames {
         thread::sleep(Duration::from_millis(10));
         session.render().unwrap();
@@ -54,7 +81,8 @@ fn coin_at(session: &Session, cell: IVec2) -> bool {
 
 #[test]
 fn the_runner_runs_jumps_takes_a_coin_and_starts_again() {
-    let project = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let project = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("play-project");
+    with_even_steps(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."), &project);
     let out = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("play-content");
     let mut registry = okami_engine::Registry::new();
     okami_content::register(&mut registry);
