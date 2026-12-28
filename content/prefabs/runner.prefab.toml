@@ -23,7 +23,7 @@ name = "look"
 parent = "runner"
 [entity.Transform]
 [entity.SpriteDraw]
-material = "platformer.gen.toml#tile.material"
+material = "platformer/tile.material.toml"
 size = [1, 1]
 anchor = [0.5, 0]
 uv_rect = [0.751953, 0.501953, 0.998047, 0.748047]

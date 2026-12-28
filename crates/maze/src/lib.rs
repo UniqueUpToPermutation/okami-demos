@@ -39,9 +39,9 @@ use okami_visual::okami_asset::{Asset, ContentPort, Material, Mesh, Resource, re
 pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
     register_components()?;
     game.signals::<controller::Signal>();
-    let cube = load::<Mesh>(game, "maze.gen.toml#block.mesh")?;
-    let solid = load::<Material>(game, "maze.gen.toml#block.material")?;
-    let glow = load::<Material>(game, "maze.gen.toml#glow.material")?;
+    let cube = load::<Mesh>(game, "maze/block.mesh.toml")?;
+    let solid = load::<Material>(game, "maze/block.material.toml")?;
+    let glow = load::<Material>(game, "maze/glow.material.toml")?;
     let assets = build::MazeAssets { cube, solid, glow: glow.clone() };
     for kind in build::THINGS {
         let assets = assets.clone();

@@ -24,7 +24,7 @@ const FALLEN: f32 = -12.0;
 /// How long the win shows before the level starts again, in seconds.
 const CELEBRATE: f64 = 2.5;
 /// The win's rings: a square this wide round the flag, so they reach 2.1
-/// units out (`platformer.gen.toml`'s `rings` has the same `size`).
+/// units out (`platformer/rings.material.toml` has the same `size`).
 const RINGS: f32 = 4.2;
 
 /// The runner's body, as the rules see it: half its width, its height

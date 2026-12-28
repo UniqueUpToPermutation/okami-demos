@@ -1,5 +1,5 @@
 // Rings spreading from a sprite's middle, one after another, fading towards
-// its edge: how opaque it is at `at` (`platformer.gen.toml`'s `rings`).
+// its edge: how opaque it is at `at` (`platformer/rings.material.toml`).
 // Lengths are in the world's units.
 fn rings(
     began: f32,     // when, in the scene's time

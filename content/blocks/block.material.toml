@@ -1,0 +1,10 @@
+[generators.block]
+# A block of the level: a unit cube, dark, so its painted tiles stand out.
+
+[generators.block.comments]
+what = { text = "A level block: a unit cube, lit, in the draw's colour." }
+
+[generators.block.outputs.material]
+kind = "material"
+domain = "mesh"
+color = { op = "engine:functions/lambert", base_color = "vertex_color.rgb" }

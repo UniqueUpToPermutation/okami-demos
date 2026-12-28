@@ -1,0 +1,4 @@
+# A block of the level: a unit cube.
+[generators.block.outputs.mesh]
+kind = "mesh"
+value = { op = "cube", size = 1.0 }

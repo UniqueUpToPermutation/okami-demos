@@ -54,12 +54,12 @@ pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
     // each painted `block` makes a block and a tile on each open face; the
     // scene's overrides of tiles give them paint and goals.
     let assets = std::sync::Arc::new(level::LevelAssets {
-        block_mesh: load::<Mesh>(game, "blocks.gen.toml#block.mesh")?,
-        block_material: load::<Material>(game, "blocks.gen.toml#block.material")?,
-        tile_mesh: load::<Mesh>(game, "blocks.gen.toml#tile.mesh")?,
-        tile_material: load::<Material>(game, "blocks.gen.toml#tile.material")?,
-        goal_mesh: load::<Mesh>(game, "blocks.gen.toml#goal.mesh")?,
-        goal_material: load::<Material>(game, "blocks.gen.toml#goal.material")?,
+        block_mesh: load::<Mesh>(game, "blocks/block.mesh.toml")?,
+        block_material: load::<Material>(game, "blocks/block.material.toml")?,
+        tile_mesh: load::<Mesh>(game, "blocks/tile.mesh.toml")?,
+        tile_material: load::<Material>(game, "blocks/tile.material.toml")?,
+        goal_mesh: load::<Mesh>(game, "blocks/goal.mesh.toml")?,
+        goal_material: load::<Material>(game, "blocks/goal.material.toml")?,
     });
     let tiles = assets.clone();
     // In the `blocks` brush set: the level's grid is painted with it alone.

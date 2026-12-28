@@ -1,0 +1,4 @@
+# The player: a cube a little smaller than a cell.
+[generators.player.outputs.mesh]
+kind = "mesh"
+value = { op = "cube", size = 0.86 }

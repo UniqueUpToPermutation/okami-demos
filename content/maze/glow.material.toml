@@ -1,0 +1,13 @@
+[generators.glow]
+# The goal's pad: lit, and glowing in its own colour.
+
+[generators.glow.comments]
+what = { text = "Lit, plus most of its own colour: it glows." }
+
+[generators.glow.nodes]
+lit = { op = "engine:functions/lambert", base_color = "vertex_color.rgb" }
+
+[generators.glow.outputs.material]
+kind = "material"
+domain = "mesh"
+color = { op = "add", a = "lit", b = { op = "mul", a = "vertex_color.rgb", b = 0.8 } }

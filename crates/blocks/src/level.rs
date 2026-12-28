@@ -48,7 +48,7 @@ pub struct LevelAssets {
     pub block_material: Resource<Material>,
     pub tile_mesh: Resource<Mesh>,
     pub tile_material: Resource<Material>,
-    /// A goal's square and its rings (`blocks.gen.toml#goal`).
+    /// A goal's square and its rings (`blocks/goal.material.toml`).
     pub goal_mesh: Resource<Mesh>,
     pub goal_material: Resource<Material>,
 }
