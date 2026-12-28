@@ -38,25 +38,18 @@ width   = { type = "f32", default = 0.06 } # a ring's, in units: about a pixel o
 tint    = { type = "vec3", default = [1.0, 0.85, 0.2] }
 
 [generators.rings.nodes]
-from_flag = { op = "mul", a = { op = "length", x = { op = "sub", a = "uv", b = 0.5 } }, b = "size" }
-reached   = { op = "mul", a = { op = "max", a = { op = "sub", a = "time", b = "began" }, b = 0.0 }, b = "speed" }
-behind    = { op = "sub", a = "reached", b = "from_flag" }
-# 0 on a ring, up to 0.5 midway between two.
-phase     = { op = "abs", x = { op = "sub", a = { op = "fract", x = { op = "add", a = { op = "div", a = "behind", b = "apart" }, b = 0.5 } }, b = 0.5 } }
-line      = { op = "sub", a = 1.0, b = { op = "smoothstep", low = { op = "mul", a = "width", b = 0.4 }, high = { op = "mul", a = "width", b = 0.6 }, x = { op = "mul", a = "phase", b = "apart" } } }
-faded     = { op = "clamp", x = { op = "sub", a = 1.0, b = { op = "div", a = "from_flag", b = { op = "mul", a = "size", b = 0.5 } } }, low = 0.0, high = 1.0 }
-started   = { op = "step", edge = { op = "mul", a = "width", b = -0.5 }, x = "behind" }
+# (content/functions/rings.wgsl)
+rings = { op = "functions/rings", began = "began", size = "size", speed = "speed", apart = "apart", width = "width" }
 
 [generators.rings.comments]
 what = { text = "Rings spreading from the middle, one every `apart`, fading towards the sprite's edge. The game says when they began." }
-first = { text = "Nothing yet beyond the first ring.", node = "started" }
 
 [generators.rings.outputs.material]
 kind = "material"
 domain = "sprite"
 blend = "alpha"
 color = "tint"
-opacity = { op = "mul", a = { op = "mul", a = "line", b = "faded" }, b = "started" }
+opacity = "rings"
 
 # ------------------------------------------------------------------------
 [generators.tiles]
