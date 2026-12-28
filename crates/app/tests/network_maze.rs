@@ -4,6 +4,7 @@
 
 use std::{
     net::{Ipv4Addr, UdpSocket},
+    ops::Range,
     path::PathBuf,
     process::Command,
     time::{Duration, Instant},
@@ -48,7 +49,10 @@ const PATIENCE: Duration = Duration::from_secs(120);
 fn until(game: &mut Headless, what: &str, mut done: impl FnMut(&Headless) -> bool) {
     let start = Instant::now();
     while !done(game) {
-        assert!(start.elapsed() < PATIENCE, "never: {what}; {:?}", game.sim().world().role());
+        if start.elapsed() >= PATIENCE {
+            let at = [1, 2].map(|n| place_known(game, n).then(|| place(game, n)));
+            panic!("never: {what}; {:?}, players at {at:?}", game.sim().world().role());
+        }
         game.round().unwrap();
         std::thread::sleep(Duration::from_millis(4));
     }
@@ -123,6 +127,25 @@ fn walk(game: &mut Headless, key: Key, player: u32, there: impl Fn(Vec3) -> bool
     wait(game, 0.3);
 }
 
+/// `player` walks to where its x (`axis` 0) or z (2) is in `range`, and stands there. By one key or
+/// the other: the host walks it on until it hears the key's up, so a busy machine takes it too far.
+fn walk_into(game: &mut Headless, axis: usize, range: Range<f32>, player: u32) {
+    let (less, more) = if axis == 0 { (Key::KeyA, Key::KeyD) } else { (Key::KeyW, Key::KeyS) };
+    let start = Instant::now();
+    loop {
+        let at = place(game, player)[axis];
+        if range.contains(&at) {
+            return;
+        }
+        assert!(start.elapsed() < PATIENCE, "never in {range:?}, at {at}");
+        if at < range.start {
+            walk(game, more, player, |at| at[axis] >= range.start);
+        } else {
+            walk(game, less, player, |at| at[axis] < range.end);
+        }
+    }
+}
+
 /// What the host's player faces where it starts, and what the guest's comes to.
 const BY_HOST: IVec3 = IVec3::new(1, 0, 10);
 const BY_GUEST: IVec3 = IVec3::new(5, 0, 8);
@@ -152,8 +175,15 @@ fn host() {
         .env(JOINING, port.to_string())
         .spawn()
         .unwrap();
-    until(&mut game, "the second stands", |game| stands(game, 2));
-    until(&mut game, "the guest dug", |game| wall_at(game, BY_GUEST) == (false, false));
+    let mut going = || assert!(guest.try_wait().unwrap().is_none_or(|e| e.success()), "the one that joined failed: its output is above");
+    until(&mut game, "the second stands", |game| {
+        going();
+        stands(game, 2)
+    });
+    until(&mut game, "the guest dug", |game| {
+        going();
+        wall_at(game, BY_GUEST) == (false, false)
+    });
     // While they walk.
     press(&mut game, Key::KeyG);
     until(&mut game, "built again", |game| wall_at(game, BY_HOST) == (true, true));
@@ -177,12 +207,13 @@ fn join(port: &str) {
     until(&mut game, "both stand", |game| [1, 2].iter().all(|&n| place_known(game, n) && stands(game, n)));
     until(&mut game, "the wall that was dug", |game| wall_at(game, BY_HOST) == (false, false));
     let first = place(&game, 1);
-    walk(&mut game, Key::KeyD, 2, |at| at.x > 4.8);
+    // Before the wall; then through it, to beside the crate.
+    walk_into(&mut game, 0, 4.8..5.5, 2);
     walk(&mut game, Key::KeyW, 2, |at| at.z < 8.95);
     assert_eq!(wall_at(&game, BY_GUEST), (true, true));
     press(&mut game, Key::KeyF);
     until(&mut game, "dug", |game| wall_at(game, BY_GUEST) == (false, false));
-    walk(&mut game, Key::KeyW, 2, |at| at.z < 6.2);
+    walk_into(&mut game, 2, 5.6..6.2, 2);
     let start = place_of::<Falls>(&game).unwrap();
     walk(&mut game, Key::KeyD, 2, |at| at.x > 7.2);
     let end = place_of::<Falls>(&game).unwrap();
