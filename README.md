@@ -4,6 +4,12 @@ An okami project holding demos of the engine: **blocks**, a puzzle game,
 **maze**, a character walked around a block maze, a room made of **CSG**
 shapes to walk around in, and **platformer**, a 2D platformer.
 
+**Download:** the newest build for Windows, macOS (Apple silicon) and Linux is under
+[Releases](https://github.com/UniqueUpToPermutation/okami-demos/releases/latest):
+unpack it and start `okami-demos`. The programs aren't signed, so the system asks first: on Windows,
+*More info ▸ Run anyway*; on macOS, run `xattr -dr com.apple.quarantine okami-demos-macos` on the unpacked
+folder in a terminal. Linux needs a Vulkan driver and ALSA. To play together, everybody takes the same build.
+
 **Play:** `cargo run -p app` opens the **menu**
 (`content/scenes/menu.scene.toml`): left and right (or a click) turn through the
 demos, Enter (or a click on the middle one) starts it, and Esc comes back. What
@@ -241,6 +247,9 @@ kept outside a component fails it.
 - `pages.yml`: on every push to `main` (so every merge), builds the page and
   publishes it.
 - `web.yml`: how the page is built, called by both.
+- `release.yml`: on every push to `main`, builds the downloads and puts them in the release `latest`
+  in place of the last ones. Run by hand on another branch, or on a pull request changing how they're
+  built, it only keeps them with the run.
 
 Clone it with `git clone --recurse-submodules <url>` (or run
 `git submodule update --init` after a plain clone): without `.okami` it
