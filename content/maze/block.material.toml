@@ -1,0 +1,11 @@
+[generators.block]
+# The maze's blocks, floor, crates and elevator: a unit cube the game
+# stretches to each box.
+
+[generators.block.comments]
+what = { text = "A unit cube, lit, in the draw's colour." }
+
+[generators.block.outputs.material]
+kind = "material"
+domain = "mesh"
+color = { op = "engine:functions/lambert", base_color = "vertex_color.rgb" }

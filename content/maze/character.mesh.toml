@@ -1,0 +1,4 @@
+# The character: a ball the scene stretches into a body.
+[generators.character.outputs.mesh]
+kind = "mesh"
+value = { op = "sphere", radius = 0.5 }

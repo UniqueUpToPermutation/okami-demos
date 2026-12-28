@@ -1,0 +1,26 @@
+[generators.rings]
+# The win: rings spreading from the flag, fading as they go
+# (crates/platformer/src/level.rs). Moved by the scene's time alone, so
+# they're smooth at any `tick_rate`.
+
+[generators.rings.parameters]
+began   = { type = "f32", default = 0.0, per = "instance" } # when, in the scene's time
+size    = { type = "f32", default = 4.2 }  # the sprite's side, in units (`RINGS` in level.rs)
+speed   = { type = "f32", default = 3.0 }  # units a second
+apart   = { type = "f32", default = 0.7 }  # from one ring to the next, in units
+width   = { type = "f32", default = 0.06 } # a ring's, in units: about a pixel of art
+tint    = { type = "vec3", default = [1.0, 0.85, 0.2] }
+
+[generators.rings.nodes]
+# (content/functions/rings.wgsl)
+rings = { op = "functions/rings", began = "began", size = "size", speed = "speed", apart = "apart", width = "width" }
+
+[generators.rings.comments]
+what = { text = "Rings spreading from the middle, one every `apart`, fading towards the sprite's edge. The game says when they began." }
+
+[generators.rings.outputs.material]
+kind = "material"
+domain = "sprite"
+blend = "alpha"
+color = "tint"
+opacity = "rings"

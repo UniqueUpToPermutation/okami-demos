@@ -89,7 +89,7 @@ roll around it, or stay where they are if there's no other way (then no line is 
   override of its tile in the scene (`BrushOverride`: the cell and the
   face's name, with its own `Tile`). `Tiles` (in the scene editor too)
   keeps tiles drawn in their paint and a pulse under each goal
-  (`GoalPulse`, the `goal` material in `blocks.gen.toml`: a sine wave of the
+  (`GoalPulse`, `content/blocks/goal.material.toml`: a sine wave of the
   distance from the face's middle, its phase moving with time); `Level`
   says when every goal is met. `tests/level.rs` plays the level and checks
   its blocks, tiles and goals.
@@ -134,7 +134,7 @@ each a `Block` + `BoxCollider` + mesh; lights; one instance each of
 the next three), `player.prefab.toml` (the player and its *idle*/*rolling*
 state machine), `controller.prefab.toml` (the controller's settings),
 `camera.prefab.toml` (the camera, on the rig that turns it).
-Meshes and materials: `content/blocks.gen.toml`.
+Meshes and materials: `content/blocks/`, a file each.
 
 **Look without a window:** `cargo run -p blocks --example snapshot --
 <seconds> <out.png> ["x,y,z,up;..."] ["ArrowLeft,KeyW"]` renders the game

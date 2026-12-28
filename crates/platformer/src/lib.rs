@@ -3,7 +3,7 @@
 //! off the spikes, reach the flag.
 //!
 //! - the level is a `PixelGrid` painted with content brushes (okami's
-//!   docs/design/content-brushes.md): `content/platformer.gen.toml`'s
+//!   docs/design/content-brushes.md): `content/platformer/tiles.brushes.toml`'s
 //!   tileset cuts `content/icons/platformer.png` into tiles, each a brush
 //!   of a type (also its icon in the scene editor's Brush Palette): ground,
 //!   dirt and brick the engine's `collider` (ground drawn in subtiles,
@@ -37,10 +37,10 @@ use okami_visual::okami_asset::{Asset, ContentPort, Material, Resource, registry
 
 use components::{Coin, Goal, Hazard};
 
-/// The level's brush set: `platformer.gen.toml`'s tileset, its tiles the
+/// The level's brush set: `platformer/tiles.brushes.toml`'s tileset, its tiles the
 /// brushes (okami's docs/design/content-brushes.md). The level's grid
 /// names it.
-pub const BRUSHES: &str = "platformer.gen.toml#tiles.brushes";
+pub const BRUSHES: &str = "platformer/tiles.brushes.toml";
 
 /// A `pickup` brush's properties: what its coin is worth.
 #[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
@@ -71,7 +71,7 @@ pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
     game.pixel_brush_type::<NoProperties>("goal", |_, tile, event| marked(tile, event, Goal {}));
     game.add("run", run::Run::default);
     game.add("follow runner", run::FollowRunner::default);
-    let rings = load::<Material>(game, "platformer.gen.toml#rings.material")?;
+    let rings = load::<Material>(game, "platformer/rings.material.toml")?;
     game.add("rules", move || level::Rules::new(rings.clone()));
     Ok(())
 }
@@ -177,7 +177,7 @@ ddddddddddd  dddddddddddddddd
     /// this crate (and the engine) has.
     #[test]
     fn the_tileset_names_each_tile_and_its_type() {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../content/platformer.gen.toml");
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../content/platformer/tiles.brushes.toml");
         let file: toml::Table = toml::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
         let tiles = &file["generators"]["tiles"]["nodes"]["sheet"]["tiles"];
         let found: Vec<(&str, &str)> = [0, 2, 3, 6, 7, 10]

@@ -1,0 +1,15 @@
+[generators.character]
+# The character: a ball the scene stretches into a body, glossy, its rim
+# lit in its own colour so it reads against the walls.
+
+[generators.character.comments]
+what = { text = "Glossy, its colour glowing where it turns away from the eye." }
+
+[generators.character.nodes]
+lit = { op = "engine:functions/blinn_phong", base_color = "vertex_color.rgb", shininess = 32.0 }
+rim = { op = "pow", a = { op = "sub", a = 1.0, b = { op = "max", a = { op = "dot", a = "world_normal", b = "view_dir" }, b = 0.0 } }, b = 3.0 }
+
+[generators.character.outputs.material]
+kind = "material"
+domain = "mesh"
+color = { op = "add", a = "lit", b = { op = "mul", a = "vertex_color.rgb", b = { op = "add", a = 0.1, b = "rim" } } }
