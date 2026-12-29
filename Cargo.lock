@@ -183,6 +183,7 @@ dependencies = [
  "okami-engine",
  "okami-examples",
  "okami-net",
+ "okami-protocol",
  "okami-sim",
  "okami-ui",
  "okami-visual",

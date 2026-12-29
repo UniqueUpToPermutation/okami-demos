@@ -72,3 +72,44 @@ fn a_selections_box_is_round_what_it_draws() {
     assert!(shape(line) > 10.0, "{line:?}");
     assert!(line[0] > card[0] && line[1] > picture[3] && line[2] < card[2] && line[3] < card[3], "{line:?} on {card:?}");
 }
+
+/// Properties' settings of a scene's emitters: said once, of every effect its scene uses, its material's
+/// parameters too; and again with another's when an edit chooses it.
+#[test]
+fn the_scenes_effects_say_their_settings() {
+    use okami_protocol::scene::SceneEvent;
+
+    let project = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let out = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("particles-editor-content");
+    let mut registry = okami_engine::Registry::new();
+    okami_content::register(&mut registry);
+    okami_visual::register(&mut registry);
+    okami_sim::register_with_game(&mut registry, app::game);
+    let mut session =
+        Session::start(&project, &registry, Some(&out), Some("scenes/particles.scene.toml")).expect("the helper starts");
+    let text = std::fs::read_to_string(project.join("content/scenes/particles.scene.toml")).unwrap();
+    // Without the wisp; then with it.
+    let effect = "particles/wisp.particles.toml";
+    let mut said = |text: &str, until: &dyn Fn(usize) -> bool| {
+        session.command(okami_protocol::scene::SceneCommand::Scene { text: text.into(), path: None });
+        for _ in 0..500 {
+            for event in session.step(true) {
+                if let SceneEvent::Effects { effects } = event
+                    && until(effects.len())
+                {
+                    return effects;
+                }
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        panic!("nothing said of the effects");
+    };
+    let effects = said(&text.replace(effect, "particles/smoke.particles.toml"), &|n| n == 4);
+    assert!(!effects.contains_key(effect), "{:?}", effects.keys());
+    let embers = &effects["particles/embers.particles.toml"];
+    assert_eq!(embers.rate, "45.0");
+    let heat = embers.values.iter().find(|v| v.field == "heat").expect("a setting of its function's");
+    assert_eq!(heat.value, "1.0");
+    assert!(embers.values.iter().any(|v| v.field == "color" && v.value == "[1.0, 0.7, 0.25, 1.0]"), "{embers:?}");
+    assert!(said(&text, &|n| n == 5).contains_key(effect));
+}

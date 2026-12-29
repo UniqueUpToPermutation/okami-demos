@@ -28,6 +28,7 @@ menu = { path = "../menu" }
 okami-examples = { path = "../../.okami/crates/okami-examples" }
 okami-block.workspace = true
 okami-ecs.workspace = true
+okami-protocol.workspace = true
 okami-core.workspace = true
 toml = "1"
 # The menu in the editor: its pictures saved, to look at.
