@@ -2,7 +2,8 @@
 
 An okami project holding demos of the engine: **blocks**, a puzzle game,
 **maze**, a character walked around a block maze, a room made of **CSG**
-shapes to walk around in, and **platformer**, a 2D platformer.
+shapes to walk around in, **platformer**, a 2D platformer, and
+**particles**, a camp at night to look at.
 
 **Download:** the newest build for Windows, macOS (Apple silicon) and Linux is under
 [Releases](https://github.com/UniqueUpToPermutation/okami-demos/releases/latest):
@@ -35,7 +36,7 @@ OKAMI_HOST=1 cargo run -p app             # window 1: player 1
 OKAMI_JOIN=127.0.0.1 cargo run -p app     # window 2: player 2 (the same build and content, or it's refused)
 ```
 
-The second follows the first into whatever demo they start. Every demo has up to four players, each with a runner, walker or
+The second follows the first into whatever demo they start. Every demo but the particles has up to four players, each with a runner, walker or
 cube in a colour of their own; whoever joins after the fourth watches.
 
 **In a browser:** the demos are also one web page, for browsers with WebGPU:
@@ -228,6 +229,15 @@ going back in between, and compares (okami's docs/design/multiplayer.md): state
 kept outside a component fails it.
 
 **Look without a window:** `cargo run -p platformer --example snapshot -- out.png`.
+
+## particles
+
+A camp at night (`content/scenes/particles.scene.toml`), to look at rather than play: a campfire, a blue brazier,
+a chimney's smoke, a fountain and a wisp. Each effect is a file in `content/particles`
+(`embers.particles.toml`), given off by an entity with a `ParticleEmitter`; the brazier's are the
+campfire's, with colours of its own (`values`). `embers` is moved by a WGSL function of its own
+(`embers_update.wgsl`), the others by the engine's. In VS Code an effect opens in the inspector, playing, and the
+scene's play in the scene editor without ▶. (How they work: okami's `docs/design/particles.md`.)
 
 ## The project
 

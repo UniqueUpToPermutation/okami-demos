@@ -2428,6 +2428,7 @@ dependencies = [
  "okami-protocol",
  "okami-visual",
  "okami-vscode",
+ "png",
  "rayon",
  "serde",
  "serde_json",

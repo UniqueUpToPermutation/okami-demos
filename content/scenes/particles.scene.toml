@@ -1,0 +1,525 @@
+# Particles (okami's docs/design/particles.md): a camp at night. Each effect is a
+# file in content/particles (open one: the inspector plays it), given off by an
+# entity with a `ParticleEmitter`:
+#
+# - the campfire: `flame` and `embers`; its light flickers (an animation);
+# - the brazier: the same two effects, blue: `values` of its emitters' own;
+# - the hut's chimney: `smoke`, blended rather than added;
+# - the fountain: `fountain`, thrown up and pulled down;
+# - the wisp: `wisp`, a trail left by an emitter an animation moves.
+#
+# There's nothing to play: the camera sways by itself, Esc goes back to the menu.
+# Everything moves in the scene editor too, without ▶ (but for what animations
+# move: that follows the Timeline's playhead).
+#
+# Run it with `OKAMI_SCENE=scenes/particles.scene.toml cargo run -p app`.
+
+[[entity]]
+name = "moon"
+[entity.Transform]
+translation = [-6, 8, 6]   # only where its icon is in the scene editor
+rotation_degrees = [-48, -40, 0]
+[entity.Light]
+kind = "directional"
+color = [0.55, 0.68, 1.0]
+intensity = 0.35
+shadows = true
+[entity.Ambient]
+color = [0.4, 0.5, 1.0]
+intensity = 0.12
+
+# ------------------------------------------------------------------------
+# The camera, looking at the fire from an arm that sways round it.
+
+[[entity]]
+name = "arm"
+[entity.Transform]
+translation = [0, 1.3, 0]
+
+[[entity]]
+name = "camera"
+parent = "arm"
+[entity.Transform]
+translation = [0, 1.5, 7.4]
+rotation_degrees = [-9, 0, 0]
+[entity.Camera]
+tonemap = "aces"
+
+# ------------------------------------------------------------------------
+# The camp: a CSG object (a `Csg`, its children's boxes and wedges) for
+# each material.
+
+# The ground.
+[[entity]]
+name = "meadow"
+[entity.Transform]
+[entity.Csg]
+brush = { type = "material", material = "#grass.material", uv = { scale = 4.0 } }
+
+[[entity]]
+name = "ground"
+parent = "meadow"
+[entity.Transform]
+translation = [0, -0.25, 0]
+[entity.CsgShape]
+shape = { box = { size = [40, 0.5, 40] } }
+
+# Stone: the ring round the campfire, the fountain's basin (hollowed out), the brazier.
+[[entity]]
+name = "stones"
+[entity.Transform]
+[entity.Csg]
+brush = { type = "material", material = "#stone.material", uv = { scale = 1.0 } }
+
+[[entity]]
+name = "stone 1"
+parent = "stones"
+[entity.Transform]
+translation = [0.936, 0.08, 0.165]
+rotation_degrees = [0, -30, 8]
+[entity.CsgShape]
+shape = { box = { size = [0.3, 0.3, 0.24] } }
+
+[[entity]]
+name = "stone 2"
+parent = "stones"
+[entity.Transform]
+translation = [0.545, 0.08, 0.778]
+rotation_degrees = [0, -75, 8]
+[entity.CsgShape]
+shape = { box = { size = [0.3, 0.3, 0.24] } }
+
+[[entity]]
+name = "stone 3"
+parent = "stones"
+[entity.Transform]
+translation = [-0.165, 0.08, 0.936]
+rotation_degrees = [0, -120, 8]
+[entity.CsgShape]
+shape = { box = { size = [0.3, 0.3, 0.24] } }
+
+[[entity]]
+name = "stone 4"
+parent = "stones"
+[entity.Transform]
+translation = [-0.778, 0.08, 0.545]
+rotation_degrees = [0, -165, 8]
+[entity.CsgShape]
+shape = { box = { size = [0.3, 0.3, 0.24] } }
+
+[[entity]]
+name = "stone 5"
+parent = "stones"
+[entity.Transform]
+translation = [-0.936, 0.08, -0.165]
+rotation_degrees = [0, -210, 8]
+[entity.CsgShape]
+shape = { box = { size = [0.3, 0.3, 0.24] } }
+
+[[entity]]
+name = "stone 6"
+parent = "stones"
+[entity.Transform]
+translation = [-0.545, 0.08, -0.778]
+rotation_degrees = [0, -255, 8]
+[entity.CsgShape]
+shape = { box = { size = [0.3, 0.3, 0.24] } }
+
+[[entity]]
+name = "stone 7"
+parent = "stones"
+[entity.Transform]
+translation = [0.165, 0.08, -0.936]
+rotation_degrees = [0, -300, 8]
+[entity.CsgShape]
+shape = { box = { size = [0.3, 0.3, 0.24] } }
+
+[[entity]]
+name = "stone 8"
+parent = "stones"
+[entity.Transform]
+translation = [0.778, 0.08, -0.545]
+rotation_degrees = [0, -345, 8]
+[entity.CsgShape]
+shape = { box = { size = [0.3, 0.3, 0.24] } }
+
+[[entity]]
+name = "basin"
+parent = "stones"
+[entity.Transform]
+translation = [3.6, 0.25, -0.6]
+[entity.CsgShape]
+shape = { box = { size = [2.6, 0.5, 2.6] } }
+
+[[entity]]
+name = "hollow"
+parent = "stones"
+[entity.Transform]
+translation = [3.6, 0.4, -0.6]
+[entity.CsgShape]
+shape = { box = { size = [2.2, 0.5, 2.2] } }
+op = "subtract"
+
+[[entity]]
+name = "spout"
+parent = "stones"
+[entity.Transform]
+translation = [3.6, 0.45, -0.6]
+[entity.CsgShape]
+shape = { box = { size = [0.3, 0.9, 0.3] } }
+
+[[entity]]
+name = "foot"
+parent = "stones"
+[entity.Transform]
+translation = [-3.4, 0.35, 0.4]
+[entity.CsgShape]
+shape = { box = { size = [0.3, 0.7, 0.3] } }
+
+[[entity]]
+name = "bowl"
+parent = "stones"
+[entity.Transform]
+translation = [-3.4, 0.8, 0.4]
+[entity.CsgShape]
+shape = { box = { size = [0.9, 0.3, 0.9] } }
+
+[[entity]]
+name = "bowl hollow"
+parent = "stones"
+[entity.Transform]
+translation = [-3.4, 0.92, 0.4]
+[entity.CsgShape]
+shape = { box = { size = [0.66, 0.2, 0.66] } }
+op = "subtract"
+
+# The campfire's logs.
+[[entity]]
+name = "logs"
+[entity.Transform]
+[entity.Csg]
+brush = { type = "material", material = "#wood.material", uv = { scale = 0.5 } }
+
+[[entity]]
+name = "log 1"
+parent = "logs"
+[entity.Transform]
+translation = [0, 0.1, 0]
+rotation_degrees = [0, 20, 6]
+[entity.CsgShape]
+shape = { box = { size = [1.3, 0.16, 0.16] } }
+
+[[entity]]
+name = "log 2"
+parent = "logs"
+[entity.Transform]
+translation = [0, 0.17, 0]
+rotation_degrees = [0, 80, 6]
+[entity.CsgShape]
+shape = { box = { size = [1.3, 0.16, 0.16] } }
+
+[[entity]]
+name = "log 3"
+parent = "logs"
+[entity.Transform]
+translation = [0, 0.24000000000000002, 0]
+rotation_degrees = [0, 140, 6]
+[entity.CsgShape]
+shape = { box = { size = [1.3, 0.16, 0.16] } }
+
+# The water in the basin.
+[[entity]]
+name = "pool"
+[entity.Transform]
+[entity.Csg]
+brush = { type = "material", material = "#water.material", uv = { scale = 1.0 } }
+
+[[entity]]
+name = "water"
+parent = "pool"
+[entity.Transform]
+translation = [3.6, 0.17, -0.6]
+[entity.CsgShape]
+shape = { box = { size = [2.2, 0.3, 2.2] } }
+
+# The hut: a door cut out, lit from inside; a roof of two wedges; a chimney.
+[[entity]]
+name = "hut"
+[entity.Transform]
+[entity.Csg]
+brush = { type = "material", material = "#wood.material", uv = { scale = 1.2 } }
+
+[[entity]]
+name = "walls"
+parent = "hut"
+[entity.Transform]
+translation = [-3.2, 0.9, -4.2]
+[entity.CsgShape]
+shape = { box = { size = [3, 1.8, 2.4] } }
+
+[[entity]]
+name = "door"
+parent = "hut"
+[entity.Transform]
+translation = [-3.2, 0.6, -3.1]
+[entity.CsgShape]
+shape = { box = { size = [0.8, 1.2, 0.6] } }
+op = "subtract"
+faces.back = { type = "material", material = "#glow.material", uv = { scale = 1.0 } }
+
+[[entity]]
+name = "roof front"
+parent = "hut"
+[entity.Transform]
+translation = [-3.2, 2.3, -3.5]
+[entity.CsgShape]
+shape = { wedge = { size = [3.5, 1.0, 1.4] } }
+faces.slope = { type = "material", material = "#roof.material", uv = { scale = 1.0 } }
+
+[[entity]]
+name = "roof back"
+parent = "hut"
+[entity.Transform]
+translation = [-3.2, 2.3, -4.9]
+rotation_degrees = [0, 180, 0]
+[entity.CsgShape]
+shape = { wedge = { size = [3.5, 1.0, 1.4] } }
+faces.slope = { type = "material", material = "#roof.material", uv = { scale = 1.0 } }
+
+[[entity]]
+name = "chimney"
+parent = "hut"
+[entity.Transform]
+translation = [-2.3, 2.6, -4.7]
+[entity.CsgShape]
+shape = { box = { size = [0.5, 1.6, 0.5] } }
+faces.front = { type = "material", material = "#stone.material", uv = { scale = 1.0 } }
+faces.back = { type = "material", material = "#stone.material", uv = { scale = 1.0 } }
+faces.left = { type = "material", material = "#stone.material", uv = { scale = 1.0 } }
+faces.right = { type = "material", material = "#stone.material", uv = { scale = 1.0 } }
+faces.top = { type = "material", material = "#stone.material", uv = { scale = 1.0 } }
+
+# ------------------------------------------------------------------------
+# What gives off particles, and the lights that go with them.
+
+[[entity]]
+name = "campfire"
+[entity.Transform]
+translation = [0, 0.3, 0]
+[entity.ParticleEmitter]
+particles = "particles/flame.particles.toml"
+
+[[entity]]
+name = "campfire embers"
+[entity.Transform]
+translation = [0, 0.5, 0]
+[entity.ParticleEmitter]
+particles = "particles/embers.particles.toml"
+
+[[entity]]
+name = "campfire light"
+[entity.Transform]
+translation = [0, 0.9, 0]
+[entity.Light]
+kind = "point"
+color = [1.0, 0.5, 0.18]
+intensity = 9.0
+range = 9.0
+
+[[entity]]
+name = "brazier fire"
+[entity.Transform]
+translation = [-3.4, 0.95, 0.4]
+[entity.ParticleEmitter]
+particles = "particles/flame.particles.toml"
+rate = 90.0
+values = { color = [0.15, 0.5, 1.0, 0.35], end_color = [0.25, 0.05, 0.9, 0.0], radius = 0.16 }
+
+[[entity]]
+name = "brazier embers"
+[entity.Transform]
+translation = [-3.4, 1.1, 0.4]
+[entity.ParticleEmitter]
+particles = "particles/embers.particles.toml"
+rate = 25.0
+values = { color = [0.4, 0.85, 1.0, 1.0], end_color = [0.3, 0.1, 1.0, 0.0], radius = 0.15, heat = 0.6 }
+
+[[entity]]
+name = "brazier light"
+[entity.Transform]
+translation = [-3.4, 1.5, 0.4]
+[entity.Light]
+kind = "point"
+color = [0.25, 0.5, 1.0]
+intensity = 4.0
+range = 6.0
+
+[[entity]]
+name = "chimney smoke"
+[entity.Transform]
+translation = [-2.3, 3.45, -4.7]
+[entity.ParticleEmitter]
+particles = "particles/smoke.particles.toml"
+
+[[entity]]
+name = "fountain"
+[entity.Transform]
+translation = [3.6, 0.95, -0.6]
+[entity.ParticleEmitter]
+particles = "particles/fountain.particles.toml"
+values = { speed = [4.0, 4.8] }
+
+[[entity]]
+name = "wisp"
+[entity.Transform]
+translation = [2.6, 3.2, 0]
+[entity.ParticleEmitter]
+particles = "particles/wisp.particles.toml"
+[entity.Light]
+kind = "point"
+color = [0.4, 1.0, 0.7]
+intensity = 2.5
+range = 4.0
+
+[[entity]]
+name = "back to menu"   # Esc
+[entity.PrefabInstance]
+prefab = "prefabs/back_to_menu.prefab.toml"
+
+# ------------------------------------------------------------------------
+# What moves the camera, the wisp and the fire's light.
+
+[[animation]]
+name = "sway"
+length = 40
+loop = true
+
+[[track]]
+animation = "sway"
+entity = "arm"
+field = "Transform"
+keys = [
+  { time = 0, rotation_degrees = [0, 0, 0] },
+  { time = 10, rotation_degrees = [0, 28, 0] },
+  { time = 20, rotation_degrees = [0, 0, 0] },
+  { time = 30, rotation_degrees = [0, -28, 0] },
+  { time = 40, rotation_degrees = [0, 0, 0] },
+]
+
+[[animation]]
+name = "wander"
+length = 8
+loop = true
+
+[[track]]
+animation = "wander"
+entity = "wisp"
+field = "Transform"
+keys = [
+  { time = 0, translation = [2.6, 2.7, 0.0] },
+  { time = 1, translation = [1.838, 3.2, 1.344] },
+  { time = 2, translation = [0.0, 2.7, 1.9] },
+  { time = 3, translation = [-1.838, 2.2, 1.344] },
+  { time = 4, translation = [-2.6, 2.7, 0.0] },
+  { time = 5, translation = [-1.838, 3.2, -1.344] },
+  { time = 6, translation = [-0.0, 2.7, -1.9] },
+  { time = 7, translation = [1.838, 2.2, -1.344] },
+  { time = 8, translation = [2.6, 2.7, -0.0] },
+]
+
+[[animation]]
+name = "flicker"
+length = 2
+loop = true
+
+[[track]]
+animation = "flicker"
+entity = "campfire light"
+field = "Light.intensity"
+keys = [
+  { time = 0, value = 9.0 },
+  { time = 0.2, value = 7.5 },
+  { time = 0.35, value = 9.5 },
+  { time = 0.6, value = 8.0 },
+  { time = 0.8, value = 10.0 },
+  { time = 1.1, value = 7.8 },
+  { time = 1.3, value = 9.2 },
+  { time = 1.5, value = 8.4 },
+  { time = 1.75, value = 10.0 },
+  { time = 2, value = 9.0 },
+]
+
+# ------------------------------------------------------------------------
+# The camp's materials.
+
+[generators.stone]
+# Grey blocks.
+
+[generators.stone.nodes]
+bricks = { op = "engine:functions/bricks", count = [2.0, 4.0], mortar = 0.02 }
+base = { op = "mix", a = [0.16, 0.16, 0.17], b = [0.42, 0.42, 0.45], t = "bricks.brick" }
+lit = { op = "engine:functions/lambert", base_color = "base" }
+
+[generators.stone.outputs.material]
+kind = "material"
+domain = "mesh"
+color = "lit.color"
+
+[generators.wood]
+# Boards.
+
+[generators.wood.nodes]
+boards = { op = "engine:functions/bricks", count = [1.0, 6.0], mortar = 0.012, offset = 0.37 }
+base = { op = "mix", a = [0.12, 0.07, 0.04], b = [0.4, 0.25, 0.14], t = "boards.brick" }
+lit = { op = "engine:functions/lambert", base_color = "base" }
+
+[generators.wood.outputs.material]
+kind = "material"
+domain = "mesh"
+color = "lit.color"
+
+[generators.roof]
+# Shingles.
+
+[generators.roof.nodes]
+tiles = { op = "engine:functions/bricks", count = [4.0, 5.0], mortar = 0.02 }
+base = { op = "mix", a = [0.1, 0.04, 0.04], b = [0.36, 0.14, 0.11], t = "tiles.brick" }
+lit = { op = "engine:functions/lambert", base_color = "base" }
+
+[generators.roof.outputs.material]
+kind = "material"
+domain = "mesh"
+color = "lit.color"
+
+[generators.grass]
+# The ground: two dark greens, in patches.
+
+[generators.grass.nodes]
+squares = { op = "engine:functions/checker", cells = [4.0, 4.0] }
+base = { op = "mix", a = [0.1, 0.16, 0.09], b = [0.11, 0.175, 0.095], t = "squares.value" }
+lit = { op = "engine:functions/lambert", base_color = "base" }
+
+[generators.grass.outputs.material]
+kind = "material"
+domain = "mesh"
+color = "lit.color"
+
+[generators.water]
+# The basin's.
+
+[generators.water.nodes]
+base = { op = "mul", a = [0.08, 0.22, 0.45], b = 1.0 }
+lit = { op = "engine:functions/lambert", base_color = "base" }
+
+[generators.water.outputs.material]
+kind = "material"
+domain = "mesh"
+color = "lit.color"
+
+[generators.glow]
+# Firelight inside the hut, unlit.
+
+[generators.glow.outputs.material]
+kind = "material"
+domain = "mesh"
+color = [0.9, 0.42, 0.12]
