@@ -1,5 +1,5 @@
 # A courtyard made of CSG (okami's docs/design/csg.md): one `Csg` object,
-# `courtyard`, whose children with a `CsgShape` are its boxes and wedges,
+# `courtyard`, whose children with a `Csg` and a mesh are its boxes and wedges,
 # combined when the game starts: unions first, then subtractions (the gate,
 # the doors, the windows, the arch, the pit), each face finished by its
 # face brush, a number of the courtyard's palette. Walk it with the maze's character: WASD or the arrows, Space
@@ -49,33 +49,57 @@ name = "floor"
 parent = "courtyard"
 [entity.Transform]
 translation = [0, -0.5, 0]
-[entity.CsgShape]
-shape = { box = { size = [18, 1, 18] } }
-faces.top = 2
+[entity.Csg]
+[entity.Points]
+positions = [[-9, -0.5, -9], [9, -0.5, -9], [-9, 0.5, -9], [9, 0.5, -9], [-9, -0.5, 9], [9, -0.5, 9], [-9, 0.5, 9], [9, 0.5, 9]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
+brush = [2, 0, 0, 0, 0, 0]
 
 [[entity]]
 name = "back wall"
 parent = "courtyard"
 [entity.Transform]
 translation = [0, 1.5, -8.75]
-[entity.CsgShape]
-shape = { box = { size = [18, 3, 0.5] } }
+[entity.Csg]
+[entity.Points]
+positions = [[-9, -1.5, -0.25], [9, -1.5, -0.25], [-9, 1.5, -0.25], [9, 1.5, -0.25], [-9, -1.5, 0.25], [9, -1.5, 0.25], [-9, 1.5, 0.25], [9, 1.5, 0.25]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
 
 [[entity]]
 name = "left wall"
 parent = "courtyard"
 [entity.Transform]
 translation = [-8.75, 1.5, 0]
-[entity.CsgShape]
-shape = { box = { size = [0.5, 3, 18] } }
+[entity.Csg]
+[entity.Points]
+positions = [[-0.25, -1.5, -9], [0.25, -1.5, -9], [-0.25, 1.5, -9], [0.25, 1.5, -9], [-0.25, -1.5, 9], [0.25, -1.5, 9], [-0.25, 1.5, 9], [0.25, 1.5, 9]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
 
 [[entity]]
 name = "right wall"
 parent = "courtyard"
 [entity.Transform]
 translation = [8.75, 1.5, 0]
-[entity.CsgShape]
-shape = { box = { size = [0.5, 3, 18] } }
+[entity.Csg]
+[entity.Points]
+positions = [[-0.25, -1.5, -9], [0.25, -1.5, -9], [-0.25, 1.5, -9], [0.25, 1.5, -9], [-0.25, -1.5, 9], [0.25, -1.5, 9], [-0.25, 1.5, 9], [0.25, 1.5, 9]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
 
 # Low, so the camera sees over it.
 [[entity]]
@@ -83,8 +107,14 @@ name = "front wall"
 parent = "courtyard"
 [entity.Transform]
 translation = [0, 0.6, 8.75]
-[entity.CsgShape]
-shape = { box = { size = [18, 1.2, 0.5] } }
+[entity.Csg]
+[entity.Points]
+positions = [[-9, -0.6, -0.25], [9, -0.6, -0.25], [-9, 0.6, -0.25], [9, 0.6, -0.25], [-9, -0.6, 0.25], [9, -0.6, 0.25], [-9, 0.6, 0.25], [9, 0.6, 0.25]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
 
 # A raised platform at the back left, 1.5 high, its top planks.
 [[entity]]
@@ -92,9 +122,15 @@ name = "platform"
 parent = "courtyard"
 [entity.Transform]
 translation = [-5, 0.75, -5.5]
-[entity.CsgShape]
-shape = { box = { size = [7, 1.5, 6] } }
-faces.top = 3
+[entity.Csg]
+[entity.Points]
+positions = [[-3.5, -0.75, -3], [3.5, -0.75, -3], [-3.5, 0.75, -3], [3.5, 0.75, -3], [-3.5, -0.75, 3], [3.5, -0.75, 3], [-3.5, 0.75, 3], [3.5, 0.75, 3]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
+brush = [3, 0, 0, 0, 0, 0]
 
 # The ramp up to it: a wedge rising towards −z, to the platform's edge.
 [[entity]]
@@ -102,9 +138,15 @@ name = "ramp"
 parent = "courtyard"
 [entity.Transform]
 translation = [-3, 0.75, 0]
-[entity.CsgShape]
-shape = { wedge = { size = [2.5, 1.5, 5] } }
-faces.slope = 3
+[entity.Csg]
+[entity.Points]
+positions = [[-1.25, -0.75, 2.5], [1.25, -0.75, 2.5], [-1.25, -0.75, -2.5], [1.25, -0.75, -2.5], [-1.25, 0.75, -2.5], [1.25, 0.75, -2.5]]
+[entity.EdgeTopology]
+edges = [[2, 3], [3, 1], [1, 0], [0, 2], [4, 5], [5, 3], [2, 4], [1, 5], [4, 0]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 1, 12], [5, 14, 9, 16], [13, 7, 17], [3, 11, 15]]
+names = ["bottom", "back", "slope", "left", "right"]
+brush = [0, 0, 3, 0, 0]
 
 # A ledge to jump onto (0.7: more than a step, less than a jump) and a
 # kerb to step over (0.25).
@@ -113,16 +155,28 @@ name = "ledge"
 parent = "courtyard"
 [entity.Transform]
 translation = [7, 0.35, -5.5]
-[entity.CsgShape]
-shape = { box = { size = [2.5, 0.7, 2.5] } }
+[entity.Csg]
+[entity.Points]
+positions = [[-1.25, -0.35, -1.25], [1.25, -0.35, -1.25], [-1.25, 0.35, -1.25], [1.25, 0.35, -1.25], [-1.25, -0.35, 1.25], [1.25, -0.35, 1.25], [-1.25, 0.35, 1.25], [1.25, 0.35, 1.25]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
 
 [[entity]]
 name = "kerb"
 parent = "courtyard"
 [entity.Transform]
 translation = [0, 0.125, 3]
-[entity.CsgShape]
-shape = { box = { size = [5, 0.25, 0.4] } }
+[entity.Csg]
+[entity.Points]
+positions = [[-2.5, -0.125, -0.2], [2.5, -0.125, -0.2], [-2.5, 0.125, -0.2], [2.5, 0.125, -0.2], [-2.5, -0.125, 0.2], [2.5, -0.125, 0.2], [-2.5, 0.125, 0.2], [2.5, 0.125, 0.2]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
 
 # A wall across the middle right, the arch cut through it.
 [[entity]]
@@ -130,8 +184,14 @@ name = "arch wall"
 parent = "courtyard"
 [entity.Transform]
 translation = [4.5, 1.4, -1]
-[entity.CsgShape]
-shape = { box = { size = [8, 2.8, 0.6] } }
+[entity.Csg]
+[entity.Points]
+positions = [[-4, -1.4, -0.3], [4, -1.4, -0.3], [-4, 1.4, -0.3], [4, 1.4, -0.3], [-4, -1.4, 0.3], [4, -1.4, 0.3], [-4, 1.4, 0.3], [4, 1.4, 0.3]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
 
 # Pillars, each topped by a lamp (the game's face brush type).
 [[entity]]
@@ -139,27 +199,45 @@ name = "pillar"
 parent = "courtyard"
 [entity.Transform]
 translation = [2, 1.25, -5]
-[entity.CsgShape]
-shape = { box = { size = [0.8, 2.5, 0.8] } }
-faces.top = 6
+[entity.Csg]
+[entity.Points]
+positions = [[-0.4, -1.25, -0.4], [0.4, -1.25, -0.4], [-0.4, 1.25, -0.4], [0.4, 1.25, -0.4], [-0.4, -1.25, 0.4], [0.4, -1.25, 0.4], [-0.4, 1.25, 0.4], [0.4, 1.25, 0.4]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
+brush = [6, 0, 0, 0, 0, 0]
 
 [[entity]]
 name = "pillar 2"
 parent = "courtyard"
 [entity.Transform]
 translation = [6.5, 1.25, 2]
-[entity.CsgShape]
-shape = { box = { size = [0.8, 2.5, 0.8] } }
-faces.top = 7
+[entity.Csg]
+[entity.Points]
+positions = [[-0.4, -1.25, -0.4], [0.4, -1.25, -0.4], [-0.4, 1.25, -0.4], [0.4, 1.25, -0.4], [-0.4, -1.25, 0.4], [0.4, -1.25, 0.4], [-0.4, 1.25, 0.4], [0.4, 1.25, 0.4]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
+brush = [7, 0, 0, 0, 0, 0]
 
 [[entity]]
 name = "platform pillar"
 parent = "courtyard"
 [entity.Transform]
 translation = [-7.5, 2.1, -7.5]
-[entity.CsgShape]
-shape = { box = { size = [0.6, 1.2, 0.6] } }
-faces.top = 8
+[entity.Csg]
+[entity.Points]
+positions = [[-0.3, -0.6, -0.3], [0.3, -0.6, -0.3], [-0.3, 0.6, -0.3], [0.3, 0.6, -0.3], [-0.3, -0.6, 0.3], [0.3, -0.6, 0.3], [-0.3, 0.6, 0.3], [0.3, 0.6, 0.3]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
+brush = [8, 0, 0, 0, 0, 0]
 
 # ---- Cut out (after every union, whatever the order). A hole's faces are
 # its cutter's: the arch's floor is planks.
@@ -169,46 +247,76 @@ name = "gate"
 parent = "courtyard"
 [entity.Transform]
 translation = [0, 1, 8.75]
-[entity.CsgShape]
-shape = { box = { size = [2.4, 2, 1] } }
+[entity.Csg]
 op = "subtract"
+[entity.Points]
+positions = [[-1.2, -1, -0.5], [1.2, -1, -0.5], [-1.2, 1, -0.5], [1.2, 1, -0.5], [-1.2, -1, 0.5], [1.2, -1, 0.5], [-1.2, 1, 0.5], [1.2, 1, 0.5]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
 
 [[entity]]
 name = "back door"
 parent = "courtyard"
 [entity.Transform]
 translation = [3, 1.2, -8.75]
-[entity.CsgShape]
-shape = { box = { size = [1.6, 2.4, 1] } }
+[entity.Csg]
 op = "subtract"
+[entity.Points]
+positions = [[-0.8, -1.2, -0.5], [0.8, -1.2, -0.5], [-0.8, 1.2, -0.5], [0.8, 1.2, -0.5], [-0.8, -1.2, 0.5], [0.8, -1.2, 0.5], [-0.8, 1.2, 0.5], [0.8, 1.2, 0.5]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
 
 [[entity]]
 name = "window"
 parent = "courtyard"
 [entity.Transform]
 translation = [-8.75, 1.8, 2]
-[entity.CsgShape]
-shape = { box = { size = [1, 1, 1.2] } }
+[entity.Csg]
 op = "subtract"
+[entity.Points]
+positions = [[-0.5, -0.5, -0.6], [0.5, -0.5, -0.6], [-0.5, 0.5, -0.6], [0.5, 0.5, -0.6], [-0.5, -0.5, 0.6], [0.5, -0.5, 0.6], [-0.5, 0.5, 0.6], [0.5, 0.5, 0.6]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
 
 [[entity]]
 name = "window 2"
 parent = "courtyard"
 [entity.Transform]
 translation = [-8.75, 1.8, 5]
-[entity.CsgShape]
-shape = { box = { size = [1, 1, 1.2] } }
+[entity.Csg]
 op = "subtract"
+[entity.Points]
+positions = [[-0.5, -0.5, -0.6], [0.5, -0.5, -0.6], [-0.5, 0.5, -0.6], [0.5, 0.5, -0.6], [-0.5, -0.5, 0.6], [0.5, -0.5, 0.6], [-0.5, 0.5, 0.6], [0.5, 0.5, 0.6]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
 
 [[entity]]
 name = "arch"
 parent = "courtyard"
 [entity.Transform]
 translation = [4.5, 1.1, -1]
-[entity.CsgShape]
-shape = { box = { size = [1.8, 2.2, 1] } }
+[entity.Csg]
 op = "subtract"
-faces.bottom = 4
+[entity.Points]
+positions = [[-0.9, -1.1, -0.5], [0.9, -1.1, -0.5], [-0.9, 1.1, -0.5], [0.9, 1.1, -0.5], [-0.9, -1.1, 0.5], [0.9, -1.1, 0.5], [-0.9, 1.1, 0.5], [0.9, 1.1, 0.5]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
+brush = [0, 4, 0, 0, 0, 0]
 
 # A pit 0.6 deep: jump out (a jump reaches 0.82).
 [[entity]]
@@ -216,10 +324,16 @@ name = "pit"
 parent = "courtyard"
 [entity.Transform]
 translation = [4, -0.3, 5]
-[entity.CsgShape]
-shape = { box = { size = [3, 0.6, 3] } }
+[entity.Csg]
 op = "subtract"
-faces.bottom = 5
+[entity.Points]
+positions = [[-1.5, -0.3, -1.5], [1.5, -0.3, -1.5], [-1.5, 0.3, -1.5], [1.5, 0.3, -1.5], [-1.5, -0.3, 1.5], [1.5, -0.3, 1.5], [-1.5, 0.3, 1.5], [1.5, 0.3, 1.5]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
+brush = [0, 5, 0, 0, 0, 0]
 
 # ------------------------------------------------------------------------
 # The players, side by side inside the gate, each a walker (`walker.prefab.toml`) in its
