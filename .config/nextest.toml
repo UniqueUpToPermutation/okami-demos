@@ -14,5 +14,5 @@ slow-timeout = { period = "120s", terminate-after = 5 }
 
 # Two games play together, by the clock: they have the machine to themselves.
 [[profile.ci.overrides]]
-filter = 'binary(/^network/) | binary(menu_multiplayer)'
+filter = 'binary(/^network/) | binary(menu_multiplayer) | binary(first_person)'
 threads-required = "num-test-threads"

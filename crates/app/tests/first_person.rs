@@ -13,6 +13,7 @@ use okami_character::{FirstPerson, FirstPersonBody, FirstPersonEyes};
 use okami_core::Key;
 use okami_ecs::{Entity, Hidden, Parent, PlayedBy, Role, World, WorldTransform};
 use okami_examples::headless::Headless;
+use okami_sim::ScenePlay;
 use okami_visual::View;
 
 /// Which part this process plays, and the port.
@@ -20,11 +21,13 @@ const PART: &str = "FIRST_PERSON_PART";
 const PORT: &str = "FIRST_PERSON_PORT";
 /// Where the scene puts player 2 (z).
 const START: f32 = 10.0;
+/// The longest a step may take: CI's Windows draws two games on a few processors.
+const PATIENCE: Duration = Duration::from_secs(120);
 
 fn until(game: &mut Headless, what: &str, done: impl Fn(&World) -> bool) {
     let start = Instant::now();
     while !done(&game.sim().world()) {
-        assert!(start.elapsed() < Duration::from_secs(40), "never: {what}");
+        assert!(start.elapsed() < PATIENCE, "never: {what}");
         game.round().unwrap();
         std::thread::sleep(Duration::from_millis(4));
     }
@@ -50,6 +53,12 @@ fn walked(world: &World, player: u32) -> f32 {
     character(world, player).and_then(|e| world.get::<WorldTransform>(e)).map_or(0.0, |at| START - at.matrix().w_axis.z)
 }
 
+/// It plays the host's scene, not its own from before it joined, and the host hears its input: a key
+/// pressed earlier is lost, and is said only once.
+fn in_step(world: &World) -> bool {
+    world.storage::<ScenePlay>().is_some_and(|plays| plays.iter().any(|(_, play)| play.in_step))
+}
+
 /// A game of its own (run by the test below).
 #[test]
 fn part() {
@@ -68,7 +77,7 @@ fn part() {
         assert!(walked(&game.sim().world(), 1).abs() < 0.1, "the guest's keys aren't the host's");
         return;
     }
-    until(&mut game, "joined", |world| world.role() == Role::Client { player: 2 } && sees_as(world, 2));
+    until(&mut game, "joined", |world| world.role() == Role::Client { player: 2 } && in_step(world) && sees_as(world, 2));
     game.key(Key::KeyW, true);
     until(&mut game, "it walks", |world| walked(world, 2) > 2.5);
     assert!(walked(&game.sim().world(), 1).abs() < 0.1);
