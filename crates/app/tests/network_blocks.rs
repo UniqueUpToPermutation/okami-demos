@@ -71,8 +71,10 @@ fn open_faces(game: &Headless) -> Vec<BlockFace> {
 }
 
 /// Play for `seconds`, sending player `number`'s cube here and there, as clicks do. At the host, no two cubes
-/// are ever on ways that cross.
-fn wander(game: &mut Headless, number: u32, seconds: f32) {
+/// are ever on ways that cross. The smallest the other's cube was drawn while its state machine had it rolling
+/// (the many rolls of a while: a slow game may draw no frame of a single one).
+fn wander(game: &mut Headless, number: u32, seconds: f32) -> f32 {
+    let (other, mut smallest) = (3 - number, f32::INFINITY);
     let all = open_faces(game);
     let (mut seed, mut next, mut crossed, mut landed) = (number, 0.0, 0, HashSet::new());
     let start = Instant::now();
@@ -84,6 +86,9 @@ fn wander(game: &mut Headless, number: u32, seconds: f32) {
             let to = player(&game.sim().world(), number).unwrap();
             let face = BehaviourValue::Vec3(all[(seed >> 8) as usize % all.len()].to_point());
             game.send(SIGNALS, SignalMail::to(to, Signal::Move, face, to)).unwrap();
+        }
+        if rolling(game, other) {
+            smallest = smallest.min(size(game, other));
         }
         let world = game.sim().world();
         landed.extend(player(&world, number).and_then(|e| world.get::<PlayerState>(e)).map(|s| s.cell));
@@ -98,6 +103,7 @@ fn wander(game: &mut Headless, number: u32, seconds: f32) {
         now > seconds
     });
     assert!(landed.len() > 4, "it got about: {landed:?}");
+    smallest
 }
 
 /// The longest a step may take: CI's Windows draws two games on a few processors.
@@ -250,15 +256,16 @@ fn join(port: &str) {
     until(&mut game, "on the pillar", |game| rests(game, 2, up.cell()));
     until(&mut game, "its goal's met", |game| paint(game, up) == Some(Paint::Blue));
     assert_eq!(state(&game, 1), Some(first), "its clicks move only its own");
-    until(&mut game, "the host's cube rolls, and is animated so", |game| rolling(game, 1));
-    assert!(!rolling(&game, 2), "its own doesn't");
-    until(&mut game, "and drawn squashed", |game| size(game, 1) < 0.95);
-    until(&mut game, "the host's cube went on", |game| rests(game, 1, IVec3::new(1, 1, 1)));
+    until(&mut game, "the host's cube went on", |game| {
+        assert!(!rolling(game, 1) || !rolling(game, 2), "its own doesn't roll with it");
+        rests(game, 1, IVec3::new(1, 1, 1))
+    });
     // Not where the other is.
     click(&game, top(1, 0, 1));
     wait(&mut game, 0.6);
     assert!(rests(&game, 2, up.cell()));
-    wander(&mut game, 2, 4.0);
+    let smallest = wander(&mut game, 2, 4.0);
+    assert!(smallest < 0.95, "the host's cube rolls, and is drawn squashed: {smallest}");
     // (A whole way may be left of each, then nothing is.)
     wait(&mut game, 4.0);
     assert!(faces(&game).iter().all(|(.., drawn)| *drawn), "each drawn in its paint");
