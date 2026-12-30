@@ -1,0 +1,20 @@
+[generators.smoke]
+# From a chimney: blended, growing as it fades, slowed by the air and
+# leaning with the wind (`gravity` is any steady push).
+
+[generators.smoke.parameters]
+speed      = { type = "vec2", default = [0.7, 1.1] }
+spread     = { type = "f32", default = 10.0 }
+radius     = { type = "f32", default = 0.08 }
+gravity    = { type = "vec3", default = [0.18, 0.1, 0.0] }
+drag       = { type = "f32", default = 0.3 }
+turbulence = { type = "f32", default = 0.3 }
+size       = { type = "vec2", default = [0.25, 1.5] }
+color      = { type = "vec4", default = [0.16, 0.17, 0.2, 0.5] }
+end_color  = { type = "vec4", default = [0.1, 0.11, 0.14, 0.0] }
+
+[generators.smoke.outputs.particles]
+kind = "particles"
+rate = 18.0
+lifetime = [3.0, 4.5]
+material = "particles/puff.material.toml"

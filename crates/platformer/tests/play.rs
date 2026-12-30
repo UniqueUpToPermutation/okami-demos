@@ -56,26 +56,27 @@ fn until(session: &mut Session, seconds: f32, mut done: impl FnMut(&Session) -> 
 }
 
 /// The first player's.
-fn first_runner(world: &okami_ecs::World) -> Option<okami_ecs::Entity> {
-    let runners = world.storage::<platformer::components::Runner>()?.entities();
-    runners.iter().copied().find(|&e| world.get::<okami_ecs::PlayedBy>(e).is_some_and(|p| p.player == 1))
+fn first_runner(session: &Session) -> Option<okami_ecs::Entity> {
+    let runners = session.all::<platformer::components::Runner>();
+    let world = session.world();
+    runners.into_iter().find(|&e| world.get::<okami_ecs::PlayedBy>(e).is_some_and(|p| p.player == 1))
 }
 
 fn feet(session: &Session) -> Vec3 {
     let world = session.world();
-    let runner = first_runner(&world).expect("the runner");
+    let runner = first_runner(session).expect("the runner");
     world.get::<okami_ecs::WorldTransform>(runner).unwrap().matrix().w_axis.truncate()
 }
 
 fn grounded(session: &Session) -> bool {
     let world = session.world();
-    let runner = first_runner(&world).unwrap();
+    let runner = first_runner(session).unwrap();
     world.get::<okami_sim::KinematicMotion>(runner).is_some_and(|m| m.grounded)
 }
 
 fn coin_at(session: &Session, cell: IVec2) -> bool {
     let world = session.world();
-    let grid = world.entities().find_map(|e| world.get::<PixelGrid>(e).cloned()).expect("the grid");
+    let grid = world.get::<PixelGrid>(session.all::<PixelGrid>()[0]).unwrap();
     grid.kind_at(cell).is_some_and(|k| &**k == "coin")
 }
 
@@ -95,13 +96,13 @@ fn the_runner_runs_jumps_takes_a_coin_and_starts_again() {
     let text = std::fs::read_to_string(project.join("content/scenes/platformer.scene.toml")).unwrap();
     session.scene(&text).expect("the scene loads");
     // The runner's a prefab, placed once it has loaded.
-    let placed = |s: &Session| s.world().storage::<platformer::components::Runner>().is_some_and(|r| !r.is_empty());
+    let placed = |s: &Session| !s.all::<platformer::components::Runner>().is_empty();
     assert!(until(&mut session, 5.0, placed), "a runner");
     // The project's collision layers: the runner is on `player`, which hits the
     // level and other players (config/engine.toml's matrix), and the ground's on `level`.
     {
         let world = session.world();
-        let runner = first_runner(&world).unwrap();
+        let runner = first_runner(&session).unwrap();
         let collider = world.get::<okami_sim::Collider2D>(runner).unwrap().as_3d();
         assert_eq!(collider.layers.names().unwrap(), ["player"]);
         assert_eq!(collider.hits().names().unwrap(), ["level", "player"]);
@@ -109,7 +110,7 @@ fn the_runner_runs_jumps_takes_a_coin_and_starts_again() {
     // The other players' are off, but only when it's played: here they're edited.
     let off = |s: &Session| {
         let world = s.world();
-        let runners = world.storage::<platformer::components::Runner>().unwrap().entities();
+        let runners = s.all::<platformer::components::Runner>();
         runners.iter().filter(|&&e| world.is_disabled(e)).count()
     };
     assert_eq!(off(&session), 0);

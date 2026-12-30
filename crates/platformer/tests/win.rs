@@ -10,8 +10,7 @@ use okami_visual::glam::Vec3;
 use platformer::{components::Goal, level::Rings};
 
 fn find<T: Component>(session: &Session) -> Option<Entity> {
-    let world = session.world();
-    world.entities().find(|&e| world.get::<T>(e).is_some())
+    session.all::<T>().first().copied()
 }
 
 fn place(session: &Session, entity: Entity) -> Vec3 {

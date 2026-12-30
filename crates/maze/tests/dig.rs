@@ -28,17 +28,17 @@ fn frames(session: &mut Session, n: usize) {
 
 /// The maze's grid as played, and where it sits.
 fn grid(session: &Session) -> (VoxelGrid, okami_ecs::WorldTransform) {
+    let entity = session.all::<VoxelGrid>()[0];
     let world = session.world();
-    let entity = world.entities().find(|&e| world.get::<VoxelGrid>(e).is_some()).expect("the maze's grid");
     (world.get::<VoxelGrid>(entity).unwrap().clone(), *world.get::<okami_ecs::WorldTransform>(entity).unwrap())
 }
 
 /// Whether a solid box (a collider the maze's generator made) covers `point`.
 fn solid_at(session: &Session, point: Vec3) -> bool {
+    let colliders = session.all::<okami_sim::Collider>();
     let world = session.world();
-    world.entities().any(|e| {
-        world.get::<okami_sim::Collider>(e).is_some()
-            && world.get::<okami_sim::KinematicBody>(e).is_none()
+    colliders.into_iter().any(|e| {
+        world.get::<okami_sim::KinematicBody>(e).is_none()
             && world.get::<okami_ecs::WorldTransform>(e).is_some_and(|w| {
                 let local = w.matrix().inverse().transform_point3(point);
                 local.abs().max_element() < 0.5
@@ -70,8 +70,10 @@ fn g_builds_a_wall_where_the_character_faces_and_f_digs_it_out() {
     // The character faces −z at the start (it hasn't turned): the cell
     // beside its own that way.
     let feet = {
+        let walkers = session.all::<maze::components::Walker>();
         let world = session.world();
-        let player = world.entities().find(|&e| world.get::<maze::components::Walker>(e).is_some()).expect("the player");
+        // (The other players' are off: nobody else has joined.)
+        let player = walkers.into_iter().find(|&e| !world.is_disabled(e)).expect("the player");
         world.get::<okami_ecs::WorldTransform>(player).unwrap().matrix().w_axis.truncate()
     };
     let (before, placed) = grid(&session);
