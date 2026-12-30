@@ -8,6 +8,6 @@ what = { text = "Lit, plus most of its own colour: it glows." }
 lit = { op = "engine:functions/lambert", base_color = "vertex_color.rgb" }
 
 [generators.glow.outputs.material]
-kind = "material"
+op = "material"
 domain = "mesh"
 color = { op = "add", a = "lit", b = { op = "mul", a = "vertex_color.rgb", b = 0.8 } }

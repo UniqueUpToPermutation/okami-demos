@@ -451,6 +451,73 @@ color = [0.6, 0.66, 0.8, 1]
 [entity.TextString]
 text = "Nothing to play: just watch"
 
+[[entity]]
+name = "first person"
+parent = "menu"
+[entity.Transform]
+translation = [-7.7, 0.9, 0]
+scale = [0.7, 0.7, 1]
+[entity.SpriteDraw]
+material = "#frame.material"
+size = [8, 6.0]
+anchor = [0.5, 0.5]
+color = [0.03, 0.035, 0.07, 1]
+[entity.Collider2D]
+shape = { rect = { size = [8, 6.0] } }
+[entity.Card]
+scene = "scenes/first_person.scene.toml"
+place = 5.0
+
+[[entity]]
+name = "first person picture"
+parent = "first person"
+[entity.Transform]
+translation = [0, 2.9, 0.1]
+[entity.SpriteDraw]
+material = "#first_person.material"
+size = [7.8, 4.3875]
+anchor = [0.5, 1]
+[entity.CardPicture]
+
+[[entity]]
+name = "first person title"
+parent = "first person"
+[entity.Transform]
+translation = [-3.7, -2.0, 0.1]
+[entity.TextDraw]
+font = "fonts/NotoSans-Regular.ttf"
+material = "#text.material"
+size = 0.48
+color = [1, 1, 1, 1]
+[entity.TextString]
+text = "First person"
+
+[[entity]]
+name = "first person line"
+parent = "first person"
+[entity.Transform]
+translation = [-3.7, -2.4, 0.1]
+[entity.TextDraw]
+font = "fonts/NotoSans-Regular.ttf"
+material = "#text.material"
+size = 0.29
+color = [0.85, 0.88, 0.95, 1]
+[entity.TextString]
+text = "Stairs, crates and a low passage, to run through."
+
+[[entity]]
+name = "first person controls"
+parent = "first person"
+[entity.Transform]
+translation = [-3.7, -2.78, 0.1]
+[entity.TextDraw]
+font = "fonts/NotoSans-Regular.ttf"
+material = "#text.material"
+size = 0.25
+color = [0.6, 0.66, 0.8, 1]
+[entity.TextString]
+text = "WASD, mouse  ·  Space jumps  ·  Ctrl crouches"
+
 # ------------------------------------------------------------------------
 # Played alone, or with others.
 
@@ -626,7 +693,7 @@ body = { op = "smoothstep", low = 0.4, high = 0.43, x = { op = "distance", a = "
 shape = { op = "sub", a = 1.0, b = { op = "mul", a = "head", b = "body" } }
 
 [generators.player.outputs.material]
-kind = "material"
+op = "material"
 domain = "sprite"
 blend = "alpha"
 color = "vertex_color.rgb"
@@ -637,7 +704,7 @@ opacity = { op = "mul", a = "shape", b = "vertex_color.a" }
 # The background: one dark blue.
 
 [generators.sky.outputs.material]
-kind = "material"
+op = "material"
 domain = "sky"
 color = [0.008, 0.01, 0.025]
 
@@ -646,7 +713,7 @@ color = [0.008, 0.01, 0.025]
 # A card's frame: the sprite's own colour, which the menu changes.
 
 [generators.frame.outputs.material]
-kind = "material"
+op = "material"
 domain = "sprite"
 blend = "opaque"
 color = "vertex_color"
@@ -659,7 +726,7 @@ color = "vertex_color"
 fill = { op = "clamp", x = { op = "add", a = "text_distance", b = 0.5 }, low = 0.0, high = 1.0 }
 
 [generators.text.outputs.material]
-kind = "material"
+op = "material"
 domain = "text"
 blend = "alpha"
 color = "vertex_color.rgb"
@@ -673,7 +740,7 @@ opacity = { op = "mul", a = "fill", b = "vertex_color.a" }
 image = { type = "texture", default = "menu/level.png" }
 
 [generators.blocks.outputs.material]
-kind = "material"
+op = "material"
 domain = "sprite"
 blend = "opaque"
 color = { op = "mul", a = { op = "sample", texture = "image", uv = "uv" }, b = "vertex_color" }
@@ -686,7 +753,7 @@ color = { op = "mul", a = { op = "sample", texture = "image", uv = "uv" }, b = "
 image = { type = "texture", default = "menu/platformer.png" }
 
 [generators.platformer.outputs.material]
-kind = "material"
+op = "material"
 domain = "sprite"
 blend = "opaque"
 color = { op = "mul", a = { op = "sample", texture = "image", uv = "uv" }, b = "vertex_color" }
@@ -699,7 +766,7 @@ color = { op = "mul", a = { op = "sample", texture = "image", uv = "uv" }, b = "
 image = { type = "texture", default = "menu/maze.png" }
 
 [generators.maze.outputs.material]
-kind = "material"
+op = "material"
 domain = "sprite"
 blend = "opaque"
 color = { op = "mul", a = { op = "sample", texture = "image", uv = "uv" }, b = "vertex_color" }
@@ -712,7 +779,7 @@ color = { op = "mul", a = { op = "sample", texture = "image", uv = "uv" }, b = "
 image = { type = "texture", default = "menu/csg.png" }
 
 [generators.csg.outputs.material]
-kind = "material"
+op = "material"
 domain = "sprite"
 blend = "opaque"
 color = { op = "mul", a = { op = "sample", texture = "image", uv = "uv" }, b = "vertex_color" }
@@ -724,7 +791,19 @@ color = { op = "mul", a = { op = "sample", texture = "image", uv = "uv" }, b = "
 image = { type = "texture", default = "menu/particles.png" }
 
 [generators.particles.outputs.material]
-kind = "material"
+op = "material"
+domain = "sprite"
+blend = "opaque"
+color = { op = "mul", a = { op = "sample", texture = "image", uv = "uv" }, b = "vertex_color" }
+
+[generators.first_person]
+# The first person card's picture.
+
+[generators.first_person.parameters]
+image = { type = "texture", default = "menu/first_person.png" }
+
+[generators.first_person.outputs.material]
+op = "material"
 domain = "sprite"
 blend = "opaque"
 color = { op = "mul", a = { op = "sample", texture = "image", uv = "uv" }, b = "vertex_color" }

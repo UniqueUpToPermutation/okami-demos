@@ -55,6 +55,7 @@ name = "meadow"
 [entity.Transform]
 [entity.Csg]
 brush = 1
+[entity.BrushSets]
 palette.1 = { type = "material", material = "#grass.material", uv = { scale = 4.0 } }
 
 [[entity]]
@@ -77,6 +78,7 @@ name = "stones"
 [entity.Transform]
 [entity.Csg]
 brush = 1
+[entity.BrushSets]
 palette.1 = { type = "material", material = "#stone.material", uv = { scale = 1.0 } }
 
 [[entity]]
@@ -291,6 +293,7 @@ name = "logs"
 [entity.Transform]
 [entity.Csg]
 brush = 1
+[entity.BrushSets]
 palette.1 = { type = "material", material = "#wood.material", uv = { scale = 0.5 } }
 
 [[entity]]
@@ -344,6 +347,7 @@ name = "pool"
 [entity.Transform]
 [entity.Csg]
 brush = 1
+[entity.BrushSets]
 palette.1 = { type = "material", material = "#water.material", uv = { scale = 1.0 } }
 
 [[entity]]
@@ -366,6 +370,7 @@ name = "hut"
 [entity.Transform]
 [entity.Csg]
 brush = 1
+[entity.BrushSets]
 palette.1 = { type = "material", material = "#wood.material", uv = { scale = 1.2 } }
 palette.2 = { type = "material", material = "#glow.material", uv = { scale = 1 } }
 palette.3 = { type = "material", material = "#roof.material", uv = { scale = 1 } }
@@ -609,7 +614,7 @@ base = { op = "mix", a = [0.16, 0.16, 0.17], b = [0.42, 0.42, 0.45], t = "bricks
 lit = { op = "engine:functions/lambert", base_color = "base" }
 
 [generators.stone.outputs.material]
-kind = "material"
+op = "material"
 domain = "mesh"
 color = "lit.color"
 
@@ -622,7 +627,7 @@ base = { op = "mix", a = [0.12, 0.07, 0.04], b = [0.4, 0.25, 0.14], t = "boards.
 lit = { op = "engine:functions/lambert", base_color = "base" }
 
 [generators.wood.outputs.material]
-kind = "material"
+op = "material"
 domain = "mesh"
 color = "lit.color"
 
@@ -635,7 +640,7 @@ base = { op = "mix", a = [0.1, 0.04, 0.04], b = [0.36, 0.14, 0.11], t = "tiles.b
 lit = { op = "engine:functions/lambert", base_color = "base" }
 
 [generators.roof.outputs.material]
-kind = "material"
+op = "material"
 domain = "mesh"
 color = "lit.color"
 
@@ -648,7 +653,7 @@ base = { op = "mix", a = [0.1, 0.16, 0.09], b = [0.11, 0.175, 0.095], t = "squar
 lit = { op = "engine:functions/lambert", base_color = "base" }
 
 [generators.grass.outputs.material]
-kind = "material"
+op = "material"
 domain = "mesh"
 color = "lit.color"
 
@@ -660,7 +665,7 @@ base = { op = "mul", a = [0.08, 0.22, 0.45], b = 1.0 }
 lit = { op = "engine:functions/lambert", base_color = "base" }
 
 [generators.water.outputs.material]
-kind = "material"
+op = "material"
 domain = "mesh"
 color = "lit.color"
 
@@ -668,6 +673,6 @@ color = "lit.color"
 # Firelight inside the hut, unlit.
 
 [generators.glow.outputs.material]
-kind = "material"
+op = "material"
 domain = "mesh"
 color = [0.9, 0.42, 0.12]

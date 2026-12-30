@@ -113,7 +113,7 @@ fn register_components() -> Result<(), ModuleError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use okami_sim::brush::PixelGrid;
+    use okami_sim::brush::{BrushSets, PaintedPixels, PixelGrid};
     use okami_visual::glam::{IVec2, UVec2, Vec2};
 
     /// The tiles, in the atlas's order: the palette's 1 to 6.
@@ -132,8 +132,8 @@ ddddddddddd  dddddddddddddddd
 ";
 
     /// [`LEVEL`] as a grid: its bottom row at y = 0.
-    fn level() -> PixelGrid {
-        let mut grid = PixelGrid::new(Vec2::ONE, UVec2::splat(16));
+    fn level() -> PaintedPixels {
+        let mut grid = PaintedPixels::from(PixelGrid::new(Vec2::ONE, UVec2::splat(16)));
         for (id, kind) in TILES.iter().enumerate() {
             grid = grid.with_kind(id as u32 + 1, kind);
         }
@@ -161,16 +161,17 @@ ddddddddddd  dddddddddddddddd
     fn the_scene_holds_the_level() {
         let level = level();
         if std::env::var("PRINT_LEVEL").is_ok() {
-            println!("palette = {}\ncells = \"{}\"", level.palette_text(), level.cells_text());
+            println!("palette = {}\ncells = \"{}\"", level.brushes.palette_text(), level.cells_text());
         }
         let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../content/scenes/platformer.scene.toml");
         let scene: toml::Table = toml::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
         let entities = scene["entity"].as_array().unwrap();
-        let grid = entities.iter().find_map(|e| e.get("PixelGrid")).expect("the scene's grid");
-        let grid: PixelGrid = grid.clone().try_into().unwrap();
-        assert_eq!(grid.palette, level.palette);
+        let entity = entities.iter().find(|e| e.get("PixelGrid").is_some()).expect("the scene's grid");
+        let grid: PixelGrid = entity["PixelGrid"].clone().try_into().unwrap();
+        let brushes: BrushSets = entity["BrushSets"].clone().try_into().unwrap();
+        assert_eq!(brushes.palette, level.brushes.palette);
         assert_eq!(grid.cells, level.cells);
-        assert_eq!(grid.sets, [BRUSHES]);
+        assert_eq!(brushes.sets, [BRUSHES]);
     }
 
     /// The tileset gives the tiles, in the atlas's order, the brush types

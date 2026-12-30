@@ -13,7 +13,7 @@
 
 use okami_block::{Block, In, Io, Out, Ports};
 use okami_ecs::{Parent, Query, WorldTransform};
-use okami_sim::brush::VoxelGrid;
+use okami_sim::brush::{BrushSets, VoxelGrid};
 use okami_sim::{KinematicBody, Messages, PLAYER_INPUT, PlayerSignals, SignalMail};
 use okami_visual::{
     DebugDraw,
@@ -52,7 +52,7 @@ pub struct Dig {
     #[input(requests = PLAYER_INPUT)]
     pub input: In<PlayerSignals>,
     #[input]
-    pub grids: In<Query<(VoxelGrid, Maze, WorldTransform)>>,
+    pub grids: In<Query<(VoxelGrid, BrushSets, Maze, WorldTransform)>>,
     #[input]
     pub walkers: In<Query<(Walker, WorldTransform)>>,
     /// Which way a walker faces: its [`Facing`] child's turn.
@@ -86,12 +86,12 @@ impl Block for Dig {
             let feet = at.matrix().w_axis.truncate();
             let turn = faces.iter().find(|(_, (_, parent, _))| parent.get() == walker).map(|(_, (_, _, w))| w.matrix());
             let forward = turn.map_or(Vec3::NEG_Z, |m| m.transform_vector3(Vec3::NEG_Z));
-            for (grid_entity, (grid, _, placed)) in grids.in_scene(scene) {
+            for (grid_entity, (grid, brushes, _, placed)) in grids.in_scene(scene) {
                 let to_grid = placed.matrix().inverse();
                 // The cell the feet are in (a little up: standing on the floor is layer 0).
                 let local = to_grid.transform_point3(feet + Vec3::Y * 0.3) / grid.cell;
                 let target = faced(local.floor().as_ivec3(), to_grid.transform_vector3(forward));
-                let kind = grid.kind_at(target).map(|k| k.to_string());
+                let kind = brushes.palette.kind(grid.get(target)).map(|k| k.to_string());
                 let diggable = kind.as_deref().is_some_and(|k| DIGGABLE.contains(&k));
                 let box_world = |cell: IVec3| placed.matrix() * Mat4::from_translation(grid.centre(cell)) * Mat4::from_scale(grid.cell);
                 let free = kind.is_none() && {
@@ -114,7 +114,7 @@ impl Block for Dig {
                     io.write(self.signals).send(SignalMail::paint(grid_entity, target, 0, walker));
                 } else if build && free {
                     // The palette has a wall (the maze's own); else nothing to build.
-                    if let Some(id) = grid.palette.id_of(BUILT) {
+                    if let Some(id) = brushes.palette.id_of(BUILT) {
                         io.write(self.signals).send(SignalMail::paint(grid_entity, target, id, walker));
                     }
                 }

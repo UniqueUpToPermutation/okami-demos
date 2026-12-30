@@ -4,7 +4,7 @@
 
 use std::collections::{HashSet, VecDeque};
 
-use okami_sim::brush::VoxelGrid;
+use okami_sim::brush::{BrushSets, PaintedVoxels, VoxelGrid};
 use okami_visual::glam::IVec3;
 
 fn scene() -> toml::Table {
@@ -22,10 +22,12 @@ fn the_players_start_on_the_floor_and_the_goal_can_be_reached() {
     let scene = scene();
     let maze = entity(&scene, "maze");
     let grid: VoxelGrid = maze["VoxelGrid"].clone().try_into().unwrap();
+    let brushes: BrushSets = maze["BrushSets"].clone().try_into().unwrap();
+    let grid = PaintedVoxels::new(&grid, Some(&brushes));
     assert!(maze.contains_key("Maze"), "the chunk generator's settings");
     let kind = |(x, z): (i32, i32)| grid.kind_at(IVec3::new(x, 0, z)).map(|k| k.to_string());
     let find = |name: &str| {
-        let found = grid.cells.painted().find(|(_, id)| grid.palette.kind(*id).is_some_and(|k| &**k == name));
+        let found = grid.cells.painted().find(|(_, id)| brushes.palette.kind(*id).is_some_and(|k| &**k == name));
         let (cell, _) = found.unwrap_or_else(|| panic!("no {name} in the maze"));
         (cell.x, cell.z)
     };

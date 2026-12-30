@@ -59,7 +59,7 @@ pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
     }
     game.chunk_generator::<components::Maze>(move |maze, chunk| build::chunk(maze, chunk, &assets));
     let lamp_glow = glow.clone();
-    game.face_brush_type::<lamp::Lamp>("lamp", move |p, face| lamp::make(p, face, &lamp_glow));
+    game.face_brush_type::<lamp::Lamp>("lamp", move |p, face| lamp::make(p, face, &lamp_glow)).set("lamps");
     game.add("walk", walk::Walk::default);
     game.add("chase walker", players::ChaseWalker::default);
     game.add("wear colors", players::WearColors::default);

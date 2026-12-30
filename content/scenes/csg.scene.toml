@@ -34,6 +34,9 @@ name = "courtyard"
 [entity.Transform]
 [entity.Csg]
 brush = 1
+collision_layers = ["level"]
+[entity.BrushSets]
+sets = ["lamps"]
 palette.1 = { type = "material", material = "#stone.material", uv = { scale = 2.0 } }
 palette.2 = { type = "material", material = "#tiles.material", uv = { scale = 2.0 } }
 palette.3 = { type = "material", material = "#planks.material", uv = { scale = 2.0, rotation = 90 } }
@@ -42,7 +45,6 @@ palette.5 = { type = "material", material = "#planks.material", uv = { scale = 2
 palette.6 = { type = "lamp", color = [1.0, 0.6, 0.3], intensity = 4.0 }
 palette.7 = { type = "lamp", color = [0.3, 0.6, 1.0], intensity = 4.0 }
 palette.8 = { type = "lamp", color = [0.5, 1.0, 0.5], intensity = 3.0 }
-layers = ["level"]
 
 [[entity]]
 name = "floor"
@@ -409,7 +411,7 @@ base   = { op = "mix", a = [0.28, 0.26, 0.24], b = [0.66, 0.63, 0.58], t = "bric
 lit    = { op = "engine:functions/lambert", base_color = "base" }
 
 [generators.stone.outputs.material]
-kind = "material"
+op = "material"
 domain = "mesh"
 color = { op = "add", a = "lit.color", b = { op = "mul", a = "base", b = 0.1 } }
 
@@ -422,7 +424,7 @@ base    = { op = "mix", a = [0.5, 0.45, 0.38], b = [0.76, 0.72, 0.64], t = "squa
 lit     = { op = "engine:functions/lambert", base_color = "base" }
 
 [generators.tiles.outputs.material]
-kind = "material"
+op = "material"
 domain = "mesh"
 color = { op = "add", a = "lit.color", b = { op = "mul", a = "base", b = 0.1 } }
 
@@ -435,6 +437,6 @@ base   = { op = "mix", a = [0.25, 0.14, 0.07], b = [0.6, 0.38, 0.2], t = "boards
 lit    = { op = "engine:functions/lambert", base_color = "base" }
 
 [generators.planks.outputs.material]
-kind = "material"
+op = "material"
 domain = "mesh"
 color = { op = "add", a = "lit.color", b = { op = "mul", a = "base", b = 0.1 } }

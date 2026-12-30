@@ -1,4 +1,3 @@
 # A goal on a face: a flat square laid just over its tile.
 [generators.goal.outputs.mesh]
-kind = "mesh"
 value = { op = "quad", size = 1.0 }

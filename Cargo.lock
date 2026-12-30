@@ -176,6 +176,7 @@ dependencies = [
  "maze",
  "menu",
  "okami-block",
+ "okami-character",
  "okami-content",
  "okami-core",
  "okami-ecs",
@@ -1895,6 +1896,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "objc2-app-kit"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d49e936b501e5c5bf01fda3a9452ff86dc3ea98ad5f283e1455153142d97518c"
+dependencies = [
+ "bitflags 2.13.2",
+ "block2 0.6.2",
+ "objc2 0.6.5",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "objc2-foundation 0.3.2",
+]
+
+[[package]]
 name = "objc2-audio-toolbox"
 version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1998,6 +2013,7 @@ version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e022c9d066895efa1345f8e33e584b9f958da2fd4cd116792e15e07e4720a807"
 dependencies = [
+ "bitflags 2.13.2",
  "dispatch2",
  "objc2 0.6.5",
  "objc2-core-foundation",
@@ -2079,7 +2095,7 @@ checksum = "a1a1ae721c5e35be65f01a03b6d2ac13a54cb4fa70d8a5da293d7b0020261398"
 dependencies = [
  "block2 0.5.1",
  "objc2 0.5.3",
- "objc2-app-kit",
+ "objc2-app-kit 0.2.2",
  "objc2-foundation 0.2.2",
 ]
 
@@ -2276,6 +2292,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "okami-character"
+version = "0.1.0"
+dependencies = [
+ "okami-behaviour",
+ "okami-block",
+ "okami-core",
+ "okami-ecs",
+ "okami-engine",
+ "okami-geometry",
+ "okami-sim",
+ "okami-visual",
+ "serde",
+]
+
+[[package]]
 name = "okami-content"
 version = "0.1.0"
 dependencies = [
@@ -2371,6 +2402,7 @@ dependencies = [
  "log",
  "okami-behaviour",
  "okami-block",
+ "okami-character",
  "okami-content",
  "okami-core",
  "okami-ecs",
@@ -2471,8 +2503,12 @@ dependencies = [
 name = "okami-ui"
 version = "0.1.0"
 dependencies = [
+ "block2 0.6.2",
  "egui",
  "log",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-core-graphics",
  "okami-block",
  "okami-core",
  "okami-engine",
@@ -4087,7 +4123,7 @@ dependencies = [
  "memmap2",
  "ndk",
  "objc2 0.5.3",
- "objc2-app-kit",
+ "objc2-app-kit 0.2.2",
  "objc2-foundation 0.2.2",
  "objc2-ui-kit",
  "orbclient",

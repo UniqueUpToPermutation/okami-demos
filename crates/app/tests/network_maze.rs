@@ -14,7 +14,7 @@ use maze::components::{Chase, Falls, Shuttle, Walker};
 use okami_core::Key;
 use okami_ecs::{Disabled, Entity, PlayedBy, Role, World};
 use okami_examples::headless::Headless;
-use okami_sim::{CHANGE_SCENE, ChangeScene, KinematicMotion, Prediction, brush::VoxelGrid};
+use okami_sim::{CHANGE_SCENE, ChangeScene, KinematicMotion, Prediction, brush::{PaintedVoxels, VoxelGrid}};
 use okami_visual::{glam::{IVec3, Vec3}, okami_asset::Transform};
 
 const SIZE: (u32, u32) = (640, 360);
@@ -103,7 +103,7 @@ fn wall_at(game: &Headless, cell: IVec3) -> (bool, bool) {
             && world.get::<okami_sim::KinematicBody>(e).is_none()
             && at.is_some_and(|at| at.abs().max_element() < 0.5)
     });
-    (maze.kind_at(cell).is_some(), solid)
+    (PaintedVoxels::of(&world, grid).unwrap().kind_at(cell).is_some(), solid)
 }
 
 /// Where everything ended, and the maze as it is.

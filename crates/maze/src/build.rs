@@ -10,7 +10,7 @@ use okami_block::{Block, In, Io, Out, Ports};
 use okami_ecs::{Changed, Query, Server};
 use okami_sim::{
     Collider, KinematicBody,
-    brush::{BuildChunk, MadeEntity, VOXEL_EVENTS, VoxelChange, VoxelEvents, VoxelGrid, BrushOutputs},
+    brush::{BrushSets, BuildChunk, MadeEntity, VOXEL_EVENTS, VoxelChange, VoxelEvents, VoxelGrid, BrushOutputs},
 };
 use okami_visual::{
     Transform,
@@ -184,7 +184,7 @@ pub struct MazeBrush {
     #[input(requests = VOXEL_EVENTS)]
     pub events: In<VoxelEvents>,
     #[input]
-    pub mazes: In<Query<(Maze, VoxelGrid)>>,
+    pub mazes: In<Query<(Maze, VoxelGrid, BrushSets)>>,
     #[input]
     pub changed: In<Changed<Maze>>,
     #[output]
@@ -242,15 +242,15 @@ impl Block for MazeBrush {
         let mut made = io.write(self.made);
         for event in mine {
             if event.change == VoxelChange::Create {
-                let maze = mazes.get(event.grid).map_or(&defaults, |(m, _)| m);
+                let maze = mazes.get(event.grid).map_or(&defaults, |(m, ..)| m);
                 made.push(event.made(self.make(maze, &event.now, event.cell)));
             }
         }
         // A maze's settings changed: its cells of this type made again.
         let created: Vec<_> = mine.iter().filter(|e| e.change == VoxelChange::Create).map(|e| (e.grid, e.cell)).collect();
         for &grid in changed.set() {
-            let Some((maze, voxels)) = mazes.get(grid) else { continue };
-            let Some(id) = voxels.palette.id_of(&self.kind) else { continue };
+            let Some((maze, voxels, brushes)) = mazes.get(grid) else { continue };
+            let Some(id) = brushes.palette.id_of(&self.kind) else { continue };
             for (cell, _) in voxels.cells.painted().filter(|(_, n)| *n == id) {
                 if !created.contains(&(grid, cell)) {
                     let key = okami_sim::brush::MadeKey::Cell(cell);

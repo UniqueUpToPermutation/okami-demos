@@ -6,13 +6,15 @@ use okami_engine::{ModuleError, Registry};
 use okami_sim::Game;
 
 /// The sim's: the blocks puzzle (crates/blocks), the maze demo (crates/maze), the
-/// main menu's behaviours (crates/menu) and the 2D demo (crates/platformer). Each acts
+/// main menu's behaviours (crates/menu), the 2D demo (crates/platformer) and okami's first
+/// person character (okami-character). Each acts
 /// only on its own components, so the scene decides which one plays.
 pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
     blocks::game(game)?;
     maze::game(game)?;
     menu::game(game)?;
-    platformer::game(game)
+    platformer::game(game)?;
+    okami_character::game(game)
 }
 
 /// What turns the window's keys into the games' signals. They all run, each with
@@ -20,4 +22,5 @@ pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
 pub fn controllers(registry: &mut Registry) {
     maze::controllers(registry);
     platformer::controllers(registry);
+    okami_character::controllers(registry);
 }
