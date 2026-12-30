@@ -8,7 +8,7 @@
 //! cargo run -p maze --example rows -- maze.txt
 //! ```
 
-use okami_sim::voxel::VoxelGrid;
+use okami_sim::brush::VoxelGrid;
 use okami_visual::glam::{IVec3, UVec3, Vec3};
 
 fn main() {

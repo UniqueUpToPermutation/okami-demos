@@ -9,7 +9,7 @@ use okami_block::{Block as OkamiBlock, In, Io, Out, Ports};
 use okami_ecs::{Despawn, Entity, Parent, Query, Spawn, Store, WorldTransform};
 use okami_sim::{
     Collider,
-    voxel::{MadeEntity, VOXEL_EVENTS, VoxelChange, VoxelEvents, VoxelGrid, VoxelMade},
+    brush::{MadeEntity, VOXEL_EVENTS, VoxelChange, VoxelEvents, VoxelGrid, BrushOutputs},
 };
 use okami_visual::{
     Transform,
@@ -99,7 +99,7 @@ pub struct BlockBrush {
     #[input(requests = VOXEL_EVENTS)]
     pub events: In<VoxelEvents>,
     #[output]
-    pub made: Out<VoxelMade>,
+    pub made: Out<BrushOutputs>,
     assets: Arc<LevelAssets>,
 }
 
@@ -261,7 +261,7 @@ mod tests {
     use crate::grid::BlockFace;
 
     use okami_ecs::Ecs;
-    use okami_sim::{SimParallel, SimSettings, voxel::VoxelTypes};
+    use okami_sim::{SimParallel, SimSettings, brush::BrushTypes};
     use okami_visual::{
         glam::UVec3,
         okami_asset::{ContentPort, Registry},
@@ -307,7 +307,7 @@ mod tests {
             grid
         };
         let assets = assets();
-        let mut types = VoxelTypes::default();
+        let mut types = BrushTypes::default();
         types.brush(BLOCK, 1, move || BlockBrush::new(assets.clone()));
         let settings = SimSettings { deltas: 1000, fixed_dt: Some(0.1), ..SimSettings::default() };
         let mut sim = okami_sim::workstream_with_parallel(&settings, &ecs, SimParallel::default().with_voxels(types)).unwrap();

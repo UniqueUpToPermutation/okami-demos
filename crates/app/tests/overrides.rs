@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use okami_ecs::Entity;
 use okami_editor::{Session, scene::SceneId};
 use okami_protocol::scene::{ComponentText, EditChange, MadeRef, Pointer, PointerButton, PointerKind, SceneCommand, Snap};
-use okami_sim::voxel::{BrushMade, BrushOverride};
+use okami_sim::brush::{BrushMade, BrushOverride};
 use okami_visual::{Transform, glam::{IVec3, Vec3}, static_mesh::MeshDraw};
 
 struct Maze {

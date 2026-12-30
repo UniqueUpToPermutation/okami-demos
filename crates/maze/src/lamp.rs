@@ -2,7 +2,7 @@
 //! drawn glowing, with a point light just in front of it. A CSG face whose
 //! brush is `{ type = "lamp", color = [1, 0.6, 0.3], intensity = 3 }`.
 
-use okami_sim::{Face, FaceMade, MaterialBrush, voxel::MadeEntity};
+use okami_sim::{Face, FaceMade, MaterialBrush, brush::MadeEntity};
 use okami_visual::{
     Light, Transform,
     glam::Vec3,
