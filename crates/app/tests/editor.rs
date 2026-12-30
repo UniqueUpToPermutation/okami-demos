@@ -118,7 +118,7 @@ fn the_scenes_effects_say_their_settings() {
 /// the scene again, goes on with the particles there are: also when its rate needs more room for them.
 #[test]
 fn an_emitter_has_an_icon_and_keeps_its_particles() {
-    use okami_protocol::scene::{ComponentEdit, Pointer, PointerButton, PointerKind, SceneCommand};
+    use okami_protocol::scene::{EditChange, Pointer, PointerButton, PointerKind, SceneCommand};
 
     let project = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let out = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("emitter-editor-content");
@@ -207,9 +207,8 @@ fn an_emitter_has_an_icon_and_keeps_its_particles() {
     for i in 0..60 {
         let own = format!("rate = {}.0\nvalues = {{ color = [0.4, 0.4, 1.0, 0.6] }}", 400 + i * 20);
         let value = format!("particles = \"particles/smoke.particles.toml\"\n{own}");
-        let edit = ComponentEdit { entity: 1, component: "ParticleEmitter".into(), value: Some(value) };
-        let text = scene(&format!("{}.0", 400 + i * 20), "color = [0.4, 0.4, 1.0, 0.6]");
-        session.command(SceneCommand::Components { text, components: vec![edit] });
+        let edit = EditChange::Set { entity: 1, component: "ParticleEmitter".into(), value };
+        session.command(SceneCommand::Edit { step: i + 1, changes: vec![edit] });
         let image = wait(&mut session, 0.0);
         assert!(smoke(&image) * 2 > smoke(&before), "{i}: {} pixels of smoke, {} before", smoke(&image), smoke(&before));
         assert_eq!(session.entity(1), emitter, "the same entity");
