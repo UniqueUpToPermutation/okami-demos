@@ -4,7 +4,7 @@
 
 use okami_block::{Block, In, Io, Out, Ports};
 use okami_ecs::{Component, Despawn, Entity, Parent, Query, Spawn, Store, WorldTransform};
-use okami_sim::voxel::{BrushMade, MadeKey, PixelGrid};
+use okami_sim::brush::{BrushMade, MadeKey, PixelGrid};
 use okami_sim::{Messages, SIM_STEP, SceneTime, SignalMail, SimStep};
 use okami_visual::{
     InstanceValues, Param, Transform,

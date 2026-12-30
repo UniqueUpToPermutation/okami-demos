@@ -626,7 +626,7 @@ body = { op = "smoothstep", low = 0.4, high = 0.43, x = { op = "distance", a = "
 shape = { op = "sub", a = 1.0, b = { op = "mul", a = "head", b = "body" } }
 
 [generators.player.outputs.material]
-kind = "material"
+op = "material"
 domain = "sprite"
 blend = "alpha"
 color = "vertex_color.rgb"
@@ -637,7 +637,7 @@ opacity = { op = "mul", a = "shape", b = "vertex_color.a" }
 # The background: one dark blue.
 
 [generators.sky.outputs.material]
-kind = "material"
+op = "material"
 domain = "sky"
 color = [0.008, 0.01, 0.025]
 
@@ -646,7 +646,7 @@ color = [0.008, 0.01, 0.025]
 # A card's frame: the sprite's own colour, which the menu changes.
 
 [generators.frame.outputs.material]
-kind = "material"
+op = "material"
 domain = "sprite"
 blend = "opaque"
 color = "vertex_color"
@@ -659,7 +659,7 @@ color = "vertex_color"
 fill = { op = "clamp", x = { op = "add", a = "text_distance", b = 0.5 }, low = 0.0, high = 1.0 }
 
 [generators.text.outputs.material]
-kind = "material"
+op = "material"
 domain = "text"
 blend = "alpha"
 color = "vertex_color.rgb"
@@ -673,7 +673,7 @@ opacity = { op = "mul", a = "fill", b = "vertex_color.a" }
 image = { type = "texture", default = "menu/level.png" }
 
 [generators.blocks.outputs.material]
-kind = "material"
+op = "material"
 domain = "sprite"
 blend = "opaque"
 color = { op = "mul", a = { op = "sample", texture = "image", uv = "uv" }, b = "vertex_color" }
@@ -686,7 +686,7 @@ color = { op = "mul", a = { op = "sample", texture = "image", uv = "uv" }, b = "
 image = { type = "texture", default = "menu/platformer.png" }
 
 [generators.platformer.outputs.material]
-kind = "material"
+op = "material"
 domain = "sprite"
 blend = "opaque"
 color = { op = "mul", a = { op = "sample", texture = "image", uv = "uv" }, b = "vertex_color" }
@@ -699,7 +699,7 @@ color = { op = "mul", a = { op = "sample", texture = "image", uv = "uv" }, b = "
 image = { type = "texture", default = "menu/maze.png" }
 
 [generators.maze.outputs.material]
-kind = "material"
+op = "material"
 domain = "sprite"
 blend = "opaque"
 color = { op = "mul", a = { op = "sample", texture = "image", uv = "uv" }, b = "vertex_color" }
@@ -712,7 +712,7 @@ color = { op = "mul", a = { op = "sample", texture = "image", uv = "uv" }, b = "
 image = { type = "texture", default = "menu/csg.png" }
 
 [generators.csg.outputs.material]
-kind = "material"
+op = "material"
 domain = "sprite"
 blend = "opaque"
 color = { op = "mul", a = { op = "sample", texture = "image", uv = "uv" }, b = "vertex_color" }
@@ -724,7 +724,7 @@ color = { op = "mul", a = { op = "sample", texture = "image", uv = "uv" }, b = "
 image = { type = "texture", default = "menu/particles.png" }
 
 [generators.particles.outputs.material]
-kind = "material"
+op = "material"
 domain = "sprite"
 blend = "opaque"
 color = { op = "mul", a = { op = "sample", texture = "image", uv = "uv" }, b = "vertex_color" }

@@ -115,6 +115,6 @@ prefab = "prefabs/back_to_menu.prefab.toml"
 # so a gradient by direction would be one colour anyway).
 
 [generators.sky.outputs.material]
-kind = "material"
+op = "material"
 domain = "sky"
 color = [0.42, 0.68, 0.95]

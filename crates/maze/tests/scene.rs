@@ -4,7 +4,7 @@
 
 use std::collections::{HashSet, VecDeque};
 
-use okami_sim::voxel::{BrushSets, PaintedVoxels, VoxelGrid};
+use okami_sim::brush::{BrushSets, PaintedVoxels, VoxelGrid};
 use okami_visual::glam::IVec3;
 
 fn scene() -> toml::Table {

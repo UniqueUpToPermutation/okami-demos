@@ -9,7 +9,7 @@ use std::{fs, path::{Path, PathBuf}, thread, time::Duration};
 
 use okami_editor::Session;
 use okami_protocol::scene::SceneCommand;
-use okami_sim::voxel::{PaintedPixels, PixelGrid};
+use okami_sim::brush::{PaintedPixels, PixelGrid};
 use okami_visual::glam::{IVec2, Vec3};
 
 fn key(session: &mut Session, key: &str, pressed: bool) {

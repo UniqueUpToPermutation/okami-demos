@@ -19,7 +19,7 @@ rings = { op = "functions/rings", began = "began", size = "size", speed = "speed
 what = { text = "Rings spreading from the middle, one every `apart`, fading towards the sprite's edge. The game says when they began." }
 
 [generators.rings.outputs.material]
-kind = "material"
+op = "material"
 domain = "sprite"
 blend = "alpha"
 color = "tint"

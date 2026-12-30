@@ -5,6 +5,6 @@
 what = { text = "A level block: a unit cube, lit, in the draw's colour." }
 
 [generators.block.outputs.material]
-kind = "material"
+op = "material"
 domain = "mesh"
 color = { op = "engine:functions/lambert", base_color = "vertex_color.rgb" }

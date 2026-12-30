@@ -10,6 +10,6 @@ lit  = { op = "engine:functions/blinn_phong", base_color = "vertex_color.rgb", s
 rim  = { op = "pow", a = { op = "sub", a = 1.0, b = { op = "max", a = { op = "dot", a = "world_normal", b = "view_dir" }, b = 0.0 } }, b = 3.0 }
 
 [generators.player.outputs.material]
-kind = "material"
+op = "material"
 domain = "mesh"
 color = { op = "add", a = "lit", b = { op = "mul", a = "vertex_color.rgb", b = { op = "add", a = 0.15, b = "rim" } } }

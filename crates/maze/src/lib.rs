@@ -79,10 +79,10 @@ pub const SET: &str = "maze";
 
 /// A brush type's icon in the scene editor's palette: its cell of
 /// `content/icons/maze.png` (4 × 2 icons of 64 pixels).
-fn icon(kind: &str) -> Option<okami_sim::voxel::BrushIcon> {
+fn icon(kind: &str) -> Option<okami_sim::brush::BrushIcon> {
     const ORDER: [&str; 7] = ["wall", "curb", "ledge", "plateau", "goal", "elevator", "crate"];
     let at = ORDER.iter().position(|k| *k == kind)? as u32;
-    Some(okami_sim::voxel::BrushIcon::image("icons/maze.png").cell(at % 4, at / 4, 4, 2))
+    Some(okami_sim::brush::BrushIcon::image("icons/maze.png").cell(at % 4, at / 4, 4, 2))
 }
 
 /// The components scene files can hold.

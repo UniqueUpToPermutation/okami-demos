@@ -14,7 +14,7 @@ color      = { type = "vec4", default = [0.16, 0.17, 0.2, 0.5] }
 end_color  = { type = "vec4", default = [0.1, 0.11, 0.14, 0.0] }
 
 [generators.smoke.outputs.particles]
-kind = "particles"
+op = "particles"
 rate = 18.0
 lifetime = [3.0, 4.5]
 material = "particles/puff.material.toml"

@@ -10,7 +10,7 @@ use okami_block::{Block, In, Io, Out, Ports};
 use okami_ecs::{Changed, Query, Server};
 use okami_sim::{
     Collider, KinematicBody,
-    voxel::{BrushSets, BuildChunk, MadeEntity, VOXEL_EVENTS, VoxelChange, VoxelEvents, VoxelGrid, VoxelMade},
+    brush::{BrushSets, BuildChunk, MadeEntity, VOXEL_EVENTS, VoxelChange, VoxelEvents, VoxelGrid, BrushOutputs},
 };
 use okami_visual::{
     Transform,
@@ -188,7 +188,7 @@ pub struct MazeBrush {
     #[input]
     pub changed: In<Changed<Maze>>,
     #[output]
-    pub made: Out<VoxelMade>,
+    pub made: Out<BrushOutputs>,
     kind: Arc<str>,
     assets: MazeAssets,
 }
@@ -253,8 +253,8 @@ impl Block for MazeBrush {
             let Some(id) = brushes.palette.id_of(&self.kind) else { continue };
             for (cell, _) in voxels.cells.painted().filter(|(_, n)| *n == id) {
                 if !created.contains(&(grid, cell)) {
-                    let key = okami_sim::voxel::MadeKey::Cell(cell);
-                    made.push(okami_sim::voxel::Made { grid, key, entities: self.make(maze, voxels, cell) });
+                    let key = okami_sim::brush::MadeKey::Cell(cell);
+                    made.push(okami_sim::brush::Made { grid, key, entities: self.make(maze, voxels, cell) });
                 }
             }
         }
