@@ -54,22 +54,30 @@ tonemap = "aces"
 name = "meadow"
 [entity.Transform]
 [entity.Csg]
-brush = { type = "material", material = "#grass.material", uv = { scale = 4.0 } }
+brush = 1
+palette.1 = { type = "material", material = "#grass.material", uv = { scale = 4.0 } }
 
 [[entity]]
 name = "ground"
 parent = "meadow"
 [entity.Transform]
 translation = [0, -0.25, 0]
-[entity.CsgShape]
-shape = { box = { size = [40, 0.5, 40] } }
+[entity.Csg]
+[entity.Points]
+positions = [[-20, -0.25, -20], [20, -0.25, -20], [-20, 0.25, -20], [20, 0.25, -20], [-20, -0.25, 20], [20, -0.25, 20], [-20, 0.25, 20], [20, 0.25, 20]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
 
 # Stone: the ring round the campfire, the fountain's basin (hollowed out), the brazier.
 [[entity]]
 name = "stones"
 [entity.Transform]
 [entity.Csg]
-brush = { type = "material", material = "#stone.material", uv = { scale = 1.0 } }
+brush = 1
+palette.1 = { type = "material", material = "#stone.material", uv = { scale = 1.0 } }
 
 [[entity]]
 name = "stone 1"
@@ -77,8 +85,14 @@ parent = "stones"
 [entity.Transform]
 translation = [0.936, 0.08, 0.165]
 rotation_degrees = [0, -30, 8]
-[entity.CsgShape]
-shape = { box = { size = [0.3, 0.3, 0.24] } }
+[entity.Csg]
+[entity.Points]
+positions = [[-0.15, -0.15, -0.12], [0.15, -0.15, -0.12], [-0.15, 0.15, -0.12], [0.15, 0.15, -0.12], [-0.15, -0.15, 0.12], [0.15, -0.15, 0.12], [-0.15, 0.15, 0.12], [0.15, 0.15, 0.12]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
 
 [[entity]]
 name = "stone 2"
@@ -86,8 +100,14 @@ parent = "stones"
 [entity.Transform]
 translation = [0.545, 0.08, 0.778]
 rotation_degrees = [0, -75, 8]
-[entity.CsgShape]
-shape = { box = { size = [0.3, 0.3, 0.24] } }
+[entity.Csg]
+[entity.Points]
+positions = [[-0.15, -0.15, -0.12], [0.15, -0.15, -0.12], [-0.15, 0.15, -0.12], [0.15, 0.15, -0.12], [-0.15, -0.15, 0.12], [0.15, -0.15, 0.12], [-0.15, 0.15, 0.12], [0.15, 0.15, 0.12]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
 
 [[entity]]
 name = "stone 3"
@@ -95,8 +115,14 @@ parent = "stones"
 [entity.Transform]
 translation = [-0.165, 0.08, 0.936]
 rotation_degrees = [0, -120, 8]
-[entity.CsgShape]
-shape = { box = { size = [0.3, 0.3, 0.24] } }
+[entity.Csg]
+[entity.Points]
+positions = [[-0.15, -0.15, -0.12], [0.15, -0.15, -0.12], [-0.15, 0.15, -0.12], [0.15, 0.15, -0.12], [-0.15, -0.15, 0.12], [0.15, -0.15, 0.12], [-0.15, 0.15, 0.12], [0.15, 0.15, 0.12]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
 
 [[entity]]
 name = "stone 4"
@@ -104,8 +130,14 @@ parent = "stones"
 [entity.Transform]
 translation = [-0.778, 0.08, 0.545]
 rotation_degrees = [0, -165, 8]
-[entity.CsgShape]
-shape = { box = { size = [0.3, 0.3, 0.24] } }
+[entity.Csg]
+[entity.Points]
+positions = [[-0.15, -0.15, -0.12], [0.15, -0.15, -0.12], [-0.15, 0.15, -0.12], [0.15, 0.15, -0.12], [-0.15, -0.15, 0.12], [0.15, -0.15, 0.12], [-0.15, 0.15, 0.12], [0.15, 0.15, 0.12]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
 
 [[entity]]
 name = "stone 5"
@@ -113,8 +145,14 @@ parent = "stones"
 [entity.Transform]
 translation = [-0.936, 0.08, -0.165]
 rotation_degrees = [0, -210, 8]
-[entity.CsgShape]
-shape = { box = { size = [0.3, 0.3, 0.24] } }
+[entity.Csg]
+[entity.Points]
+positions = [[-0.15, -0.15, -0.12], [0.15, -0.15, -0.12], [-0.15, 0.15, -0.12], [0.15, 0.15, -0.12], [-0.15, -0.15, 0.12], [0.15, -0.15, 0.12], [-0.15, 0.15, 0.12], [0.15, 0.15, 0.12]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
 
 [[entity]]
 name = "stone 6"
@@ -122,8 +160,14 @@ parent = "stones"
 [entity.Transform]
 translation = [-0.545, 0.08, -0.778]
 rotation_degrees = [0, -255, 8]
-[entity.CsgShape]
-shape = { box = { size = [0.3, 0.3, 0.24] } }
+[entity.Csg]
+[entity.Points]
+positions = [[-0.15, -0.15, -0.12], [0.15, -0.15, -0.12], [-0.15, 0.15, -0.12], [0.15, 0.15, -0.12], [-0.15, -0.15, 0.12], [0.15, -0.15, 0.12], [-0.15, 0.15, 0.12], [0.15, 0.15, 0.12]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
 
 [[entity]]
 name = "stone 7"
@@ -131,8 +175,14 @@ parent = "stones"
 [entity.Transform]
 translation = [0.165, 0.08, -0.936]
 rotation_degrees = [0, -300, 8]
-[entity.CsgShape]
-shape = { box = { size = [0.3, 0.3, 0.24] } }
+[entity.Csg]
+[entity.Points]
+positions = [[-0.15, -0.15, -0.12], [0.15, -0.15, -0.12], [-0.15, 0.15, -0.12], [0.15, 0.15, -0.12], [-0.15, -0.15, 0.12], [0.15, -0.15, 0.12], [-0.15, 0.15, 0.12], [0.15, 0.15, 0.12]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
 
 [[entity]]
 name = "stone 8"
@@ -140,65 +190,108 @@ parent = "stones"
 [entity.Transform]
 translation = [0.778, 0.08, -0.545]
 rotation_degrees = [0, -345, 8]
-[entity.CsgShape]
-shape = { box = { size = [0.3, 0.3, 0.24] } }
+[entity.Csg]
+[entity.Points]
+positions = [[-0.15, -0.15, -0.12], [0.15, -0.15, -0.12], [-0.15, 0.15, -0.12], [0.15, 0.15, -0.12], [-0.15, -0.15, 0.12], [0.15, -0.15, 0.12], [-0.15, 0.15, 0.12], [0.15, 0.15, 0.12]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
 
 [[entity]]
 name = "basin"
 parent = "stones"
 [entity.Transform]
 translation = [3.6, 0.25, -0.6]
-[entity.CsgShape]
-shape = { box = { size = [2.6, 0.5, 2.6] } }
+[entity.Csg]
+[entity.Points]
+positions = [[-1.3, -0.25, -1.3], [1.3, -0.25, -1.3], [-1.3, 0.25, -1.3], [1.3, 0.25, -1.3], [-1.3, -0.25, 1.3], [1.3, -0.25, 1.3], [-1.3, 0.25, 1.3], [1.3, 0.25, 1.3]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
 
 [[entity]]
 name = "hollow"
 parent = "stones"
 [entity.Transform]
 translation = [3.6, 0.4, -0.6]
-[entity.CsgShape]
-shape = { box = { size = [2.2, 0.5, 2.2] } }
+[entity.Csg]
 op = "subtract"
+[entity.Points]
+positions = [[-1.1, -0.25, -1.1], [1.1, -0.25, -1.1], [-1.1, 0.25, -1.1], [1.1, 0.25, -1.1], [-1.1, -0.25, 1.1], [1.1, -0.25, 1.1], [-1.1, 0.25, 1.1], [1.1, 0.25, 1.1]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
 
 [[entity]]
 name = "spout"
 parent = "stones"
 [entity.Transform]
 translation = [3.6, 0.45, -0.6]
-[entity.CsgShape]
-shape = { box = { size = [0.3, 0.9, 0.3] } }
+[entity.Csg]
+[entity.Points]
+positions = [[-0.15, -0.45, -0.15], [0.15, -0.45, -0.15], [-0.15, 0.45, -0.15], [0.15, 0.45, -0.15], [-0.15, -0.45, 0.15], [0.15, -0.45, 0.15], [-0.15, 0.45, 0.15], [0.15, 0.45, 0.15]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
 
 [[entity]]
 name = "foot"
 parent = "stones"
 [entity.Transform]
 translation = [-3.4, 0.35, 0.4]
-[entity.CsgShape]
-shape = { box = { size = [0.3, 0.7, 0.3] } }
+[entity.Csg]
+[entity.Points]
+positions = [[-0.15, -0.35, -0.15], [0.15, -0.35, -0.15], [-0.15, 0.35, -0.15], [0.15, 0.35, -0.15], [-0.15, -0.35, 0.15], [0.15, -0.35, 0.15], [-0.15, 0.35, 0.15], [0.15, 0.35, 0.15]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
 
 [[entity]]
 name = "bowl"
 parent = "stones"
 [entity.Transform]
 translation = [-3.4, 0.8, 0.4]
-[entity.CsgShape]
-shape = { box = { size = [0.9, 0.3, 0.9] } }
+[entity.Csg]
+[entity.Points]
+positions = [[-0.45, -0.15, -0.45], [0.45, -0.15, -0.45], [-0.45, 0.15, -0.45], [0.45, 0.15, -0.45], [-0.45, -0.15, 0.45], [0.45, -0.15, 0.45], [-0.45, 0.15, 0.45], [0.45, 0.15, 0.45]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
 
 [[entity]]
 name = "bowl hollow"
 parent = "stones"
 [entity.Transform]
 translation = [-3.4, 0.92, 0.4]
-[entity.CsgShape]
-shape = { box = { size = [0.66, 0.2, 0.66] } }
+[entity.Csg]
 op = "subtract"
+[entity.Points]
+positions = [[-0.33, -0.1, -0.33], [0.33, -0.1, -0.33], [-0.33, 0.1, -0.33], [0.33, 0.1, -0.33], [-0.33, -0.1, 0.33], [0.33, -0.1, 0.33], [-0.33, 0.1, 0.33], [0.33, 0.1, 0.33]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
 
 # The campfire's logs.
 [[entity]]
 name = "logs"
 [entity.Transform]
 [entity.Csg]
-brush = { type = "material", material = "#wood.material", uv = { scale = 0.5 } }
+brush = 1
+palette.1 = { type = "material", material = "#wood.material", uv = { scale = 0.5 } }
 
 [[entity]]
 name = "log 1"
@@ -206,8 +299,14 @@ parent = "logs"
 [entity.Transform]
 translation = [0, 0.1, 0]
 rotation_degrees = [0, 20, 6]
-[entity.CsgShape]
-shape = { box = { size = [1.3, 0.16, 0.16] } }
+[entity.Csg]
+[entity.Points]
+positions = [[-0.65, -0.08, -0.08], [0.65, -0.08, -0.08], [-0.65, 0.08, -0.08], [0.65, 0.08, -0.08], [-0.65, -0.08, 0.08], [0.65, -0.08, 0.08], [-0.65, 0.08, 0.08], [0.65, 0.08, 0.08]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
 
 [[entity]]
 name = "log 2"
@@ -215,8 +314,14 @@ parent = "logs"
 [entity.Transform]
 translation = [0, 0.17, 0]
 rotation_degrees = [0, 80, 6]
-[entity.CsgShape]
-shape = { box = { size = [1.3, 0.16, 0.16] } }
+[entity.Csg]
+[entity.Points]
+positions = [[-0.65, -0.08, -0.08], [0.65, -0.08, -0.08], [-0.65, 0.08, -0.08], [0.65, 0.08, -0.08], [-0.65, -0.08, 0.08], [0.65, -0.08, 0.08], [-0.65, 0.08, 0.08], [0.65, 0.08, 0.08]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
 
 [[entity]]
 name = "log 3"
@@ -224,57 +329,92 @@ parent = "logs"
 [entity.Transform]
 translation = [0, 0.24000000000000002, 0]
 rotation_degrees = [0, 140, 6]
-[entity.CsgShape]
-shape = { box = { size = [1.3, 0.16, 0.16] } }
+[entity.Csg]
+[entity.Points]
+positions = [[-0.65, -0.08, -0.08], [0.65, -0.08, -0.08], [-0.65, 0.08, -0.08], [0.65, 0.08, -0.08], [-0.65, -0.08, 0.08], [0.65, -0.08, 0.08], [-0.65, 0.08, 0.08], [0.65, 0.08, 0.08]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
 
 # The water in the basin.
 [[entity]]
 name = "pool"
 [entity.Transform]
 [entity.Csg]
-brush = { type = "material", material = "#water.material", uv = { scale = 1.0 } }
+brush = 1
+palette.1 = { type = "material", material = "#water.material", uv = { scale = 1.0 } }
 
 [[entity]]
 name = "water"
 parent = "pool"
 [entity.Transform]
 translation = [3.6, 0.17, -0.6]
-[entity.CsgShape]
-shape = { box = { size = [2.2, 0.3, 2.2] } }
+[entity.Csg]
+[entity.Points]
+positions = [[-1.1, -0.15, -1.1], [1.1, -0.15, -1.1], [-1.1, 0.15, -1.1], [1.1, 0.15, -1.1], [-1.1, -0.15, 1.1], [1.1, -0.15, 1.1], [-1.1, 0.15, 1.1], [1.1, 0.15, 1.1]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
 
 # The hut: a door cut out, lit from inside; a roof of two wedges; a chimney.
 [[entity]]
 name = "hut"
 [entity.Transform]
 [entity.Csg]
-brush = { type = "material", material = "#wood.material", uv = { scale = 1.2 } }
+brush = 1
+palette.1 = { type = "material", material = "#wood.material", uv = { scale = 1.2 } }
+palette.2 = { type = "material", material = "#glow.material", uv = { scale = 1 } }
+palette.3 = { type = "material", material = "#roof.material", uv = { scale = 1 } }
+palette.4 = { type = "material", material = "#stone.material", uv = { scale = 1 } }
 
 [[entity]]
 name = "walls"
 parent = "hut"
 [entity.Transform]
 translation = [-3.2, 0.9, -4.2]
-[entity.CsgShape]
-shape = { box = { size = [3, 1.8, 2.4] } }
+[entity.Csg]
+[entity.Points]
+positions = [[-1.5, -0.9, -1.2], [1.5, -0.9, -1.2], [-1.5, 0.9, -1.2], [1.5, 0.9, -1.2], [-1.5, -0.9, 1.2], [1.5, -0.9, 1.2], [-1.5, 0.9, 1.2], [1.5, 0.9, 1.2]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
 
 [[entity]]
 name = "door"
 parent = "hut"
 [entity.Transform]
 translation = [-3.2, 0.6, -3.1]
-[entity.CsgShape]
-shape = { box = { size = [0.8, 1.2, 0.6] } }
+[entity.Csg]
 op = "subtract"
-faces.back = { type = "material", material = "#glow.material", uv = { scale = 1.0 } }
+[entity.Points]
+positions = [[-0.4, -0.6, -0.3], [0.4, -0.6, -0.3], [-0.4, 0.6, -0.3], [0.4, 0.6, -0.3], [-0.4, -0.6, 0.3], [0.4, -0.6, 0.3], [-0.4, 0.6, 0.3], [0.4, 0.6, 0.3]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
+brush = [0, 0, 0, 0, 0, 2]
 
 [[entity]]
 name = "roof front"
 parent = "hut"
 [entity.Transform]
 translation = [-3.2, 2.3, -3.5]
-[entity.CsgShape]
-shape = { wedge = { size = [3.5, 1.0, 1.4] } }
-faces.slope = { type = "material", material = "#roof.material", uv = { scale = 1.0 } }
+[entity.Csg]
+[entity.Points]
+positions = [[-1.75, -0.5, 0.7], [1.75, -0.5, 0.7], [-1.75, -0.5, -0.7], [1.75, -0.5, -0.7], [-1.75, 0.5, -0.7], [1.75, 0.5, -0.7]]
+[entity.EdgeTopology]
+edges = [[2, 3], [3, 1], [1, 0], [0, 2], [4, 5], [5, 3], [2, 4], [1, 5], [4, 0]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 1, 12], [5, 14, 9, 16], [13, 7, 17], [3, 11, 15]]
+names = ["bottom", "back", "slope", "left", "right"]
+brush = [0, 0, 3, 0, 0]
 
 [[entity]]
 name = "roof back"
@@ -282,22 +422,30 @@ parent = "hut"
 [entity.Transform]
 translation = [-3.2, 2.3, -4.9]
 rotation_degrees = [0, 180, 0]
-[entity.CsgShape]
-shape = { wedge = { size = [3.5, 1.0, 1.4] } }
-faces.slope = { type = "material", material = "#roof.material", uv = { scale = 1.0 } }
+[entity.Csg]
+[entity.Points]
+positions = [[-1.75, -0.5, 0.7], [1.75, -0.5, 0.7], [-1.75, -0.5, -0.7], [1.75, -0.5, -0.7], [-1.75, 0.5, -0.7], [1.75, 0.5, -0.7]]
+[entity.EdgeTopology]
+edges = [[2, 3], [3, 1], [1, 0], [0, 2], [4, 5], [5, 3], [2, 4], [1, 5], [4, 0]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 1, 12], [5, 14, 9, 16], [13, 7, 17], [3, 11, 15]]
+names = ["bottom", "back", "slope", "left", "right"]
+brush = [0, 0, 3, 0, 0]
 
 [[entity]]
 name = "chimney"
 parent = "hut"
 [entity.Transform]
 translation = [-2.3, 2.6, -4.7]
-[entity.CsgShape]
-shape = { box = { size = [0.5, 1.6, 0.5] } }
-faces.front = { type = "material", material = "#stone.material", uv = { scale = 1.0 } }
-faces.back = { type = "material", material = "#stone.material", uv = { scale = 1.0 } }
-faces.left = { type = "material", material = "#stone.material", uv = { scale = 1.0 } }
-faces.right = { type = "material", material = "#stone.material", uv = { scale = 1.0 } }
-faces.top = { type = "material", material = "#stone.material", uv = { scale = 1.0 } }
+[entity.Csg]
+[entity.Points]
+positions = [[-0.25, -0.8, -0.25], [0.25, -0.8, -0.25], [-0.25, 0.8, -0.25], [0.25, 0.8, -0.25], [-0.25, -0.8, 0.25], [0.25, -0.8, 0.25], [-0.25, 0.8, 0.25], [0.25, 0.8, 0.25]]
+[entity.EdgeTopology]
+edges = [[6, 7], [7, 3], [3, 2], [2, 6], [0, 1], [1, 5], [5, 4], [4, 0], [4, 6], [2, 0], [1, 3], [7, 5]]
+[entity.FaceTopology]
+faces = [[0, 2, 4, 6], [8, 10, 12, 14], [16, 7, 18, 15], [20, 3, 22, 11], [13, 23, 1, 17], [5, 21, 9, 19]]
+names = ["top", "bottom", "left", "right", "front", "back"]
+brush = [4, 0, 4, 4, 4, 4]
 
 # ------------------------------------------------------------------------
 # What gives off particles, and the lights that go with them.

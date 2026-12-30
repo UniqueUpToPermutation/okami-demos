@@ -14,7 +14,7 @@ use maze::components::{Chase, Falls, Shuttle, Walker};
 use okami_core::Key;
 use okami_ecs::{Disabled, Entity, PlayedBy, Role, World};
 use okami_examples::headless::Headless;
-use okami_sim::{CHANGE_SCENE, ChangeScene, KinematicMotion, Prediction, voxel::VoxelGrid};
+use okami_sim::{CHANGE_SCENE, ChangeScene, KinematicMotion, Prediction, brush::VoxelGrid};
 use okami_visual::{glam::{IVec3, Vec3}, okami_asset::Transform};
 
 const SIZE: (u32, u32) = (640, 360);

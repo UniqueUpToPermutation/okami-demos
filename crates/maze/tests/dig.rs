@@ -7,7 +7,7 @@ use std::{path::PathBuf, thread, time::Duration};
 
 use okami_editor::Session;
 use okami_protocol::scene::SceneCommand;
-use okami_sim::voxel::VoxelGrid;
+use okami_sim::brush::VoxelGrid;
 use okami_visual::glam::{IVec3, Vec3};
 
 /// A key pressed and let go, with frames (each a step of the play) after.

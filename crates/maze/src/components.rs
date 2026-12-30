@@ -67,9 +67,9 @@ impl Default for Maze {
 }
 
 /// The maze's chunks are built after `rebuild_after` edits.
-impl okami_sim::voxel::ChunkSettings for Maze {
-    fn policy(&self) -> okami_sim::voxel::ChunkPolicy {
-        okami_sim::voxel::ChunkPolicy { rebuild_after: self.rebuild_after }
+impl okami_sim::brush::ChunkSettings for Maze {
+    fn policy(&self) -> okami_sim::brush::ChunkPolicy {
+        okami_sim::brush::ChunkPolicy { rebuild_after: self.rebuild_after }
     }
 }
 

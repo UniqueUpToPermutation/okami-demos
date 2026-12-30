@@ -2312,6 +2312,7 @@ dependencies = [
  "okami-asset",
  "okami-behaviour",
  "okami-block",
+ "okami-geometry",
  "serde",
  "thiserror 2.0.21",
  "toml",
@@ -2389,6 +2390,7 @@ version = "0.1.0"
 dependencies = [
  "earcut",
  "glam 0.34.2",
+ "serde",
 ]
 
 [[package]]

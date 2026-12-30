@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use okami_core::Key;
 use okami_ecs::{Component, Entity, Name, World, WorldTransform};
 use okami_examples::headless::{Headless, Pace, STEP};
-use okami_sim::voxel::{BrushMade, PixelGrid};
+use okami_sim::brush::{BrushMade, PixelGrid};
 use okami_sim::{KinematicBody, KinematicMotion, PLAYERS, PlayerChange, SceneTime};
 use okami_visual::{Transform, glam::Vec3, sprite::SpriteDraw};
 use platformer::components::{Goal, Runner};

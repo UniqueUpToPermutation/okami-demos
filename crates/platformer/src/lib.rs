@@ -32,7 +32,7 @@ pub mod signals;
 
 use okami_engine::ModuleError;
 use okami_sim::Game;
-use okami_sim::voxel::{MadeEntity, PixelEvent, Tile};
+use okami_sim::brush::{MadeEntity, PixelEvent, Tile};
 use okami_visual::okami_asset::{Asset, ContentPort, Material, Resource, registry};
 
 use components::{Coin, Goal, Hazard};
@@ -113,7 +113,7 @@ fn register_components() -> Result<(), ModuleError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use okami_sim::voxel::PixelGrid;
+    use okami_sim::brush::PixelGrid;
     use okami_visual::glam::{IVec2, UVec2, Vec2};
 
     /// The tiles, in the atlas's order: the palette's 1 to 6.

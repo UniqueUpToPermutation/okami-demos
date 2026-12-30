@@ -13,7 +13,7 @@
 
 use okami_block::{Block, In, Io, Out, Ports};
 use okami_ecs::{Parent, Query, WorldTransform};
-use okami_sim::voxel::VoxelGrid;
+use okami_sim::brush::VoxelGrid;
 use okami_sim::{KinematicBody, Messages, PLAYER_INPUT, PlayerSignals, SignalMail};
 use okami_visual::{
     DebugDraw,
