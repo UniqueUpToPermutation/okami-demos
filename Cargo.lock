@@ -176,6 +176,7 @@ dependencies = [
  "maze",
  "menu",
  "okami-block",
+ "okami-character",
  "okami-content",
  "okami-core",
  "okami-ecs",

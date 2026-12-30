@@ -2,8 +2,9 @@
 
 An okami project holding demos of the engine: **blocks**, a puzzle game,
 **maze**, a character walked around a block maze, a room made of **CSG**
-shapes to walk around in, **platformer**, a 2D platformer, and
-**particles**, a camp at night to look at.
+shapes to walk around in, **platformer**, a 2D platformer,
+**particles**, a camp at night to look at, and **first person**, okami's
+first person character in a small course.
 
 **Download:** the newest build for Windows, macOS (Apple silicon) and Linux is under
 [Releases](https://github.com/UniqueUpToPermutation/okami-demos/releases/latest):
@@ -238,6 +239,14 @@ a chimney's smoke, a fountain and a wisp. Each effect is a file in `content/part
 campfire's, with colours of its own (`values`). `embers` is moved by a WGSL function of its own
 (`embers_update.wgsl`), the others by the engine's. In VS Code an effect opens in the inspector, playing, and the
 scene's play in the scene editor without ▶. (How they work: okami's `docs/design/particles.md`.)
+
+## first person
+
+okami's own first person character (its `docs/design/first-person.md`), in a small course
+(`content/scenes/first_person.scene.toml`): stairs, a ramp, crates to jump up, a passage to crouch
+through. WASD and the mouse, Space jumps, Ctrl or C crouches. The scene places the
+engine's prefab for each player; how it moves is on their `FirstPerson`, in Properties. In ▶, click
+the viewport to give it the mouse, and Esc takes it back.
 
 ## The project
 

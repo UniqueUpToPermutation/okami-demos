@@ -11,6 +11,7 @@ okami-ui.workspace = true
 okami-content.workspace = true
 okami-visual.workspace = true
 okami-sim.workspace = true
+okami-character.workspace = true
 okami-net.workspace = true
 okami-editor.workspace = true
 # The game: its components and its blocks in the sim.
