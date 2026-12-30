@@ -9,7 +9,7 @@ use std::{fs, path::{Path, PathBuf}, thread, time::Duration};
 
 use okami_editor::Session;
 use okami_protocol::scene::SceneCommand;
-use okami_sim::voxel::PixelGrid;
+use okami_sim::voxel::{PaintedPixels, PixelGrid};
 use okami_visual::glam::{IVec2, Vec3};
 
 fn key(session: &mut Session, key: &str, pressed: bool) {
@@ -76,7 +76,7 @@ fn grounded(session: &Session) -> bool {
 
 fn coin_at(session: &Session, cell: IVec2) -> bool {
     let world = session.world();
-    let grid = world.get::<PixelGrid>(session.all::<PixelGrid>()[0]).unwrap();
+    let grid = PaintedPixels::of(&world, session.all::<PixelGrid>()[0]).unwrap();
     grid.kind_at(cell).is_some_and(|k| &**k == "coin")
 }
 

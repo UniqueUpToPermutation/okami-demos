@@ -162,7 +162,7 @@ says how long you took.
 **The game** (`crates/maze`):
 
 The maze is a **voxel grid** (okami's voxel brushes,
-`.okami/docs/design/brushes.md`): a `VoxelGrid` whose palette names the
+`.okami/docs/design/brushes.md`): a `VoxelGrid`, and the `BrushSets` beside it whose palette names the
 maze's types (wall, curb, ledge, plateau, goal, elevator, crate). Its chunk
 generator makes the floor and the static cells; its brush types make the
 things. Until the scene editor paints grids, draw a maze as text and turn

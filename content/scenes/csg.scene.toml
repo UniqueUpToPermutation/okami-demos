@@ -34,6 +34,9 @@ name = "courtyard"
 [entity.Transform]
 [entity.Csg]
 brush = 1
+collision_layers = ["level"]
+[entity.BrushSets]
+sets = ["lamps"]
 palette.1 = { type = "material", material = "#stone.material", uv = { scale = 2.0 } }
 palette.2 = { type = "material", material = "#tiles.material", uv = { scale = 2.0 } }
 palette.3 = { type = "material", material = "#planks.material", uv = { scale = 2.0, rotation = 90 } }
@@ -42,7 +45,6 @@ palette.5 = { type = "material", material = "#planks.material", uv = { scale = 2
 palette.6 = { type = "lamp", color = [1.0, 0.6, 0.3], intensity = 4.0 }
 palette.7 = { type = "lamp", color = [0.3, 0.6, 1.0], intensity = 4.0 }
 palette.8 = { type = "lamp", color = [0.5, 1.0, 0.5], intensity = 3.0 }
-layers = ["level"]
 
 [[entity]]
 name = "floor"

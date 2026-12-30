@@ -9,7 +9,7 @@ use okami_block::{Block as OkamiBlock, In, Io, Out, Ports};
 use okami_ecs::{Despawn, Entity, Parent, Query, Spawn, Store, WorldTransform};
 use okami_sim::{
     Collider,
-    voxel::{MadeEntity, VOXEL_EVENTS, VoxelChange, VoxelEvents, VoxelGrid, VoxelMade},
+    voxel::{MadeEntity, PaintedVoxels, VOXEL_EVENTS, VoxelChange, VoxelEvents, VoxelMade},
 };
 use okami_visual::{
     Transform,
@@ -69,7 +69,7 @@ pub fn face_name(face: Face) -> &'static str {
 /// its cell, drawn, solid on [`level_layer`]) and a white [`Tile`] with no
 /// goal on each face with no block against it (named by [`face_name`]:
 /// the scene's overrides give them paint and goals).
-pub fn block(voxels: &VoxelGrid, cell: IVec3, assets: &LevelAssets) -> Vec<MadeEntity> {
+pub fn block(voxels: &PaintedVoxels, cell: IVec3, assets: &LevelAssets) -> Vec<MadeEntity> {
     let centre = voxels.centre(cell);
     let mut draw = MeshDraw::new(assets.block_mesh.clone(), assets.block_material.clone());
     draw.color = BLOCK_COLOR;
@@ -258,6 +258,7 @@ impl OkamiBlock for Level {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use okami_sim::voxel::VoxelGrid;
     use crate::grid::BlockFace;
 
     use okami_ecs::Ecs;
@@ -303,7 +304,7 @@ mod tests {
             world.insert(grid, Transform::from_translation(Vec3::splat(-0.5)));
             let mut voxels = VoxelGrid::new(Vec3::ONE, UVec3::splat(8)).with_kind(1, BLOCK);
             voxels.paint(IVec3::ZERO, 1).paint(IVec3::X, 1);
-            world.insert(grid, voxels);
+            voxels.insert(&mut world, grid);
             grid
         };
         let assets = assets();

@@ -1,4 +1,4 @@
-//! A maze drawn as text, as its `VoxelGrid` (TOML to paste under a scene's
+//! A maze drawn as text, as its `VoxelGrid` and `BrushSets` (TOML to paste under a scene's
 //! entity), until the scene editor paints grids: a row per line, the first
 //! row at z 0 running along +x, later rows towards +z; the characters as
 //! `maze::build::legend` reads them (`#` wall, `-` curb, `=` ledge, `H`
@@ -8,7 +8,7 @@
 //! cargo run -p maze --example rows -- maze.txt
 //! ```
 
-use okami_sim::voxel::VoxelGrid;
+use okami_sim::voxel::{PaintedVoxels, VoxelGrid};
 use okami_visual::glam::{IVec3, UVec3, Vec3};
 
 fn main() {
@@ -27,22 +27,22 @@ fn main() {
 const PALETTE: [&str; 7] = ["wall", "curb", "ledge", "plateau", "goal", "elevator", "crate"];
 
 fn grid_toml(text: &str) -> String {
-    let mut grid = VoxelGrid::new(Vec3::ONE, UVec3::new(32, 4, 32));
+    let mut grid = PaintedVoxels::from(VoxelGrid::new(Vec3::ONE, UVec3::new(32, 4, 32)));
     for (i, kind) in PALETTE.iter().enumerate() {
         grid = grid.with_kind(i as u32 + 1, kind);
     }
     for (z, row) in text.lines().enumerate() {
         for (x, c) in row.chars().enumerate() {
             if let Some(kind) = maze::build::legend(c) {
-                let id = grid.palette.id_of(kind).expect("in the palette");
+                let id = grid.brushes.palette.id_of(kind).expect("in the palette");
                 grid.paint(IVec3::new(x as i32, 0, z as i32), id);
             }
         }
     }
     let palette: Vec<String> = PALETTE.iter().enumerate().map(|(i, k)| format!("{} = \"{k}\"", i + 1)).collect();
-    let cells = toml::Value::try_from(&grid).expect("a grid writes")["cells"].as_str().unwrap_or_default().to_owned();
+    let cells = toml::Value::try_from(&grid.grid).expect("a grid writes")["cells"].as_str().unwrap_or_default().to_owned();
     format!(
-        "[entity.VoxelGrid]\ncell = [1, 1, 1]\nchunk = [32, 4, 32]\npalette = {{ {} }}\ncells = \"{cells}\"\n",
+        "[entity.VoxelGrid]\ncell = [1, 1, 1]\nchunk = [32, 4, 32]\ncells = \"{cells}\"\n[entity.BrushSets]\nsets = [\"maze\"]\npalette = {{ {} }}\n",
         palette.join(", ")
     )
 }

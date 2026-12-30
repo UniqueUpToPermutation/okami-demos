@@ -7,8 +7,8 @@ use okami_visual::glam::{Vec3, Vec4};
 use serde::{Deserialize, Serialize};
 
 /// A maze's look and its chunk generator's settings, on the entity of the
-/// maze's `VoxelGrid` (a layer of cells, one unit each; the palette's
-/// types below). Its chunk generator ([`crate::build::chunk`]) makes the
+/// maze's `VoxelGrid` (a layer of cells, one unit each; its `BrushSets`'
+/// palette the types below). Its chunk generator ([`crate::build::chunk`]) makes the
 /// floor and the static cells, runs of the same type merged into the
 /// largest boxes (no seams to catch on); its brush types
 /// ([`crate::build::MazeBrush`]) make the crates, elevators and goal.
@@ -28,8 +28,10 @@ use serde::{Deserialize, Serialize};
 ///
 /// ```toml
 /// [entity.VoxelGrid]
-/// palette = { 1 = "wall", 2 = "crate" }
 /// cells = "…"
+/// [entity.BrushSets]
+/// sets = ["maze"]
+/// palette = { 1 = "wall", 2 = "crate" }
 /// [entity.Maze]
 /// wall_height = 1.4
 /// ```

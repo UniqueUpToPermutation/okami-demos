@@ -7,7 +7,7 @@ use std::{path::PathBuf, thread, time::Duration};
 
 use okami_editor::Session;
 use okami_protocol::scene::SceneCommand;
-use okami_sim::voxel::VoxelGrid;
+use okami_sim::voxel::{PaintedVoxels, VoxelGrid};
 use okami_visual::glam::{IVec3, Vec3};
 
 /// A key pressed and let go, with frames (each a step of the play) after.
@@ -27,10 +27,10 @@ fn frames(session: &mut Session, n: usize) {
 }
 
 /// The maze's grid as played, and where it sits.
-fn grid(session: &Session) -> (VoxelGrid, okami_ecs::WorldTransform) {
+fn grid(session: &Session) -> (PaintedVoxels, okami_ecs::WorldTransform) {
     let entity = session.all::<VoxelGrid>()[0];
     let world = session.world();
-    (world.get::<VoxelGrid>(entity).unwrap().clone(), *world.get::<okami_ecs::WorldTransform>(entity).unwrap())
+    (PaintedVoxels::of(&world, entity).unwrap(), *world.get::<okami_ecs::WorldTransform>(entity).unwrap())
 }
 
 /// Whether a solid box (a collider the maze's generator made) covers `point`.
