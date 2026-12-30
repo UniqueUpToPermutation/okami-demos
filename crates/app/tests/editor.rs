@@ -214,6 +214,15 @@ fn an_emitter_has_an_icon_and_keeps_its_particles() {
         assert!(smoke(&image) * 2 > smoke(&before), "{i}: {} pixels of smoke, {} before", smoke(&image), smoke(&before));
         assert_eq!(session.entity(1), emitter, "the same entity");
     }
+    // Played and stopped: the edited scene stood aside, and its smoke goes on.
+    assert!(session.play(), "it plays");
+    wait(&mut session, 0.1);
+    assert_ne!(session.entity(1), emitter, "a copy plays");
+    session.stop_play();
+    let image = wait(&mut session, 0.0);
+    save("stopped", &image);
+    assert_eq!(session.entity(1), emitter, "the edited one again");
+    assert!(smoke(&image) * 2 > smoke(&before), "after ■: {} pixels of smoke, {} before", smoke(&image), smoke(&before));
     // Smoke this thick doesn't cover the icon.
     assert!(sparks(&before).len() * 10 > found.len() * 9, "{} of {} pixels", sparks(&before).len(), found.len());
 }
