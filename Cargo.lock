@@ -183,6 +183,7 @@ dependencies = [
  "okami-engine",
  "okami-examples",
  "okami-net",
+ "okami-protocol",
  "okami-sim",
  "okami-ui",
  "okami-visual",
@@ -2335,8 +2336,10 @@ dependencies = [
  "okami-sim",
  "okami-visual",
  "okami-vscode",
+ "serde",
  "serde_json",
  "toml",
+ "toml_edit",
 ]
 
 [[package]]
@@ -2387,6 +2390,7 @@ version = "0.1.0"
 dependencies = [
  "earcut",
  "glam 0.34.2",
+ "serde",
 ]
 
 [[package]]
@@ -2429,6 +2433,7 @@ dependencies = [
  "okami-protocol",
  "okami-visual",
  "okami-vscode",
+ "png",
  "rayon",
  "serde",
  "serde_json",
@@ -2439,6 +2444,7 @@ dependencies = [
 name = "okami-protocol"
 version = "0.1.0"
 dependencies = [
+ "okami-animation",
  "serde",
 ]
 

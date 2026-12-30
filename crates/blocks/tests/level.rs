@@ -28,17 +28,18 @@ fn the_levels_grid_makes_its_blocks_and_tiles_painted_as_the_overrides_say() {
     for _ in 0..200 {
         thread::sleep(Duration::from_millis(10));
         session.render().unwrap();
-        tiles = session.world().entities().filter(|&e| session.world().get::<Tile>(e).is_some()).count();
+        tiles = session.all::<Tile>().len();
         if tiles > 0 {
             break;
         }
     }
+    let blocks = session.all::<Block>().len();
+    let (faces, all_tiles) = (session.all::<TileFace>(), session.all::<Tile>());
     let world = session.world();
-    let blocks = world.entities().filter(|&e| world.get::<Block>(e).is_some()).count();
     assert_eq!(blocks, 11, "the grid's eleven blocks, each once");
     let tile = |x: i32, y: i32, z: i32, face: Face| {
         let at = BlockFace { block: okami_visual::glam::IVec3::new(x, y, z), face };
-        let found = world.entities().find(|&e| {
+        let found = faces.iter().copied().find(|&e| {
             let (Some(f), Some(w)) = (world.get::<TileFace>(e), world.get::<WorldTransform>(e)) else { return false };
             f.at(w) == at
         });
@@ -49,12 +50,12 @@ fn the_levels_grid_makes_its_blocks_and_tiles_painted_as_the_overrides_say() {
     assert_eq!(tile(1, 2, -1, Face::PosY).goal, Goal::Blue);
     assert_eq!(tile(0, 0, 0, Face::NegY).goal, Goal::Blue, "underneath");
     assert_eq!(tile(1, 1, -1, Face::PosX), Tile::default(), "a plain face");
-    let painted: Vec<Paint> = world.entities().filter_map(|e| world.get::<Tile>(e)).map(|t| t.paint).collect();
+    let painted: Vec<Paint> = all_tiles.iter().filter_map(|&e| world.get::<Tile>(e)).map(|t| t.paint).collect();
     assert_eq!(tiles, painted.len());
     assert_eq!(tiles, 38, "every open face: the level as it was");
     assert_eq!(painted.iter().filter(|&&p| p == Paint::Blue).count(), 1, "the blue source tile");
     assert_eq!(painted.iter().filter(|&&p| p == Paint::Green).count(), 1, "the green source tile");
-    let goals = world.entities().filter_map(|e| world.get::<Tile>(e)).filter(|t| t.goal != Goal::None).count();
+    let goals = all_tiles.iter().filter_map(|&e| world.get::<Tile>(e)).filter(|t| t.goal != Goal::None).count();
     assert_eq!(goals, 4);
     drop(world);
     session.stop_play();
