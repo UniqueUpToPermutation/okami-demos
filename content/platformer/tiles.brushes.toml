@@ -27,7 +27,10 @@ rows = 4
 7 = { name = "spike", type = "hazard" }
 10 = { name = "flag", type = "goal" }
 
-[generators.tiles.outputs.brushes]
-kind = "brushes"
+[generators.tiles.nodes.set]
+op = "brush_set"
 tiles = "sheet"
 material = "platformer/tile.material.toml"
+
+[generators.tiles.outputs]
+brushes = "set"

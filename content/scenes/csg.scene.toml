@@ -409,7 +409,7 @@ base   = { op = "mix", a = [0.28, 0.26, 0.24], b = [0.66, 0.63, 0.58], t = "bric
 lit    = { op = "engine:functions/lambert", base_color = "base" }
 
 [generators.stone.outputs.material]
-kind = "material"
+op = "material"
 domain = "mesh"
 color = { op = "add", a = "lit.color", b = { op = "mul", a = "base", b = 0.1 } }
 
@@ -422,7 +422,7 @@ base    = { op = "mix", a = [0.5, 0.45, 0.38], b = [0.76, 0.72, 0.64], t = "squa
 lit     = { op = "engine:functions/lambert", base_color = "base" }
 
 [generators.tiles.outputs.material]
-kind = "material"
+op = "material"
 domain = "mesh"
 color = { op = "add", a = "lit.color", b = { op = "mul", a = "base", b = 0.1 } }
 
@@ -435,6 +435,6 @@ base   = { op = "mix", a = [0.25, 0.14, 0.07], b = [0.6, 0.38, 0.2], t = "boards
 lit    = { op = "engine:functions/lambert", base_color = "base" }
 
 [generators.planks.outputs.material]
-kind = "material"
+op = "material"
 domain = "mesh"
 color = { op = "add", a = "lit.color", b = { op = "mul", a = "base", b = 0.1 } }

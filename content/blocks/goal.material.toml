@@ -18,7 +18,7 @@ pulse = { op = "mul", a = { op = "add", a = 0.5, b = { op = "mul", a = "wave", b
 fade  = { op = "sub", a = 1.0, b = { op = "smoothstep", low = 0.7, high = 1.0, x = "r" } }
 
 [generators.goal.outputs.material]
-kind = "material"
+op = "material"
 domain = "mesh"
 blend = "alpha"
 color = "vertex_color.rgb"

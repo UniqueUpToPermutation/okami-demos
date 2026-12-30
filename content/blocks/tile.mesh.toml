@@ -1,4 +1,3 @@
 # A face's tile: a unit cube the game flattens onto the face.
 [generators.tile.outputs.mesh]
-kind = "mesh"
 value = { op = "cube", size = 1.0 }

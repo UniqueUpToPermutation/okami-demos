@@ -12,7 +12,7 @@ texel = { op = "mul", a = { op = "sample", texture = "image", uv = "uv" }, b = "
 what = { text = "A tile: its part of the atlas, tinted by the sprite's colour, cut out where transparent." }
 
 [generators.tile.outputs.material]
-kind = "material"
+op = "material"
 domain = "sprite"
 blend = "opaque"
 color = "texel"

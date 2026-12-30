@@ -9,6 +9,6 @@ what = { text = "A face's tile: lit, plus a little of its own colour so paint re
 lit = { op = "engine:functions/lambert", base_color = "vertex_color.rgb" }
 
 [generators.tile.outputs.material]
-kind = "material"
+op = "material"
 domain = "mesh"
 color = { op = "add", a = "lit", b = { op = "mul", a = "vertex_color.rgb", b = 0.12 } }
