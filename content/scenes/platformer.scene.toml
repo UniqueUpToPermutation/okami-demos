@@ -109,6 +109,16 @@ parent = "level"
 [entity.PrefabInstance]
 prefab = "prefabs/back_to_menu.prefab.toml"
 
+# The win: rings spreading from the flag. Nothing to see until they begin
+# (crates/platformer/src/level.rs says when, and puts them on the flag).
+[[entity]]
+name = "rings"
+parent = "rules"
+[entity.Transform]
+[entity.SpriteDraw]
+material = "platformer/rings.material.toml"
+size = [4.2, 4.2]   # the material has the same `size`
+
 # ------------------------------------------------------------------------
 [generators.sky]
 # A plain sky blue (an orthographic camera looks the same way everywhere,

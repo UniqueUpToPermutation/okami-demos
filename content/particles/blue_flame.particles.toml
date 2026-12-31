@@ -1,0 +1,26 @@
+[generators.blue_flame]
+# The brazier's fire: `flame`, smaller and blue.
+
+[generators.blue_flame.parameters]
+speed      = { type = "vec2", default = [0.8, 1.8] }
+spread     = { type = "f32", default = 14.0 }
+radius     = { type = "f32", default = 0.16 }
+gravity    = { type = "vec3", default = [0.0, 1.2, 0.0] }  # hot air: up
+turbulence = { type = "f32", default = 1.2 }
+
+[generators.blue_flame.outputs.particles]
+op = "particles"
+rate = 90.0
+update = "engine:particles/over_life"
+lifetime = [0.4, 0.9]
+material = "particles/glow.material.toml"
+
+[generators.blue_flame.outputs.particles.tracks]
+size = [
+  { time = 0.0, value = 0.6, interpolation = "linear" },
+  { time = 1.0, value = 0.1, interpolation = "linear" },
+]
+color = [
+  { time = 0.0, value = [0.15, 0.5, 1.0, 0.35], interpolation = "linear" },
+  { time = 1.0, value = [0.25, 0.05, 0.9, 0.0], interpolation = "linear" },
+]

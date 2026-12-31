@@ -9,12 +9,20 @@ radius     = { type = "f32", default = 0.08 }
 gravity    = { type = "vec3", default = [0.18, 0.1, 0.0] }
 drag       = { type = "f32", default = 0.3 }
 turbulence = { type = "f32", default = 0.3 }
-size       = { type = "vec2", default = [0.25, 1.5] }
-color      = { type = "vec4", default = [0.16, 0.17, 0.2, 0.5] }
-end_color  = { type = "vec4", default = [0.1, 0.11, 0.14, 0.0] }
 
 [generators.smoke.outputs.particles]
 op = "particles"
 rate = 18.0
+update = "engine:particles/over_life"
 lifetime = [3.0, 4.5]
 material = "particles/puff.material.toml"
+
+[generators.smoke.outputs.particles.tracks]
+size = [
+  { time = 0.0, value = 0.25, interpolation = "linear" },
+  { time = 1.0, value = 1.5, interpolation = "linear" },
+]
+color = [
+  { time = 0.0, value = [0.16, 0.17, 0.2, 0.5], interpolation = "linear" },
+  { time = 1.0, value = [0.1, 0.11, 0.14, 0.0], interpolation = "linear" },
+]

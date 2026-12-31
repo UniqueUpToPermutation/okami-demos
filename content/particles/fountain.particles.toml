@@ -1,17 +1,25 @@
 [generators.fountain]
 # Thrown up, pulled down by gravity. Moved by the engine's own functions
-# (`engine:particles/start` and `update`), given these:
+# (`engine:particles/start` and `over_life`), given these and its tracks:
 
 [generators.fountain.parameters]
 speed     = { type = "vec2", default = [5.0, 6.0] }
 spread    = { type = "f32", default = 9.0 }
 gravity   = { type = "vec3", default = [0.0, -8.0, 0.0] }
-size      = { type = "vec2", default = [0.14, 0.05] }
-color     = { type = "vec4", default = [0.25, 0.5, 1.0, 0.9] }
-end_color = { type = "vec4", default = [0.1, 0.2, 0.8, 0.3] }
 
 [generators.fountain.outputs.particles]
 op = "particles"
 rate = 400.0
+update = "engine:particles/over_life"
 lifetime = [1.2, 1.5]
 material = "particles/glow.material.toml"
+
+[generators.fountain.outputs.particles.tracks]
+size = [
+  { time = 0.0, value = 0.14, interpolation = "linear" },
+  { time = 1.0, value = 0.05, interpolation = "linear" },
+]
+color = [
+  { time = 0.0, value = [0.25, 0.5, 1.0, 0.9], interpolation = "linear" },
+  { time = 1.0, value = [0.1, 0.2, 0.8, 0.3], interpolation = "linear" },
+]

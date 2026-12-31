@@ -16,7 +16,7 @@ use okami_examples::headless::Headless;
 use okami_sim::{CHANGE_SCENE, ChangeScene, Prediction};
 use okami_core::Key;
 use okami_visual::{glam::{Vec3, Vec4}, okami_asset::Transform, sprite::SpriteDraw};
-use platformer::{components::{Coin, Runner}, level::LevelState};
+use platformer::components::{Coin, Level, Runner};
 
 const SIZE: (u32, u32) = (320, 180);
 
@@ -62,7 +62,7 @@ fn place(game: &Headless, number: u32) -> Option<Vec3> {
 /// How many of the level's coins are taken.
 fn taken(game: &Headless) -> usize {
     let world = game.sim().world();
-    let levels = world.storage::<LevelState>().into_iter().flat_map(|s| s.iter());
+    let levels = world.storage::<Level>().into_iter().flat_map(|s| s.iter());
     levels.map(|(_, level)| level.taken.len()).sum()
 }
 

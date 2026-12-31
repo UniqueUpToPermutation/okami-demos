@@ -4,8 +4,8 @@
 # they're smooth at any `tick_rate`.
 
 [generators.rings.parameters]
-began   = { type = "f32", default = 0.0, per = "instance" } # when, in the scene's time
-size    = { type = "f32", default = 4.2 }  # the sprite's side, in units (`RINGS` in level.rs)
+began   = { type = "f32", default = 1e9, per = "instance" } # when, in the scene's time: never, until the game says (0 to preview it)
+size    = { type = "f32", default = 4.2 }  # the sprite's side, in units (the scene's `rings` has the same)
 speed   = { type = "f32", default = 3.0 }  # units a second
 apart   = { type = "f32", default = 0.7 }  # from one ring to the next, in units
 width   = { type = "f32", default = 0.06 } # a ring's, in units: about a pixel of art

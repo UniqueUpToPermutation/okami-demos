@@ -9,11 +9,13 @@
 //!   generator ([`build::chunk`], settings [`components::Maze`]) makes the
 //!   floor and the static cells merged into boxes, its brush types
 //!   ([`build::MazeBrush`]) the crates, elevators and goal;
-//! - [`walk::Walk`] turns the keys into the [`components::Walker`]'s
-//!   velocity, adds gravity (the game's, not okami's) and turns its body;
-//! - [`players`]: the camera on one's own walker, each in its player's colour;
-//! - [`props::Shuttles`] runs the elevators, [`props::Exit`] watches the goal;
-//! - [`dig::Dig`] digs and builds cells as it's played, by signals to the grid: the
+//! - the rest are behaviours in Rust, each on the entity it's about: [`walk::Walker`]
+//!   turns its player's keys into its velocity, adds gravity (the game's, not okami's) and
+//!   turns its body, [`walk::Falls`] drops the crates;
+//! - [`players`]: the camera on one's own walker ([`players::Chase`]), each in its player's
+//!   colour ([`players::PlayerColor`]);
+//! - [`props::Shuttle`] is an elevator, [`props::Goal`] the way out;
+//! - [`dig::Digger`] digs and builds cells as it's played, by signals to the grid: the
 //!   chunk generator builds the maze again around them;
 //! - [`lamp`]: the `lamp` face brush of CSG objects (`content/scenes/csg.scene.toml`).
 //!
@@ -35,7 +37,7 @@ use okami_engine::ModuleError;
 use okami_sim::Game;
 use okami_visual::okami_asset::{Asset, ContentPort, Material, Mesh, Resource, registry};
 
-/// What the sim runs for the maze: its components and its blocks.
+/// What the sim runs for the maze: its components, brushes and behaviours.
 pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
     register_components()?;
     game.signals::<controller::Signal>();
@@ -60,12 +62,14 @@ pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
     game.chunk_generator::<components::Maze>(move |maze, chunk| build::chunk(maze, chunk, &assets));
     let lamp_glow = glow.clone();
     game.face_brush_type::<lamp::Lamp>("lamp", move |p, face| lamp::make(p, face, &lamp_glow)).set("lamps");
-    game.add("walk", walk::Walk::default);
-    game.add("chase walker", players::ChaseWalker::default);
-    game.add("wear colors", players::WearColors::default);
-    game.add("shuttles", props::Shuttles::default);
-    game.add("exit", props::Exit::default);
-    game.add("dig", dig::Dig::default);
+    game.behaviour::<components::Walker>("Walker")?;
+    game.behaviour::<components::Digger>("Digger")?;
+    game.behaviour::<components::Falls>("Falls")?;
+    game.behaviour::<components::Chase>("Chase")?;
+    game.behaviour::<components::PlayerColor>("PlayerColor")?;
+    game.behaviour::<components::Shuttle>("Shuttle")?;
+    game.behaviour::<components::Goal>("Goal")?;
+    game.behaviour::<components::GoalRing>("GoalRing")?;
     Ok(())
 }
 
@@ -91,16 +95,7 @@ fn register_components() -> Result<(), ModuleError> {
     let mut registry = okami_ecs::ComponentRegistry::global().write().unwrap_or_else(|p| p.into_inner());
     let err = |e: okami_ecs::ComponentError| -> ModuleError { e.to_string().into() };
     registry.add_with_defaults::<Maze>("Maze").map_err(err)?;
-    registry.add_with_defaults::<Walker>("Walker").map_err(err)?;
     registry.add_with_defaults::<Facing>("Facing").map_err(err)?;
-    registry.add_with_defaults::<PlayerColor>("PlayerColor").map_err(err)?;
-    registry.add_with_defaults::<Chase>("Chase").map_err(err)?;
-    registry.add_with_defaults::<Falls>("Falls").map_err(err)?;
-    registry.add_with_defaults::<Shuttle>("Shuttle").map_err(err)?;
-    registry.add_with_defaults::<Goal>("Goal").map_err(err)?;
-    registry.add::<GoalRun>("GoalRun").map_err(err)?;
-    registry.add_state::<walk::Walking>("Walking").map_err(err)?;
-    registry.add_state::<props::ShuttleRun>("ShuttleRun").map_err(err)?;
     Ok(())
 }
 

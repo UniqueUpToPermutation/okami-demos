@@ -3,7 +3,8 @@
 # cut out where it's transparent.
 
 [generators.tile.parameters]
-image = { type = "texture", default = "icons/platformer.png" }
+# Pixel art: sharp, however large it is drawn.
+image = { type = "texture", default = "icons/platformer.png", filter = "nearest" }
 
 [generators.tile.nodes]
 texel = { op = "mul", a = { op = "sample", texture = "image", uv = "uv" }, b = "vertex_color" }

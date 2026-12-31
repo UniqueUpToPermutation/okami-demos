@@ -12,7 +12,6 @@ use okami_sim::KinematicMotion;
 use okami_visual::glam::Vec2;
 use okami_visual::sprite::SpriteDraw;
 use platformer::components::{Goal, Look, Runner};
-use platformer::run::Controls;
 
 /// Steps a second: a slow display's, the server's, two fast displays'. Each
 /// has a step ending at every [`MARK`].
@@ -75,7 +74,7 @@ fn play(project: &Path, out: &Path, rate: u32) -> Went {
     let a_mark = rate / MARKS;
     let held = |headless: &Headless| {
         let world = headless.sim().world();
-        world.get::<Controls>(runner(&world).unwrap()).is_some_and(|c| c.run != 0.0)
+        world.get::<Runner>(runner(&world).unwrap()).is_some_and(|r| r.controls.run != 0.0)
     };
     let picture = |headless: &Headless| {
         let world = headless.sim().world();

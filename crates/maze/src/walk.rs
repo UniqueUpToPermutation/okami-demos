@@ -1,26 +1,21 @@
-//! Walking: what its player says becomes each [`Walker`]'s desired velocity (and
-//! gravity, and jumps), and every [`Falls`] body falls. The kinematic body
+//! Walking: what its player says becomes a [`Walker`]'s desired velocity (and
+//! gravity, and jumps), and a [`Falls`] body falls. The kinematic body
 //! solver does the rest: walls, steps, slopes, pushing crates, riding the
 //! elevator.
 //!
-//! The game's part of okami's kinematic bodies: read last step's
-//! `KinematicMotion` (what the velocity became, whether it's on the
-//! ground), send the solver this step's change to the velocity
-//! (`BodyCommands`: what's wanted less `KinematicBody::velocity`).
+//! Behaviours in Rust (okami's docs/design/rust-behaviours.md), each its own entity's: every
+//! step they read the last one's `KinematicMotion` (what the velocity became, whether it's on the
+//! ground) and tell the solver this step's change to the velocity
+//! (`Cx::add_velocity`: what's wanted less `KinematicBody::velocity`).
 
-use std::collections::HashMap;
-
-use okami_block::{Block, In, Io, Out, Ports};
-use okami_ecs::{Component, Entity, Parent, Query, Store};
-use okami_sim::{BehaviourValue, BodyCommands, KinematicBody, KinematicMotion, PLAYER_INPUT, PlayerSignals, SIM_STEP, SimStep};
+use okami_ecs::Entity;
+use okami_sim::{Cx, KinematicBody, KinematicMotion, behaviour};
 use okami_visual::{
     Transform,
     glam::{Quat, Vec2, Vec3},
 };
 
-use serde::{Deserialize, Serialize};
-
-use crate::components::{Facing, Falls, Walker};
+use crate::components::Facing;
 use crate::controller::Signal;
 
 /// How fast the body turns to face where it walks (radians per second, at most).
@@ -47,96 +42,107 @@ fn move_towards(from: Vec2, to: Vec2, by: f32) -> Vec2 {
     if gap.length() <= by { to } else { from + gap.normalize() * by }
 }
 
-/// How a [`Walker`] goes: made when it's first stepped.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Walking {
+/// A character its player walks, by the signals of the maze's controller, on an
+/// entity with a `KinematicBody` and a `Collider`; its [`Facing`] child turns to where it
+/// goes. Gravity is the game's (okami leaves it to games): this one's `gravity`.
+///
+/// ```toml
+/// [entity.Walker]
+/// speed = 4.0          # units per second
+/// acceleration = 40.0  # how fast it gets there (on the ground; a third of it in the air)
+/// jump_speed = 6.0     # straight up, when it jumps (6² / (2 · 22): 0.82 high)
+/// gravity = 22.0       # down, units per second per second
+/// ```
+#[behaviour]
+#[derive(Copy, Debug)]
+pub struct Walker {
+    pub speed: f32,
+    pub acceleration: f32,
+    pub jump_speed: f32,
+    pub gravity: f32,
     /// Which way its player wants to go (x, z), until they say otherwise.
+    #[state]
     pub wish: Vec2,
+    /// Its player said to jump since the last step.
+    #[state]
+    pub jump: bool,
     /// Which way it faces (radians about +y; 0 is −z), once it has walked.
+    #[state]
     pub yaw: Option<f32>,
 }
 
-impl Component for Walking {}
-
-type Bodies = Query<(KinematicBody, Option<Walker>, Option<Falls>, Option<KinematicMotion>, Option<Walking>)>;
-
-/// Every [`Walker`] walked by its player's signals, every [`Falls`] body falling; each
-/// [`Facing`] turned towards where its walker goes.
-#[derive(Ports, Default)]
-pub struct Walk {
-    #[input(requests = SIM_STEP)]
-    pub step: In<SimStep>,
-    /// What the players said ([`Signal::Walk`], [`Signal::Jump`]).
-    #[input(requests = PLAYER_INPUT)]
-    pub input: In<PlayerSignals>,
-    #[input]
-    pub bodies: In<Bodies>,
-    #[input]
-    pub faces: In<Query<(Facing, Parent, Transform)>>,
-    /// Velocity changes, to the solver (this step's move).
-    #[output]
-    pub commands: Out<BodyCommands>,
-    #[output]
-    pub set_transforms: Out<Store<Transform>>,
-    #[output]
-    pub walkings: Out<Store<Walking>>,
+impl Default for Walker {
+    fn default() -> Self {
+        Self { speed: 4.0, acceleration: 40.0, jump_speed: 6.0, gravity: 22.0, wish: Vec2::ZERO, jump: false, yaw: None }
+    }
 }
 
-#[okami_block::block]
-impl Block for Walk {
-    fn process(&mut self, io: &Io) {
-        let dt = io.read(self.step).dt;
-        let input = io.read(self.input);
-        let bodies = io.read(self.bodies);
-        let mut commands = io.write(self.commands);
-        let mut walkings = io.write(self.walkings);
-        let mut facing: HashMap<Entity, f32> = HashMap::new();
-        let none = KinematicMotion::default();
-        for (entity, (body, walker, falls, last, walking)) in bodies.view().iter() {
-            let last = last.unwrap_or(&none);
-            let velocity = match (walker, falls) {
-                (Some(walker), _) => {
-                    let mut now = walking.copied().unwrap_or_default();
-                    let mut jump = false;
-                    for (signal, value) in input.heard_by::<Signal>(entity) {
-                        match (signal, value) {
-                            (Signal::Walk, BehaviourValue::Vec3(to)) => now.wish = Vec2::new(to.x, to.z).clamp_length_max(1.0),
-                            (Signal::Jump, _) => jump = true,
-                            _ => {}
-                        }
-                    }
-                    let v = walk(walker, last, now.wish, jump, dt);
-                    let across = Vec2::new(v.x, v.z);
-                    if across.length() > 0.3 {
-                        let want = (-across.x).atan2(-across.y);
-                        let yaw = now.yaw.unwrap_or(want);
-                        let turn = wrap(want - yaw);
-                        now.yaw = Some(wrap(yaw + turn.clamp(-TURN_SPEED * dt, TURN_SPEED * dt)));
-                    }
-                    facing.extend(now.yaw.map(|yaw| (entity, yaw)));
-                    if walking != Some(&now) {
-                        walkings.set(entity, now);
-                    }
-                    v
-                }
-                (None, Some(falls)) => {
-                    let fall = if last.grounded { 0.0 } else { last.velocity.y - falls.gravity * dt };
-                    Vec3::new(0.0, fall, 0.0)
-                }
-                (None, None) => continue,
-            };
-            commands.add_velocity(entity, velocity - body.velocity);
+#[behaviour]
+impl Walker {
+    #[on(Signal::Walk)]
+    fn wish(&mut self, _cx: &mut Cx, to: Vec3) {
+        self.wish = Vec2::new(to.x, to.z).clamp_length_max(1.0);
+    }
+
+    #[on(Signal::Jump)]
+    fn jump(&mut self, _cx: &mut Cx) {
+        self.jump = true;
+    }
+
+    /// (After its player's signals of the same step: it goes at once.)
+    #[on(tick)]
+    fn tick(&mut self, cx: &mut Cx) {
+        let (me, dt) = (cx.me(), cx.dt());
+        let jump = std::mem::take(&mut self.jump);
+        let Some(body) = cx.get::<KinematicBody>(me) else { return };
+        let last = cx.get::<KinematicMotion>(me).cloned().unwrap_or_default();
+        let velocity = walk(self, &last, self.wish, jump, dt);
+        cx.add_velocity(me, velocity - body.velocity);
+
+        let across = Vec2::new(velocity.x, velocity.z);
+        if across.length() > 0.3 {
+            let want = (-across.x).atan2(-across.y);
+            let yaw = self.yaw.unwrap_or(want);
+            let turn = wrap(want - yaw);
+            self.yaw = Some(wrap(yaw + turn.clamp(-TURN_SPEED * dt, TURN_SPEED * dt)));
         }
-        let faces = io.read(self.faces);
-        let mut transforms = io.write(self.set_transforms);
-        for (entity, (_, parent, transform)) in faces.view().iter() {
-            let Some(&yaw) = facing.get(&parent.get()) else { continue };
-            let rotation = Quat::from_rotation_y(yaw);
-            // (To the last digit: a client's must come to be the host's.)
-            if transform.rotation != rotation {
-                transforms.set(entity, Transform { rotation, ..*transform });
-            }
+        let Some(rotation) = self.yaw.map(Quat::from_rotation_y) else { return };
+        let Some((face, now)) = facing(cx, me) else { return };
+        // (To the last digit: a client's must come to be the host's.)
+        if now.rotation != rotation {
+            cx.set(face, Transform { rotation, ..now });
         }
+    }
+}
+
+/// `walker`'s [`Facing`] child, and its place.
+fn facing(cx: &Cx, walker: Entity) -> Option<(Entity, Transform)> {
+    let face = cx.children(walker).find(|&child| cx.get::<Facing>(child).is_some())?;
+    Some((face, *cx.get::<Transform>(face)?))
+}
+
+/// Gravity for a `KinematicBody` nothing walks (a crate).
+#[behaviour]
+#[derive(Copy, Debug)]
+pub struct Falls {
+    pub gravity: f32,
+}
+
+impl Default for Falls {
+    fn default() -> Self {
+        Self { gravity: 22.0 }
+    }
+}
+
+#[behaviour]
+impl Falls {
+    #[on(tick)]
+    fn tick(&mut self, cx: &mut Cx) {
+        let me = cx.me();
+        let Some(body) = cx.get::<KinematicBody>(me) else { return };
+        let last = cx.get::<KinematicMotion>(me).cloned().unwrap_or_default();
+        let fall = if last.grounded { 0.0 } else { last.velocity.y - self.gravity * cx.dt() };
+        cx.add_velocity(me, Vec3::Y * fall - body.velocity);
     }
 }
 

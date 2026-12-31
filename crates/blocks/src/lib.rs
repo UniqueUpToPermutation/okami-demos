@@ -4,17 +4,17 @@
 //! - [`level::BlockBrush`] makes each block of the level's voxel grid and a
 //!   tile on every reachable face; [`level::Tiles`] draws tiles in their
 //!   paint and their goals (pulsing rings, the `goal` material; in the
-//!   scene editor too); [`level::Level`]
-//!   says when every goal is met;
+//!   scene editor too); [`level::Goals`],
+//!   a behaviour, says when every goal is met;
 //! - [`navigation::Navigation`] makes the graph of every way to roll;
 //! - [`player::PlayerPaint`] paints what the player lands on (or takes its
 //!   colour);
 //! - [`ways`] keeps the cubes out of each other's cells;
-//! - [`controller::DrawHints`] draws the way to the place under the mouse;
+//! - [`controller::CharacterController`], a behaviour, draws the way to the place under the mouse;
 //! - [`signals::Signal`] are the signals its behaviours send;
 //! - [`behaviours`] are the game's own blocks for the scenes' behaviours,
 //!   which do the rest: the controller's sends the player to the face
-//!   clicked and shows the way to the one under the mouse, the player's finds the way and rolls it there, the camera's
+//!   clicked, the player's ([`roller::Roller`]) finds the way and rolls it there, the camera's
 //!   turns it when a key is pressed.
 //!
 //! Scenes (content/scenes): `level.scene.toml` (blocks,
@@ -65,13 +65,13 @@ pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
     // In the `blocks` brush set: the level's grid is painted with it alone.
     game.voxel_brush(level::BLOCK, 1, move || level::BlockBrush::new(assets.clone())).set("blocks");
     game.add("tiles", move || level::Tiles::new(tiles.clone()));
-    game.add("level", level::Level::default);
+    game.behaviour::<level::Goals>("Goals")?;
     game.add("navigation", navigation::Navigation::default);
     behaviours::register(game)?;
     game.behaviour::<roller::Roller>("Roller")?;
     game.add("right of way", ways::RightOfWay::default);
     game.add("player paint", player::PlayerPaint::default);
-    game.add("draw hints", controller::DrawHints::default);
+    game.behaviour::<controller::CharacterController>("CharacterController")?;
     Ok(())
 }
 
@@ -84,12 +84,10 @@ fn register_components() -> Result<(), ModuleError> {
     registry.add_with_defaults::<Tile>("Tile").map_err(err)?;
     registry.add::<TileFace>("TileFace").map_err(err)?;
     registry.add::<RollCells>("RollCells").map_err(err)?;
-    registry.add::<LevelProgress>("LevelProgress").map_err(err)?;
     registry.add_with_defaults::<GoalPulse>("GoalPulse").map_err(err)?;
     registry.add_with_defaults::<Player>("Player").map_err(err)?;
     registry.add_with_defaults::<PlayerBody>("PlayerBody").map_err(err)?;
     registry.add_with_defaults::<RollGraph>("RollGraph").map_err(err)?;
-    registry.add_with_defaults::<CharacterController>("CharacterController").map_err(err)?;
     registry.add_state::<components::Standing>("Standing").map_err(err)?;
     registry.add_state::<components::Way>("Way").map_err(err)?;
     registry.add_state::<components::PlayerState>("PlayerState").map_err(err)?;

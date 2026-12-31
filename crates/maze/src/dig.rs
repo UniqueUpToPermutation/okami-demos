@@ -1,5 +1,5 @@
 //! Digging and building: the maze changed while it's played, by
-//! signals to its grid (okami's `SignalMail::paint`). F knocks out the wall,
+//! signals to its grid (okami's `Cx::paint`). F knocks out the wall,
 //! curb or ledge the character faces; G puts a wall in the empty cell it
 //! faces (not onto anything standing there). The grid's chunk generator
 //! builds the maze's boxes again (colliders too), so the character can
@@ -11,16 +11,12 @@
 //! The cell one's own character faces is drawn: orange where F would dig, green where G would
 //! build.
 
-use okami_block::{Block, In, Io, Out, Ports};
-use okami_ecs::{Parent, Query, WorldTransform};
+use okami_ecs::Entity;
 use okami_sim::brush::{BrushSets, VoxelGrid};
-use okami_sim::{KinematicBody, Messages, PLAYER_INPUT, PlayerSignals, SignalMail};
-use okami_visual::{
-    DebugDraw,
-    glam::{IVec3, Mat4, Vec3, Vec4},
-};
+use okami_sim::{Cx, KinematicBody, behaviour};
+use okami_visual::glam::{IVec3, Mat4, Vec3, Vec4};
 
-use crate::components::{Facing, Maze, Walker};
+use crate::components::{Facing, Maze};
 use crate::controller::Signal;
 
 /// What F knocks out.
@@ -45,82 +41,89 @@ pub fn faced(cell: IVec3, forward: Vec3) -> IVec3 {
     cell + step
 }
 
-/// Digs and builds the cell each [`Walker`] faces in a [`Maze`]'s grid.
-#[derive(Ports, Default)]
-pub struct Dig {
-    /// What the players said ([`Signal::Dig`], [`Signal::Build`]).
-    #[input(requests = PLAYER_INPUT)]
-    pub input: In<PlayerSignals>,
-    #[input]
-    pub grids: In<Query<(VoxelGrid, BrushSets, Maze, WorldTransform)>>,
-    #[input]
-    pub walkers: In<Query<(Walker, WorldTransform)>>,
-    /// Which way a walker faces: its [`Facing`] child's turn.
-    #[input]
-    pub faces: In<Query<(Facing, Parent, WorldTransform)>>,
-    /// What a new wall mustn't go onto.
-    #[input]
-    pub bodies: In<Query<(KinematicBody, WorldTransform)>>,
-    #[output]
-    pub signals: Out<Messages<SignalMail>>,
-    #[output]
-    pub draw: Out<DebugDraw>,
-}
+/// Beside a [`Walker`](crate::components::Walker): digs and builds the cell it faces in a [`Maze`]'s
+/// grid, when its player says to.
+#[behaviour]
+#[derive(Copy, Debug, Default)]
+pub struct Digger {}
 
-#[okami_block::block]
-impl Block for Dig {
-    fn process(&mut self, io: &Io) {
-        let input = io.read(self.input);
-        let (grids, walkers, faces, bodies) =
-            (io.read(self.grids), io.read(self.walkers), io.read(self.faces), io.read(self.bodies));
-        let (faces, grids, bodies) = (faces.view(), grids.view(), bodies.view());
-        let walkers = walkers.view();
-        let Some(world) = walkers.world() else { return };
-        let mut draw = io.write(self.draw);
-        for (walker, (_, at)) in walkers.iter() {
-            let told = |to| input.heard_by::<Signal>(walker).any(|(signal, _)| signal == to);
-            let own = world.is_controlled_here(walker);
-            let (dig, build) = (told(Signal::Dig), told(Signal::Build));
-            // Its own scene's grids and bodies.
-            let scene = walkers.scene_of(walker);
-            let feet = at.matrix().w_axis.truncate();
-            let turn = faces.iter().find(|(_, (_, parent, _))| parent.get() == walker).map(|(_, (_, _, w))| w.matrix());
-            let forward = turn.map_or(Vec3::NEG_Z, |m| m.transform_vector3(Vec3::NEG_Z));
-            for (grid_entity, (grid, brushes, _, placed)) in grids.in_scene(scene) {
-                let to_grid = placed.matrix().inverse();
-                // The cell the feet are in (a little up: standing on the floor is layer 0).
-                let local = to_grid.transform_point3(feet + Vec3::Y * 0.3) / grid.cell;
-                let target = faced(local.floor().as_ivec3(), to_grid.transform_vector3(forward));
-                let kind = brushes.palette.kind(grid.get(target)).map(|k| k.to_string());
-                let diggable = kind.as_deref().is_some_and(|k| DIGGABLE.contains(&k));
-                let box_world = |cell: IVec3| placed.matrix() * Mat4::from_translation(grid.centre(cell)) * Mat4::from_scale(grid.cell);
-                let free = kind.is_none() && {
-                    let (low, high) = (grid.corner(target), grid.corner(target) + grid.cell);
-                    bodies.in_scene(scene).all(|(_, (_, body))| {
-                        let p = to_grid.transform_point3(body.matrix().w_axis.truncate());
-                        let near = p.clamp(low, high);
-                        let off = Vec3::new(p.x - near.x, 0.0, p.z - near.z);
-                        off.length() > ROOM || p.y > high.y || p.y + 1.6 < low.y
-                    })
-                };
-                if !own {
-                    // Somebody else's.
-                } else if diggable {
-                    draw.scene(scene).box_lines_width(box_world(target), 2.5, DIG);
-                } else if free {
-                    draw.scene(scene).box_lines_width(box_world(target), 2.5, BUILD);
-                }
-                if dig && diggable {
-                    io.write(self.signals).send(SignalMail::paint(grid_entity, target, 0, walker));
-                } else if build && free {
-                    // The palette has a wall (the maze's own); else nothing to build.
-                    if let Some(id) = brushes.palette.id_of(BUILT) {
-                        io.write(self.signals).send(SignalMail::paint(grid_entity, target, id, walker));
-                    }
-                }
+#[behaviour]
+impl Digger {
+    #[on(Signal::Dig)]
+    fn dig(&mut self, cx: &mut Cx) {
+        for aim in aims(cx).into_iter().filter(|aim| aim.diggable) {
+            cx.paint(aim.grid, aim.cell, 0);
+        }
+    }
+
+    #[on(Signal::Build)]
+    fn build(&mut self, cx: &mut Cx) {
+        for aim in aims(cx).into_iter().filter(|aim| aim.free) {
+            // The palette has a wall (the maze's own); else nothing to build.
+            if let Some(id) = cx.get::<BrushSets>(aim.grid).and_then(|brushes| brushes.palette.id_of(BUILT)) {
+                cx.paint(aim.grid, aim.cell, id);
             }
         }
     }
+
+    /// Shows the cell it faces, to its own player only.
+    #[on(tick)]
+    fn show(&mut self, cx: &mut Cx) {
+        if !cx.is_controlled_here(cx.me()) {
+            return;
+        }
+        for aim in aims(cx) {
+            if aim.diggable {
+                cx.draw().box_lines_width(aim.placed, 2.5, DIG);
+            } else if aim.free {
+                cx.draw().box_lines_width(aim.placed, 2.5, BUILD);
+            }
+        }
+    }
+}
+
+/// The cell faced in a maze's grid.
+struct Aim {
+    grid: Entity,
+    cell: IVec3,
+    /// A unit cube's matrix, to where the cell is.
+    placed: Mat4,
+    /// There's something F knocks out.
+    diggable: bool,
+    /// There's nothing, and nobody in the way of a wall.
+    free: bool,
+}
+
+/// What the walker this is about faces, in each maze of its scene.
+fn aims(cx: &Cx) -> Vec<Aim> {
+    let me = cx.me();
+    let Some(feet) = cx.world(me).map(|w| w.w_axis.truncate()) else { return Vec::new() };
+    let face = cx.children(me).find(|&child| cx.get::<Facing>(child).is_some());
+    let forward = face.and_then(|face| cx.world(face)).map_or(Vec3::NEG_Z, |w| w.transform_vector3(Vec3::NEG_Z));
+    let aim = |(entity, _): (Entity, &Maze)| {
+        let (grid, brushes) = (cx.get::<VoxelGrid>(entity)?, cx.get::<BrushSets>(entity)?);
+        let to_world = cx.world(entity)?;
+        let to_grid = to_world.inverse();
+        // The cell the feet are in (a little up: standing on the floor is layer 0).
+        let local = to_grid.transform_point3(feet + Vec3::Y * 0.3) / grid.cell;
+        let cell = faced(local.floor().as_ivec3(), to_grid.transform_vector3(forward));
+        let kind = brushes.palette.kind(grid.get(cell));
+        let (low, high) = (grid.corner(cell), grid.corner(cell) + grid.cell);
+        let clear = |body: Mat4| {
+            let p = to_grid.transform_point3(body.w_axis.truncate());
+            let near = p.clamp(low, high);
+            let off = Vec3::new(p.x - near.x, 0.0, p.z - near.z);
+            off.length() > ROOM || p.y > high.y || p.y + 1.6 < low.y
+        };
+        Some(Aim {
+            grid: entity,
+            cell,
+            placed: to_world * Mat4::from_translation(grid.centre(cell)) * Mat4::from_scale(grid.cell),
+            diggable: kind.is_some_and(|kind| DIGGABLE.contains(&&**kind)),
+            free: kind.is_none() && cx.in_scene::<KinematicBody>().filter_map(|(e, _)| cx.world(e)).all(clear),
+        })
+    };
+    cx.in_scene::<Maze>().filter_map(aim).collect()
 }
 
 #[cfg(test)]

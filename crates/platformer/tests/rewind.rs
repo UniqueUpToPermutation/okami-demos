@@ -12,9 +12,8 @@ use okami_examples::headless::{Headless, Pace, STEP};
 use okami_sim::brush::{BrushMade, PixelGrid};
 use okami_sim::{KinematicBody, KinematicMotion, PLAYERS, PlayerChange, SceneTime};
 use okami_visual::{Transform, glam::Vec3, sprite::SpriteDraw};
-use platformer::components::{Goal, Runner};
-use platformer::level::{LevelState, Rings};
-use platformer::run::{Controls, Restart, Running};
+use okami_visual::InstanceValues;
+use platformer::components::{Goal, Level, Runner};
 
 /// How many steps are played again.
 const BACK: u64 = 10;
@@ -61,11 +60,9 @@ fn line(world: &World, e: Entity) -> String {
         show::<WorldTransform>(world, e),
         show::<KinematicBody>(world, e),
         show::<KinematicMotion>(world, e),
-        show::<Running>(world, e),
-        show::<Controls>(world, e),
-        show::<Restart>(world, e),
-        show::<LevelState>(world, e),
-        show::<Rings>(world, e),
+        show::<Runner>(world, e),
+        show::<Level>(world, e),
+        show::<InstanceValues>(world, e),
         world.get::<SpriteDraw>(e).map_or(String::new(), |s| format!(" {:?}", s.uv_rect)),
         grid.map_or(String::new(), |g| format!(" {g:?}")),
     ]
@@ -74,6 +71,14 @@ fn line(world: &World, e: Entity) -> String {
 
 fn find<T: Component>(world: &World) -> Option<Entity> {
     world.storage::<T>()?.entities().first().copied()
+}
+
+fn runners(world: &World) -> impl Iterator<Item = &Runner> {
+    world.storage::<Runner>().into_iter().flat_map(|all| all.iter()).map(|(_, runner)| runner)
+}
+
+fn level(world: &World) -> Level {
+    find::<Level>(world).and_then(|e| world.get::<Level>(e).cloned()).unwrap_or_default()
 }
 
 #[test]
@@ -97,7 +102,7 @@ fn ten_steps_played_again_come_out_the_same() {
     assert!(find::<Goal>(&headless.sim().world()).is_some(), "loaded by step 20");
 
     // What happened, to know that the ten steps had something in them.
-    let playing = headless.sim().world().storage::<Running>().map_or(0, |r| r.len());
+    let playing = runners(&headless.sim().world()).filter(|r| r.running.is_some()).count();
     assert_eq!(playing, 2, "the second player's runner");
     let (mut coins, mut restarts, mut won) = (0, 0, false);
     let mut snapshot = headless.sim().world().snapshot();
@@ -111,9 +116,9 @@ fn ten_steps_played_again_come_out_the_same() {
         {
             let world = headless.sim().world();
             before.push(all(&world));
-            restarts += u32::from(find::<Restart>(&world).is_some());
-            won |= find::<Rings>(&world).is_some();
-            let level = find::<LevelState>(&world).and_then(|e| world.get::<LevelState>(e).cloned()).unwrap_or_default();
+            restarts += u32::from(runners(&world).any(|r| r.restart));
+            let level = level(&world);
+            won |= level.won;
             coins = coins.max(level.taken.len());
         }
         if !frame.is_multiple_of(BACK) {
@@ -145,5 +150,5 @@ fn ten_steps_played_again_come_out_the_same() {
     assert!(coins >= 1, "a coin was taken");
     assert!(restarts >= 3, "back to the start by spikes, by a fall and by winning: {restarts}");
     assert!(won, "the flag was reached");
-    assert!(find::<Rings>(&headless.sim().world()).is_none(), "and the level began again");
+    assert!(!level(&headless.sim().world()).won, "and the level began again");
 }

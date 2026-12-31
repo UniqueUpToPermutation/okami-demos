@@ -92,7 +92,7 @@ roll around it, or stay where they are if there's no other way (then no line is 
   face's name, with its own `Tile`). `Tiles` (in the scene editor too)
   keeps tiles drawn in their paint and a pulse under each goal
   (`GoalPulse`, `content/blocks/goal.material.toml`: a sine wave of the
-  distance from the face's middle, its phase moving with time); `Level`
+  distance from the face's middle, its phase moving with time); `Goals`, a behaviour on the level's `blocks`,
   says when every goal is met. `tests/level.rs` plays the level and checks
   its blocks, tiles and goals.
 - `signals.rs`: the signals behaviours send one another: an enum, with what
@@ -100,7 +100,7 @@ roll around it, or stay where they are if there's no other way (then no line is 
   drop-down, and a scene naming another doesn't load.
 - `roller.rs`: how a player gets about, `Roller`: a behaviour in Rust (okami's docs/design/rust-behaviours.md).
 - `behaviours.rs`: the game's own blocks for behaviours' graphs: `face_at` (the
-  face a raycast hit), `draw_path` (shows the way along a path),
+  face a raycast hit),
   `quarter_turn` (makes the timeline that turns the camera).
 - `navigation.rs`: okami's `NavGraph` of every way to roll over the blocks
   (an entity per empty cell beside a block and per roll), under the
@@ -108,17 +108,16 @@ roll around it, or stay where they are if there's no other way (then no line is 
 - `ways.rs`: whose cells are whose: the enum `Rolls` has the rules `find_path` can go by (`unoccupied`), and who goes of two that
   set out at once. `tests/ways.rs` sends four cubes everywhere at once.
 - `player.rs`: paints where the player lands, colours its body; who joins where another cube is starts beside it.
-- `controller.rs`: draws the way `draw_path` was given (a `PathHint` on the
-  controller) every step, with okami's debug drawing.
+- `controller.rs`: `CharacterController`, a behaviour in Rust: every step, the way to the face under
+  the mouse, drawn with okami's debug drawing.
 
-**Moving is three behaviours**, two of them graphs in the scenes, edited in VS Code's
-Behaviours tab, and one in Rust:
+**Moving is three behaviours**, one of them a graph in a scene, edited in VS Code's
+Behaviours tab, and two in Rust:
 
 - `steer` (`controller.prefab.toml`): a click → `raycast` → `face_at` → the
   signal `move` to the player that's played here (okami's `own_player`).
-- `hints` (`controller.prefab.toml`, on the same entity as `steer`): each
-  step, `mouse_ray` → `raycast` → `face_at` → `find_path` from where that
-  player is → `draw_path`.
+- `CharacterController` (`controller.rs`; on the same entity as `steer`): shows the way there first, found
+  as `Roller` finds it (`behaviours::way`).
 - `Roller` (`roller.rs`; on the player in `player.prefab.toml`): on `move`, if its state machine, `player`,
   is `idle` (otherwise nothing), it finds the way with okami's
   `find_path` (A* through the `NavGraph` on the level's `blocks`, found by its
@@ -171,21 +170,20 @@ it into a grid's TOML with `cargo run -p maze --example rows -- <file>`
 (the scene's header has the maze drawn).
 
 - `components.rs`: `Maze` (the chunk generator's settings: heights,
-  colours, crate mass, `rebuild_after`), `Walker` (speed, acceleration, jump, gravity), `Facing` (the body that
-  turns to face where it walks), and what the maze puts on what it makes:
-  `Falls`, `Shuttle`, `Goal`.
+  colours, crate mass, `rebuild_after`) and `Facing` (the body that
+  turns to face where its walker walks). All the rest are behaviours in Rust (okami's
+  docs/design/rust-behaviours.md), each on the entity it's about:
 - `build.rs`: the chunk generator (`chunk`: a floor, and runs of a block
   merged into the largest boxes, so walls have no seams to catch on;
   `merge` unit-tested), the brush types' block (`MazeBrush`: a crate, an
   elevator, a goal; made again when the `Maze` changes), and `legend`
   (the text form's characters).
-- `walk.rs`: the keys held into the walker's velocity (from last step's
-  `KinematicMotion`: what the velocity became, whether it's on the ground),
-  gravity for walkers and crates, turning the body.
+- `walk.rs`: `Walker`, the keys held into its velocity (speed, acceleration, jump, gravity; from last step's
+  `KinematicMotion`: what the velocity became, whether it's on the ground), turning its body; `Falls`, gravity for crates.
 - `players.rs`: up to four players (`prefabs/walker.prefab.toml`, in the maze and the CSG courtyard): the camera on one's
   own walker (`Chase`), each in its player's colour (`PlayerColor`).
-- `dig.rs`: digging and building, by signals to the grid (at the host, playing together).
-- `props.rs`: the elevators' run (`Shuttles`) and the goal (`Exit`).
+- `dig.rs`: `Digger`, beside a `Walker`: digging and building, by signals to the grid (at the host, playing together).
+- `props.rs`: an elevator (`Shuttle`), the goal (`Goal`) and the ring over it (`GoalRing`, each player's own).
 - `tests/scene.rs`: the scene's grid reads, the player stands on floor,
   and the goal can be reached; `tests/dump.rs`: played and dumped, the
   grid left out (its walls written), loaded again.
@@ -215,13 +213,12 @@ in the scene editor with `platformer.scene.toml` open. Paint the level with B
   showing its part of `content/icons/platformer.png` (also its palette icon).
 - `level.rs`: the `platforms` chunk generator merges the solid tiles
   (ground, dirt, brick) into rectangles (okami's `Collider2D`: 3D colliders
-  flattened onto z = 0; a body with one never moves along z). `Rules` takes coins (their
-  cells erased at run time) and sends the runner the signal `restart` on spikes or
-  after a fall (`signals.rs`; the runner's behaviour, in the scene, answers it); the flag celebrates and starts the level again.
-- `run.rs`: `Run` turns the keys into the runner's velocity on a kinematic
+  flattened onto z = 0; a body with one never moves along z). `Level`, a behaviour on the scene's `rules`, takes coins (their
+  cells erased at run time); the flag celebrates (`rings`, in the scene) and starts the level again, by the signal `restart` to each runner.
+- `run.rs`: `Runner`, a behaviour, turns the keys into its velocity on a kinematic
   body (gravity, coyote time, a jump buffer, a jump cut when the key is
-  let go) and shows the runner's sprite. Velocities and the restart's teleport go to okami's body solver as `BodyCommands`.
-  `FollowRunner` moves the camera after the runner.
+  let go), shows its sprite, and goes back to its start from spikes or after a fall.
+  `Follow` moves the camera after the runner.
 
 **Tests:** `tests/play.rs` plays it by keys (land, run into the bricks,
 jump onto them for the coin, fall off and start again); `tests/editor.rs`
@@ -236,9 +233,10 @@ kept outside a component fails it.
 A camp at night (`content/scenes/particles.scene.toml`), to look at rather than play: a campfire, a blue brazier,
 a chimney's smoke, a fountain and a wisp. Each effect is a file in `content/particles`
 (`embers.particles.toml`), given off by an entity with a `ParticleEmitter`; the brazier's are the
-campfire's, with colours of its own (`values`). `embers` is moved by a WGSL function of its own
-(`embers_update.wgsl`), the others by the engine's. In VS Code an effect opens in the inspector, playing, and the
-scene's play in the scene editor without ▶. (How they work: okami's `docs/design/particles.md`.)
+campfire's in blue (`blue_flame`, `blue_embers`). Their size and colour are tracks, keyed over each particle's
+life. `embers` is moved by a WGSL function of its own (`embers_update.wgsl`), the others by the engine's. In VS Code
+an effect opens in the inspector, playing, its tracks under its parameters; its *Particle function* tab shows that
+WGSL, and a variable clicked there is seen for every particle. The scene's play in the scene editor without ▶. (How they work: okami's `docs/design/particles.md`.)
 
 ## first person
 

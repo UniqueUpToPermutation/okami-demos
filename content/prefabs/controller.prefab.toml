@@ -1,7 +1,7 @@
 # The character controller: placed in a level by a PrefabInstance beside the
 # player's, it lets you steer the player with the mouse. The place under the mouse is filled in the player's
-# colour, with a line along the way it would take (the behaviour `hints`,
-# drawn by crates/blocks/src/controller.rs); a click sends the player there
+# colour, with a line along the way it would take (`CharacterController`, a behaviour
+# in Rust: crates/blocks/src/controller.rs); a click sends the player there
 # (the behaviour `steer`).
 
 [[entity]]
@@ -11,7 +11,7 @@ icon = "game"
 [entity.CharacterController]
 line_width = 3.0
 [entity.Behaviour]
-run = [{ graph = "steer" }, { graph = "hints" }]
+graph = "steer"
 
 # ------------------------------------------------------------------------
 # Steering (okami's docs/design/behaviours.md): a click, the face under it (a
@@ -33,34 +33,3 @@ can = [540, 0]
 face = [540, 220]
 player = [540, 380]
 send = [840, 0]
-
-# ------------------------------------------------------------------------
-# Hints: each step, the face under the mouse (a ray into the level) and the
-# way the player would take there (through the level's navigation graph, as
-# its own behaviour finds it), which `draw_path` shows. Every step, as the mouse,
-# the camera and the player all move. Off the level, or where there's no
-# way: no path, so none is shown.
-
-[behaviours.hints.nodes]
-tick = { op = "on_tick", then = "show", comment = "Show the way to what's under the mouse" }
-mouse_ray = { op = "mouse_ray" }
-ray = { op = "raycast", origin = "mouse_ray.origin", direction = "mouse_ray.direction" }
-face = { op = "face_at", point = "ray.point", normal = "ray.normal" }
-way = { op = "find_path", graph = "rolls", from = "here", to = "face", mover = "player", costs = "unoccupied" }
-show = { op = "draw_path", path = "way.path", onto = "face" }
-
-# From where the player is, through the graph of every way to roll.
-player = { op = "own_player" }
-here = { op = "get", of = "player", component = "WorldTransform", field = "translation" }
-rolls = { op = "child", of = "parent", tag = "navigation" }
-
-[behaviours.hints.places]
-tick = [800, 0]
-mouse_ray = [0, 120]
-ray = [260, 120]
-face = [520, 180]
-player = [0, 330]
-here = [260, 330]
-rolls = [520, 420]
-way = [800, 200]
-show = [1080, 0]

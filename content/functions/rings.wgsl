@@ -20,7 +20,7 @@ fn rings(
     let line = 1.0 - smoothstep(width * 0.4, width * 0.6, phase * apart);
 
     let faded = saturate(1.0 - from_middle / (size * 0.5));
-    // Nothing yet beyond the first ring.
-    let started = step(width * -0.5, behind);
+    // Nothing before they begin, nor yet beyond the first ring.
+    let started = step(began, now) * step(width * -0.5, behind);
     return line * faded * started;
 }

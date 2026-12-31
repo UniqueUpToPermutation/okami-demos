@@ -1,14 +1,13 @@
 [generators.embers]
 # Over a fire: slow, carried about by swirling air. Moved by a function of
 # its own (embers_update.wgsl), started by the engine's. An emitter can set
-# any of these for itself: the blue brazier's in scenes/particles.scene.toml.
+# any of its parameters for itself; its tracks (size, colour) are the
+# effect's, so the blue brazier's are an effect too: blue_embers.
 
 [generators.embers.parameters]
 # embers_update's.
 heat      = { type = "f32", default = 1.0 }  # how fast they rise
 swirls    = { type = "f32", default = 2.5 }  # how hard the air pushes them
-color     = { type = "vec4", default = [1.0, 0.7, 0.25, 1.0] }
-end_color = { type = "vec4", default = [1.0, 0.1, 0.0, 0.0] }
 # The engine's `start`'s.
 speed  = { type = "vec2", default = [0.3, 0.9] }
 spread = { type = "f32", default = 40.0 }
@@ -20,3 +19,13 @@ rate = 45.0
 lifetime = [1.5, 3.0]
 update = "particles/embers_update"
 material = "particles/glow.material.toml"
+
+[generators.embers.outputs.particles.tracks]
+size = [
+  { time = 0.0, value = 0.09, interpolation = "linear" },
+  { time = 1.0, value = 0.02, interpolation = "linear" },
+]
+color = [
+  { time = 0.0, value = [1.0, 0.7, 0.25, 1.0], interpolation = "linear" },
+  { time = 1.0, value = [1.0, 0.1, 0.0, 0.0], interpolation = "linear" },
+]

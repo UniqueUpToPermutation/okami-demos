@@ -4,13 +4,21 @@
 
 use std::{path::PathBuf, thread, time::Duration};
 
-use okami_ecs::{Component, Entity, WorldTransform};
+use okami_ecs::{Component, Entity, Name, WorldTransform};
 use okami_editor::Session;
 use okami_visual::glam::Vec3;
-use platformer::{components::Goal, level::Rings};
+use platformer::{components::{Goal, Level}, level::RINGS};
 
 fn find<T: Component>(session: &Session) -> Option<Entity> {
     session.all::<T>().first().copied()
+}
+
+fn won(session: &Session) -> bool {
+    find::<Level>(session).is_some_and(|e| session.world().get::<Level>(e).unwrap().won)
+}
+
+fn rings(session: &Session) -> Option<Entity> {
+    session.all::<Name>().into_iter().find(|&e| session.world().get::<Name>(e).unwrap().as_str() == RINGS)
 }
 
 fn place(session: &Session, entity: Entity) -> Vec3 {
@@ -53,7 +61,7 @@ fn reaching_the_flag_spreads_rings_until_the_level_starts_again() {
     let at = format!("translation = [{}, {}, 0]", flag.x, flag.y + 1.2);
     session.scene(&text.replace(from, &at)).expect("the scene loads");
     assert!(session.play(), "it plays");
-    assert!(until(&mut session, 5.0, |s| find::<Rings>(s).is_some()), "won");
+    assert!(until(&mut session, 5.0, won), "won");
 
     // They're drawn, on the flag, and move.
     let mut most = 0;
@@ -66,11 +74,13 @@ fn reaching_the_flag_spreads_rings_until_the_level_starts_again() {
             image::save_buffer(path, &image.pixels, image.width, image.height, image::ExtendedColorType::Rgba8).unwrap();
         }
     }
-    let rings = find::<Rings>(&session).expect("still celebrating");
+    let rings = rings(&session).filter(|_| won(&session)).expect("still celebrating");
     assert!(place(&session, rings).truncate().distance(flag.truncate()) < 1e-3, "on the flag");
     assert!(most > 300, "the rings are drawn: {most} yellow pixels");
 
-    assert!(until(&mut session, 5.0, |s| find::<Rings>(s).is_none()), "gone when the level starts again");
+    assert!(until(&mut session, 5.0, |s| !won(s)), "until the level starts again");
+    let image = session.render().unwrap();
+    assert!(yellow(&image.pixels) * 2 < most, "then they're gone: {} of {most} yellow pixels", yellow(&image.pixels));
     session.stop_play();
     session.stop();
 }

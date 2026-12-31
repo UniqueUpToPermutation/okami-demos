@@ -7,7 +7,7 @@ use okami_ecs::{Component, Entity};
 use okami_visual::glam::{IVec3, Vec4};
 use serde::{Deserialize, Serialize};
 
-use crate::grid::{BlockFace, Face, Move};
+use crate::grid::{BlockFace, Face};
 
 /// A colour a face is painted, or the player is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Default, Serialize, Deserialize)]
@@ -128,25 +128,6 @@ pub struct RollGraph {}
 
 impl Component for RollGraph {}
 
-/// The character controller (`prefabs/controller.prefab.toml`): shows where
-/// the player can go. Of its scene's behaviours, `steer` sends it there,
-/// `hints` says what to show.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, default)]
-pub struct CharacterController {
-    /// How wide its lines are, in pixels: the outline of the place under the
-    /// mouse and the way there are drawn in proportion.
-    pub line_width: f32,
-}
-
-impl Default for CharacterController {
-    fn default() -> Self {
-        Self { line_width: 3.0 }
-    }
-}
-
-impl Component for CharacterController {}
-
 // ---- made as the game runs ---------------------------------------------------------
 
 /// A block's face, as drawn, and responsible for its colour: made by the
@@ -197,16 +178,6 @@ pub struct RollCells {
 }
 
 impl Component for RollCells {}
-
-/// On a scene's root: whether its level is complete
-/// ([`Level`](crate::level::Level): said once).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct LevelProgress {
-    pub complete: bool,
-}
-
-impl Component for LevelProgress {}
 
 /// On the entity that draws a tile's goal ([`Tiles`](crate::level::Tiles)
 /// makes one under each tile with a goal: the `goal` material's pulsing
@@ -299,16 +270,6 @@ impl Component for RollEdge {
         self.graph = map(self.graph);
     }
 }
-
-/// The way to show, on the controller: given to it by its behaviour `hints`
-/// ([`draw_path`](crate::behaviours)) every step, drawn by [`DrawHints`](crate::controller::DrawHints).
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct PathHint {
-    /// The rolls there, in order; none: nothing to show.
-    pub rolls: Vec<Move>,
-}
-
-impl Component for PathHint {}
 
 /// Where the player stands and its colour: kept on the [`Player`] entity by
 /// the painting ([`PlayerPaint`](crate::player::PlayerPaint)).

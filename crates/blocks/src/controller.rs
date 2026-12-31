@@ -1,28 +1,21 @@
-//! Draws the way the player would take to the place under the mouse: the
-//! place filled in the player's colour, however far, and the way there over
-//! the faces it rolls across.
+//! The character controller, on `controller.prefab.toml`: shows the way the player would take to
+//! the place under the mouse: the place filled in the player's colour, however far, and the way
+//! there over the faces it rolls across. (A click sends it there: the graph `steer`, beside it.)
 //!
-//! What to draw is a [`PathHint`], kept on the controller by its scene's
-//! behaviour, `hints` (`controller.prefab.toml`): each step, a
-//! `raycast` from the mouse, `find_path`, and the game's `draw_path`
-//! ([`behaviours`](crate::behaviours)). The way is the one a click takes:
-//! the player's behaviour asks the same `find_path`, and its rolls are made
-//! by the same function ([`rolls`](crate::behaviours::rolls)).
+//! The way is the one a click takes: the player's behaviour asks the same [`way`].
 //!
 //! Only for the player that's played here, and only while it stands: on its
 //! way there's nothing to click for.
 
-use okami_block::{Block, In, Io, Out, Ports};
-use okami_ecs::{Query, WorldTransform};
-use okami_sim::{COLLISION_WORLD, Collision};
+use okami_sim::{Cx, Keep, behaviour};
 use okami_visual::{
-    DebugDraw, SceneDraw,
+    SceneDraw,
     glam::{Vec3, Vec4},
 };
 
 use crate::{
-    behaviours::solid,
-    components::{CharacterController, PathHint, PlayerState},
+    behaviours::{hit_face, solid, way},
+    components::PlayerState,
     grid::{self, BlockFace, Move, MoveKind},
     level::TILE_HEIGHT,
 };
@@ -30,47 +23,48 @@ use crate::{
 /// How far the way is drawn off the blocks: above the tiles and their fill.
 const WAY_HEIGHT: f32 = TILE_HEIGHT + 0.025;
 
-/// See the [module docs](self).
-#[derive(Ports, Default)]
-pub struct DrawHints {
-    #[input(requests = COLLISION_WORLD)]
-    pub collision: In<Collision>,
-    #[input]
-    pub controllers: In<Query<(CharacterController, PathHint)>>,
-    #[input]
-    pub players: In<Query<(PlayerState, WorldTransform)>>,
-    #[output]
-    pub draw: Out<DebugDraw>,
+/// Shows where the player can go: every step, as the mouse, the camera and the player all move.
+#[behaviour]
+#[derive(Debug)]
+pub struct CharacterController {
+    /// How wide its lines are, in pixels: the outline of the place under the
+    /// mouse and the way there are drawn in proportion.
+    pub line_width: f32,
+    /// The rolls it shows, in order; none: there's nothing to show.
+    #[state]
+    pub way: Vec<Move>,
 }
 
-#[okami_block::block]
-impl Block for DrawHints {
-    fn process(&mut self, io: &Io) {
-        let (controllers, players) = (io.read(self.controllers), io.read(self.players));
-        let (controllers, players) = (controllers.view(), players.view());
-        let collision = io.read(self.collision);
-        let mut draw = io.write(self.draw);
-        // Each scene's player that's played here, by its own controller, against its own level.
-        let here = |e| players.world().is_some_and(|w| w.is_controlled_here(e));
-        for (scene, players) in players.by_scene() {
-            let Some(&(_, (state, world))) = players.iter().find(|&&(e, _)| here(e)) else { continue };
-            let Some((_, (settings, PathHint { rolls }))) = controllers.in_scene(scene).next() else { continue };
-            let (Some(first), Some(last)) = (rolls.first(), rolls.last()) else { continue };
-            // Only from where it stands: not on its way, nor a way from before.
-            let at = world.matrix().w_axis.truncate();
-            if first.from != state.cell || !at.abs_diff_eq(state.cell.as_vec3(), 1e-3) {
-                continue;
-            }
-            // Every face it would stand on there, not only the one rolled
-            // onto: landing paints them all.
-            let draw = draw.scene(scene);
-            let color = state.color.color();
-            for face in grid::contacts(last.to, solid(collision.in_scene(scene))) {
-                outline(draw, face, settings.line_width * 1.6, color);
-                fill(draw, face, color.truncate().lerp(Vec3::ONE, 0.35).extend(1.0));
-            }
-            draw_way(draw, rolls, settings.line_width * 2.0, color);
+impl Default for CharacterController {
+    fn default() -> Self {
+        Self { line_width: 3.0, way: Vec::new() }
+    }
+}
+
+impl Keep for Move {}
+
+#[behaviour]
+impl CharacterController {
+    #[on(tick)]
+    fn show(&mut self, cx: &mut Cx) {
+        self.way.clear();
+        let Some(player) = cx.own_player() else { return };
+        let (Some(state), Some(world)) = (cx.get::<PlayerState>(player), cx.world(player)) else { return };
+        if !world.w_axis.truncate().abs_diff_eq(state.cell.as_vec3(), 1e-3) {
+            return;
         }
+        let Some(hit) = cx.mouse_ray().and_then(|(origin, direction)| cx.raycast(origin, direction)) else { return };
+        let Some(face) = hit_face(hit.point, hit.normal) else { return };
+        self.way = way(cx, player, face.to_point()).unwrap_or_default();
+        let Some(last) = self.way.last() else { return };
+        // Every face it would stand on there, not only the one rolled
+        // onto: landing paints them all.
+        let color = state.color.color();
+        for face in grid::contacts(last.to, solid(cx.scene_collision())) {
+            outline(cx.draw(), face, self.line_width * 1.6, color);
+            fill(cx.draw(), face, color.truncate().lerp(Vec3::ONE, 0.35).extend(1.0));
+        }
+        draw_way(cx.draw(), &self.way, self.line_width * 2.0, color);
     }
 }
 

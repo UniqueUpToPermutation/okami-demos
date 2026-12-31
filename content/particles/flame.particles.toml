@@ -1,6 +1,8 @@
 [generators.flame]
 # A fire's flames: many short-lived dots, rising and shrinking, that add up
-# to white-yellow where they're thick. The engine's own functions.
+# to white-yellow where they're thick. The engine's own functions: their size
+# and colour are tracks, keyed over each one's life (open it: under its
+# parameters).
 
 [generators.flame.parameters]
 speed      = { type = "vec2", default = [0.8, 1.8] }
@@ -8,12 +10,20 @@ spread     = { type = "f32", default = 14.0 }
 radius     = { type = "f32", default = 0.24 }
 gravity    = { type = "vec3", default = [0.0, 1.2, 0.0] }  # hot air: up
 turbulence = { type = "f32", default = 1.2 }
-size       = { type = "vec2", default = [0.6, 0.1] }
-color      = { type = "vec4", default = [1.0, 0.45, 0.1, 0.35] }
-end_color  = { type = "vec4", default = [0.9, 0.08, 0.0, 0.0] }
 
 [generators.flame.outputs.particles]
 op = "particles"
 rate = 160.0
+update = "engine:particles/over_life"
 lifetime = [0.4, 0.9]
 material = "particles/glow.material.toml"
+
+[generators.flame.outputs.particles.tracks]
+size = [
+  { time = 0.0, value = 0.6, interpolation = "linear" },
+  { time = 1.0, value = 0.1, interpolation = "linear" },
+]
+color = [
+  { time = 0.0, value = [1.0, 0.45, 0.1, 0.35], interpolation = "linear" },
+  { time = 1.0, value = [0.9, 0.08, 0.0, 0.0], interpolation = "linear" },
+]

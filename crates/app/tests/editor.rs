@@ -104,14 +104,15 @@ fn the_scenes_effects_say_their_settings() {
         }
         panic!("nothing said of the effects");
     };
-    let effects = said(&text.replace(effect, "particles/smoke.particles.toml"), &|n| n == 4);
+    let effects = said(&text.replace(effect, "particles/smoke.particles.toml"), &|n| n == 6);
     assert!(!effects.contains_key(effect), "{:?}", effects.keys());
     let embers = &effects["particles/embers.particles.toml"];
     assert_eq!(embers.rate, "45.0");
     let heat = embers.values.iter().find(|v| v.field == "heat").expect("a setting of its function's");
     assert_eq!(heat.value, "1.0");
-    assert!(embers.values.iter().any(|v| v.field == "color" && v.value == "[1.0, 0.7, 0.25, 1.0]"), "{embers:?}");
-    assert!(said(&text, &|n| n == 5).contains_key(effect));
+    // Its colour is a track, the effect's own: not an emitter's to set.
+    assert!(!embers.values.iter().any(|v| v.field == "color" || v.field == "size"), "{embers:?}");
+    assert!(said(&text, &|n| n == 7).contains_key(effect));
 }
 
 /// An emitter in the editor has an icon, which a click picks; and an edit of its settings, though it places
@@ -186,7 +187,7 @@ fn an_emitter_has_an_icon_and_keeps_its_particles() {
     save("emitter", &before);
     assert!(smoke(&before) > 500, "{} pixels of smoke", smoke(&before));
 
-    for (what, text) in [("a value", scene("12.0", "color = [1.0, 0.4, 0.4, 0.5]")), ("the rate", scene("400.0", ""))] {
+    for (what, text) in [("a value", scene("12.0", "turbulence = 0.5")), ("the rate", scene("400.0", ""))] {
         // Frames are drawn while its new scene is being made, as in VS Code.
         session.command(SceneCommand::Scene { text, path: None });
         // A few frames on, it's shown; far less than it takes to rise that high.
@@ -197,7 +198,7 @@ fn an_emitter_has_an_icon_and_keeps_its_particles() {
     }
     // A value dragged: an edit each frame or two, longer than the smoke takes to come back.
     for i in 0..60 {
-        let text = scene("400.0", &format!("color = [1.0, 0.4, 0.4, {:.2}]", 0.5 + i as f32 / 200.0));
+        let text = scene("400.0", &format!("turbulence = {:.2}", 0.3 + i as f32 / 200.0));
         session.command(SceneCommand::Scene { text, path: None });
         let image = wait(&mut session, if i % 2 == 0 { 0.0 } else { 0.02 });
         assert!(smoke(&image) * 2 > smoke(&before), "edit {i}: {} pixels of smoke, {} before", smoke(&image), smoke(&before));
@@ -205,7 +206,7 @@ fn an_emitter_has_an_icon_and_keeps_its_particles() {
     // The same by its component alone, as VS Code sends it: the emitter there is, changed.
     let emitter = session.entity(1);
     for i in 0..60 {
-        let own = format!("rate = {}.0\nvalues = {{ color = [0.4, 0.4, 1.0, 0.6] }}", 400 + i * 20);
+        let own = format!("rate = {}.0\nvalues = {{ turbulence = 0.4 }}", 400 + i * 20);
         let value = format!("particles = \"particles/smoke.particles.toml\"\n{own}");
         let edit = EditChange::Set { entity: 1, component: "ParticleEmitter".into(), value };
         session.command(SceneCommand::Edit { step: i + 1, changes: vec![edit] });
