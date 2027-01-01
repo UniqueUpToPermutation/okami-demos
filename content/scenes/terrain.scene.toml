@@ -424,7 +424,8 @@ shape = { sphere = { radius = 0.5 } }
 # ------------------------------------------------------------------------
 [generators.ground]
 # Grass where it's flat, rock where it's steep, snow on the mountains, all
-# broken up by noise; paler with distance, as through air.
+# broken up by noise; paler with distance, as through air. The sums are in
+# functions/ground_cover.wgsl and functions/through_air.wgsl.
 
 [generators.ground.parameters]
 grass = { type = "vec3", default = [0.13, 0.24, 0.06] }
@@ -436,31 +437,44 @@ snow_line = { type = "f32", default = 58.0 }   # how high the snow begins
 thickness = { type = "f32", default = 0.0016 }   # of the air, a metre
 
 [generators.ground.nodes]
-at      = { op = "vec2", x = "world_position.x", y = "world_position.z" }
-broad   = { op = "engine:functions/fbm", p = { op = "mul", a = "at", b = 0.04 } }
-fine    = { op = "engine:functions/fbm", p = { op = "mul", a = "at", b = 0.6 } }
-blades  = { op = "engine:functions/fbm", p = { op = "mul", a = "at", b = 9.0 } }
-away    = { op = "distance", a = "world_position", b = "camera_position" }
-near    = { op = "smoothstep", low = 45.0, high = 5.0, x = "away" }
-meadow  = { op = "mix", a = "grass", b = "dry", t = "broad.value" }
-steep   = { op = "smoothstep", low = 0.16, high = 0.32, x = { op = "add", a = { op = "sub", a = 1.0, b = "world_normal.y" }, b = { op = "mul", a = "fine.gradient", b = 0.08 } } }
-high    = { op = "smoothstep", low = 0.0, high = 12.0, x = { op = "add", a = { op = "sub", a = "world_position.y", b = "snow_line" }, b = { op = "mul", a = "broad.gradient", b = 20.0 } } }
-bare    = { op = "mix", a = "meadow", b = "rock", t = "steep" }
-covered = { op = "mix", a = "bare", b = "snow", t = { op = "mul", a = "high", b = { op = "sub", a = 1.0, b = { op = "mul", a = "steep", b = 0.7 } } } }
-patchy  = { op = "add", a = 0.75, b = { op = "mul", a = "fine.value", b = 0.5 } }
-close   = { op = "mix", a = 1.0, b = { op = "add", a = 0.55, b = { op = "mul", a = "blades.value", b = 0.9 } }, t = "near" }
-colour  = { op = "mul", a = "covered", b = { op = "mul", a = "patchy", b = "close" } }
-lit     = { op = "engine:functions/lambert", base_color = "colour", normal = "world_normal", position = "world_position" }
-clear   = { op = "exp", x = { op = "mul", a = "away", b = { op = "sub", a = 0.0, b = "thickness" } } }
+# Noise over the land as seen from above, a metre a unit, at three sizes.
+at     = { op = "vec2", x = "world_position.x", y = "world_position.z" }
+broad  = { op = "engine:functions/fbm", p = { op = "mul", a = "at", b = 0.04 } }
+fine   = { op = "engine:functions/fbm", p = { op = "mul", a = "at", b = 0.6 } }
+blades = { op = "engine:functions/fbm", p = { op = "mul", a = "at", b = 9.0 } }
+
+# Grass, rock or snow.
+[generators.ground.nodes.cover]
+op = "functions/ground_cover"
+grass = "grass"
+dry = "dry"
+rock = "rock"
+snow = "snow"
+snow_line = "snow_line"
+broad = "broad.value"
+broad_gradient = "broad.gradient"
+fine = "fine.value"
+fine_gradient = "fine.gradient"
+blades = "blades.value"
+
+[generators.ground.nodes.lit]
+op = "engine:functions/lambert"
+base_color = "cover"
+
+[generators.ground.nodes.seen]
+op = "functions/through_air"
+color = "lit"
+air = "air"
+thickness = "thickness"
 
 [generators.ground.comments]
-close = { text = "Blades of grass, only near by: far off they'd flicker.", node = "close" }
-air = { text = "How much of it is seen through the air between.", node = "clear" }
+cover = { text = "Grass, rock or snow, by how steep and how high it is.", node = "cover" }
+seen = { text = "Paler with distance.", node = "seen" }
 
 [generators.ground.outputs.material]
 op = "material"
 domain = "terrain"
-color = { op = "mix", a = "air", b = "lit", t = "clear" }
+color = "seen"
 
 # ------------------------------------------------------------------------
 [generators.stone]
