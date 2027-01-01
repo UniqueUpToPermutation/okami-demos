@@ -142,12 +142,12 @@ fn what_a_brush_made_is_moved_and_undone() {
     };
     let things = [("crate", named("crate")), ("platform", named("platform"))];
     for (name, cell) in things {
-        let made = MadeRef { grid: maze.grid, cell: Some(cell.to_array().to_vec()), chunk: None, generator: None, name: name.into() };
+        let made = MadeRef { grid: maze.grid, cell: Some(cell.to_array().to_vec()), chunk: None, point: None, generator: None, name: name.into() };
         maze.moved_and_undone(&format!("Cell({cell:?}) {name}"), made);
     }
     maze.overridden_then_moved(things[0].1);
     // And of its chunk generator's: made again at once, not after the maze's `rebuild_after`.
-    let made = MadeRef { grid: maze.grid, cell: None, chunk: Some(vec![0, 0, 0]), generator: Some("Maze".into()), name: "floor 0".into() };
+    let made = MadeRef { grid: maze.grid, cell: None, chunk: Some(vec![0, 0, 0]), point: None, generator: Some("Maze".into()), name: "floor 0".into() };
     let of = { let world = maze.session.world(); world.entities().filter_map(|e| world.get::<BrushMade>(e)).find(|m| m.name == "floor 0").map(|m| format!("{:?} {}", m.key, m.name)).unwrap() };
     maze.moved_and_undone(&of, made);
     assert_eq!(count(&maze), all, "nothing made twice, nothing lost");

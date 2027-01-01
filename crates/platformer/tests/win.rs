@@ -5,9 +5,15 @@
 use std::{path::PathBuf, thread, time::Duration};
 
 use okami_ecs::{Component, Entity, Name, WorldTransform};
-use okami_editor::Session;
-use okami_visual::glam::Vec3;
-use platformer::{components::{Goal, Level}, level::RINGS};
+use okami_editor::{Image, Session};
+use okami_visual::{
+    Camera,
+    glam::{IVec2, Vec3, ivec2, vec2},
+};
+use platformer::{
+    components::{Follow, Goal, Level},
+    level::RINGS,
+};
 
 fn find<T: Component>(session: &Session) -> Option<Entity> {
     session.all::<T>().first().copied()
@@ -34,9 +40,23 @@ fn until(session: &mut Session, seconds: f32, mut done: impl FnMut(&Session) -> 
     })
 }
 
-/// How much of the picture is the rings' yellow.
-fn yellow(pixels: &[u8]) -> usize {
-    pixels.chunks(4).filter(|p| p[0] > 180 && p[1] > 150 && p[2] < 140).count()
+/// How many pixels aren't the sky's in a piece of it the rings spread over, right of the flag and above
+/// what it stands on. Nothing else is ever drawn there, wherever the camera's got to: the runner comes
+/// down on the flag, and the coins (as yellow as the rings) are far to its left.
+fn in_the_sky(session: &Session, image: &Image, flag: Vec3) -> usize {
+    let camera = session.all::<Follow>()[0];
+    let pixels_per_unit = image.height as f32 / session.world().get::<Camera>(camera).unwrap().height;
+    let from_middle = (flag - place(session, camera)).truncate() * pixels_per_unit;
+    let middle = vec2(image.width as f32, image.height as f32) * 0.5;
+    // (A picture's rows go down.)
+    let at = |right: f32, up: f32| (middle + vec2(from_middle.x + right * pixels_per_unit, -from_middle.y - up * pixels_per_unit)).as_ivec2();
+    let (low, high) = (at(0.9, 1.5), at(1.9, 0.0));
+    let size = ivec2(image.width as i32, image.height as i32);
+    assert!(low.cmpge(IVec2::ZERO).all() && high.cmplt(size).all(), "in the picture: {low} to {high}");
+    let pixel = |x: i32, y: i32| &image.pixels[((y * size.x + x) * 4) as usize..][..3];
+    let sky = pixel(size.x - 1, 0);
+    let differs = |p: &[u8]| p.iter().zip(sky).any(|(a, b)| a.abs_diff(*b) > 8);
+    (low.y..high.y).flat_map(|y| (low.x..high.x).map(move |x| (x, y))).filter(|&(x, y)| differs(pixel(x, y))).count()
 }
 
 #[test]
@@ -68,7 +88,7 @@ fn reaching_the_flag_spreads_rings_until_the_level_starts_again() {
     for i in 0..8 {
         thread::sleep(Duration::from_millis(60));
         let image = session.render().unwrap();
-        most = most.max(yellow(&image.pixels));
+        most = most.max(in_the_sky(&session, &image, flag));
         if let Ok(folder) = std::env::var("OKAMI_SAVE_WIN") {
             let path = PathBuf::from(folder).join(format!("win{i}.png"));
             image::save_buffer(path, &image.pixels, image.width, image.height, image::ExtendedColorType::Rgba8).unwrap();
@@ -76,11 +96,11 @@ fn reaching_the_flag_spreads_rings_until_the_level_starts_again() {
     }
     let rings = rings(&session).filter(|_| won(&session)).expect("still celebrating");
     assert!(place(&session, rings).truncate().distance(flag.truncate()) < 1e-3, "on the flag");
-    assert!(most > 300, "the rings are drawn: {most} yellow pixels");
+    assert!(most > 50, "the rings are drawn: {most} pixels");
 
     assert!(until(&mut session, 5.0, |s| !won(s)), "until the level starts again");
     let image = session.render().unwrap();
-    assert!(yellow(&image.pixels) * 2 < most, "then they're gone: {} of {most} yellow pixels", yellow(&image.pixels));
+    assert_eq!(in_the_sky(&session, &image, flag), 0, "then they're gone (there were {most} pixels)");
     session.stop_play();
     session.stop();
 }

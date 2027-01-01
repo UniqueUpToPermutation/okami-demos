@@ -11,10 +11,14 @@ use okami_character::FirstPersonState;
 use okami_core::Key;
 use okami_ecs::{Entity, WorldTransform};
 use okami_examples::headless::{Headless, Pace, STEP};
-use okami_sim::{CHANGE_SCENE, ChangeScene, KinematicMotion};
+use okami_sim::{
+    CHANGE_SCENE, ChangeScene, KinematicMotion,
+    brush::{BrushMade, MadeKey},
+};
 use okami_visual::{
     GroundCover, Light, TextureCollection, Transform,
     glam::{Vec2, Vec3},
+    static_mesh::MeshDraw,
     terrain::Terrain,
 };
 
@@ -158,6 +162,47 @@ fn the_ground_can_be_dug_away() {
     assert!(feet.z < start.z - 16.0, "out of it: {feet}");
 }
 
+/// The pines and boulders placed on the land stand on it, and go down with it when it's dug away under them;
+/// one walks into a trunk, not through it.
+#[test]
+fn trees_stand_on_the_land() {
+    let mut walk = Walk::start("terrain-trees-content", (64, 36)).unlit();
+    let placed = |walk: &Walk, name: &str| -> Vec<(Entity, Vec3)> {
+        let world = walk.game.sim().world();
+        let made = world.storage::<BrushMade>().into_iter().flat_map(|made| made.iter());
+        let named = made.filter(|(_, made)| matches!(made.key, MadeKey::PointId { .. }) && made.name == name);
+        named.map(|(e, _)| (e, world.get::<Transform>(e).unwrap().translation)).collect()
+    };
+    let (pines, boulders) = (placed(&walk, "pine"), placed(&walk, "boulder"));
+    assert!(pines.len() > 200 && boulders.len() == 14, "{} pines, {} boulders", pines.len(), boulders.len());
+    assert!(pines.iter().all(|(_, at)| (at.y - walk.land(*at)).abs() < 0.01));
+    let drawn = walk.game.sim().world().storage::<MeshDraw>().map_or(0, |s| s.len());
+    assert!(drawn > pines.len() * 4, "a trunk and branches each: {drawn}");
+
+    // From two metres before the nearest: into its trunk, and stopped there.
+    let start = walk.feet();
+    let (pine, at) = *pines.iter().min_by(|a, b| a.1.distance(start).total_cmp(&b.1.distance(start))).unwrap();
+    walk.put(Vec2::new(at.x, at.z + 2.0), 0.0);
+    walk.rounds(30);
+    walk.game.key(Key::KeyW, true);
+    walk.rounds(15);
+    let near = walk.feet();
+    assert!(near.z > at.z + 0.3 && near.z < at.z + 1.5, "{near}, the trunk {at}");
+    walk.game.key(Key::KeyW, false);
+
+    {
+        let mut world = walk.game.sim().world_mut();
+        let land = world.storage::<Terrain>().unwrap().iter().next().unwrap().0;
+        let middle = Vec2::new(at.x, at.z) + 256.0;
+        let (from, to) = ((middle - 6.0).as_uvec2(), (middle + 6.0).as_uvec2());
+        let down = (3.0 / 90.0 * 65535.0) as u16;
+        assert!(world.get_mut::<TextureCollection>(land).unwrap().edit_heights(from, to, |_, was| was - down));
+    }
+    walk.rounds(5);
+    let now = placed(&walk, "pine").into_iter().find(|(e, _)| *e == pine).expect("the same tree").1;
+    assert!((at.y - now.y - 3.0).abs() < 0.02 && (now.y - walk.land(now)).abs() < 0.01, "{at} {now}");
+}
+
 /// The mountains are all there is to keep one in: nobody gets over them, whichever side.
 #[test]
 fn nobody_climbs_out() {
@@ -199,6 +244,8 @@ fn pictures() {
         ("stones", 6.0, -35.0, 0.5),
         ("valley", -5.0, -52.0, 0.7),
         ("mountains", -40.0, 40.0, 0.9),
+        ("wood", 22.0, 38.0, -0.9),
+        ("boulder", 59.0, 93.0, 0.1),
     ] {
         walk.put(Vec2::new(x, z), yaw);
         walk.rounds(20);

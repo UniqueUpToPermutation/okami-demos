@@ -1,0 +1,5 @@
+# For scenes with a `RenderProfile` naming it (terrain.scene.toml): what it changes of config/render.toml.
+
+[shadows]
+distance = 400.0
+map_size = 2048

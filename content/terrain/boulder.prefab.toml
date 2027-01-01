@@ -1,0 +1,10 @@
+# A boulder, half sunk: placed on the land (its PointBrushes; B, Place), leaning with it.
+
+[[entity]]
+name = "boulder"
+[entity.Transform]
+[entity.MeshDraw]
+mesh = "engine:meshes/ball.mesh.toml"
+material = "scenes/terrain.scene.toml#stone.material"
+[entity.Collider]
+shape = { sphere = { radius = 0.5 } }
