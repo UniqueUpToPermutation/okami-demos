@@ -16,7 +16,7 @@ height = 90.0
 [entity.Collider]
 shape = "terrain"
 [entity.RenderProfile]
-name = "outdoors"   # config/render.toml: shadows as far as the hills
+name = "outdoors"   # config/profiles/render/outdoors.toml: shadows as far as the hills
 
 [[entity]]
 name = "player 1"
