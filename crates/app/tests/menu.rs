@@ -9,7 +9,7 @@ use std::{
 
 use okami_core::{InputEvent, Key, Modifiers, MouseButton, PointerEvent, PointerEventKind, Timestamp};
 use okami_examples::headless::{Headless, Pace, STEP};
-use okami_visual::{Camera, ParticleEmitter, RenderSceneGlobals, sprite::SpriteDraw, static_mesh::MeshDraw};
+use okami_visual::{Camera, ParticleEmitter, RenderSceneGlobals, sprite::SpriteDraw, static_mesh::MeshDraw, terrain::Terrain};
 
 /// What the test's hand does.
 #[derive(Clone, Copy, Debug)]
@@ -115,7 +115,7 @@ fn every_demo_starts_from_the_menu_and_esc_comes_back() {
     const BACK: &[Key] = &[Key::Escape];
 
     let menu = tour.go(&[]);
-    assert_eq!(menu, (1, 1, 0, 18), "six cards, a frame and a picture each, the switch's two sides, and four players");
+    assert_eq!(menu, (1, 1, 0, 20), "seven cards, a frame and a picture each, the switch's two sides, and four players");
     // All of it is drawn: a material that didn't build leaves the picture empty.
     let pixels = tour.engine.pixels().unwrap();
     let colours: std::collections::HashSet<_> = pixels.chunks(4).collect();
@@ -131,20 +131,24 @@ fn every_demo_starts_from_the_menu_and_esc_comes_back() {
     assert_eq!(tour.keys(BACK), menu);
 
     // The other way: round the end, to the last, and the one before it.
-    let first_person = tour.keys(&[Key::ArrowLeft, Key::Enter]);
+    let terrain = tour.keys(&[Key::ArrowLeft, Key::Enter]);
+    assert!(terrain.2 > 20 && terrain.3 == 0, "the stones and boulders: {terrain:?}");
+    assert_eq!(tour.engine.scene().world().storage::<Terrain>().map_or(0, |s| s.len()), 1);
+    assert_eq!(tour.keys(BACK), menu);
+    let first_person = tour.keys(&[Key::ArrowLeft, Key::ArrowLeft, Key::Enter]);
     assert!(first_person.2 >= 3 && first_person.3 == 0, "the course: {first_person:?}");
     assert_eq!(tour.keys(BACK), menu);
-    let particles = tour.keys(&[Key::ArrowLeft, Key::ArrowLeft, Key::Enter]);
+    let particles = tour.keys(&[Key::ArrowLeft, Key::ArrowLeft, Key::ArrowLeft, Key::Enter]);
     assert!(particles.0 == 1 && particles.2 > 5 && particles.3 == 0, "the camp: {particles:?}");
     let emitters = tour.engine.scene().world().storage::<ParticleEmitter>().map_or(0, |s| s.len());
     assert_eq!(emitters, 7, "two fires of two, the smoke, the fountain and the wisp");
     assert_eq!(tour.keys(BACK), menu);
-    let csg = tour.keys(&[Key::ArrowLeft, Key::ArrowLeft, Key::ArrowLeft, Key::Enter]);
+    let csg = tour.keys(&[Key::ArrowLeft, Key::ArrowLeft, Key::ArrowLeft, Key::ArrowLeft, Key::Enter]);
     assert!(csg.0 == 1 && csg.2 > 3 && csg.3 == 0, "the room: {csg:?}");
     assert_eq!(tour.keys(BACK), menu);
 
     // Round and round, to the maze.
-    let round = [[Key::ArrowRight; 8].as_slice(), &[Key::Enter]].concat();
+    let round = [[Key::ArrowRight; 9].as_slice(), &[Key::Enter]].concat();
     let maze = tour.keys(&round);
     assert!(maze.0 == 1 && maze.2 > 10 && maze.3 == 0 && maze != csg, "the maze: {maze:?}");
     assert_eq!(tour.keys(BACK), menu);
@@ -156,7 +160,7 @@ fn every_demo_starts_from_the_menu_and_esc_comes_back() {
     assert_eq!(tour.go(&[Move(160.0, 75.0), Click]), platformer);
     assert_eq!(tour.keys(BACK), menu);
     tour.click(82.0, 65.0);
-    assert_eq!(tour.keys(&[Key::Enter]), first_person);
+    assert_eq!(tour.keys(&[Key::Enter]), terrain);
     assert_eq!(tour.keys(BACK), menu);
 
     // Again: as it was the first time. Nobody here can play with others: the switch does nothing.

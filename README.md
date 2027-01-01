@@ -3,8 +3,8 @@
 An okami project holding demos of the engine: **blocks**, a puzzle game,
 **maze**, a character walked around a block maze, a room made of **CSG**
 shapes to walk around in, **platformer**, a 2D platformer,
-**particles**, a camp at night to look at, and **first person**, okami's
-first person character in a small course.
+**particles**, a camp at night to look at, **first person**, okami's
+first person character in a small course, and **terrain**, hills to walk over.
 
 **Download:** the newest build for Windows, macOS (Apple silicon) and Linux is under
 [Releases](https://github.com/UniqueUpToPermutation/okami-demos/releases/latest):
@@ -245,6 +245,17 @@ okami's own first person character (its `docs/design/first-person.md`), in a sma
 through. WASD and the mouse, Space jumps, Ctrl or C crouches. The scene places the
 engine's prefab for each player; how it moves is on their `FirstPerson`, in Properties. In ▶, click
 the viewport to give it the mouse, and Esc takes it back.
+
+## terrain
+
+Half a kilometre of hills with mountains round them (`content/scenes/terrain.scene.toml`), walked over as the course above is: the
+same character and keys. Up the hill ahead is a ring of stones. The land is a grey picture, `content/terrain/hills.heightmap.png`: a pixel
+a metre, 16 bits each, white 90 m over black. Its entity has a `Terrain`, which draws it, and a `Collider` with `shape = "terrain"`, which makes
+it solid. The shadows reach as far as the hills by the render profile `outdoors` (`config/profiles/render/outdoors.toml`). (How it works: okami's
+`docs/design/terrain.md`.)
+
+`crates/app/tests/terrain.rs` walks up to the stones, and tries to climb out over the mountains on each side;
+`OKAMI_PICTURES=<folder> cargo test --test terrain pictures` saves what it sees on the way.
 
 ## The project
 

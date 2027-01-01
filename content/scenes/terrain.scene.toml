@@ -1,0 +1,499 @@
+# Hills to walk over: click in the window, then WASD, the mouse, Space, Ctrl or C to
+# crouch; Escape: the menu (▶ here: the mouse back).
+# Run it with `OKAMI_SCENE=scenes/terrain.scene.toml cargo run -p app`, or ▶ here.
+# The land is a picture, terrain/hills.heightmap.png: a pixel a metre, black the lowest
+# and white 90 m over it. Its collider is the land itself (`shape = "terrain"`).
+# How okami draws and collides with it: its docs/design/terrain.md.
+
+[[entity]]
+name = "land"
+[entity.Transform]
+[entity.Terrain]
+heightmap = "terrain/hills.heightmap.png"
+material = "#ground.material"
+size = [512.0, 512.0]
+height = 90.0
+[entity.Collider]
+shape = "terrain"
+[entity.RenderProfile]
+name = "outdoors"   # config/profiles/render/outdoors.toml: shadows as far as the hills
+
+[[entity]]
+name = "player 1"
+[entity.Transform]
+translation = [0, 16.02, 60]
+[entity.PrefabInstance]
+prefab = "engine:prefabs/first_person.prefab.toml"
+[entity.PlayedBy]
+player = 1
+[entity.FirstPerson]   # how it moves: its settings, to change here
+
+[[entity]]
+name = "player 2"
+[entity.Transform]
+translation = [1.5, 16.02, 60]
+[entity.PrefabInstance]
+prefab = "engine:prefabs/first_person.prefab.toml"
+[entity.PlayedBy]
+player = 2
+[entity.FirstPerson]   # how it moves: its settings, to change here
+[entity.Disabled]   # until somebody joins
+
+[[entity]]
+name = "player 3"
+[entity.Transform]
+translation = [-1.5, 16.02, 60]
+[entity.PrefabInstance]
+prefab = "engine:prefabs/first_person.prefab.toml"
+[entity.PlayedBy]
+player = 3
+[entity.FirstPerson]   # how it moves: its settings, to change here
+[entity.Disabled]   # until somebody joins
+
+[[entity]]
+name = "player 4"
+[entity.Transform]
+translation = [3, 16.02, 60]
+[entity.PrefabInstance]
+prefab = "engine:prefabs/first_person.prefab.toml"
+[entity.PlayedBy]
+player = 4
+[entity.FirstPerson]   # how it moves: its settings, to change here
+[entity.Disabled]   # until somebody joins
+
+[[entity]]
+name = "back to menu"   # Esc
+[entity.PrefabInstance]
+prefab = "prefabs/back_to_menu.prefab.toml"
+
+[[entity]]
+name = "sun"
+[entity.Transform]
+rotation_degrees = [-34, 50, 0]
+[entity.Light]
+kind = "directional"
+color = [1.0, 0.93, 0.8]
+intensity = 1.5
+shadows = true
+[entity.Ambient]
+color = [0.6, 0.75, 1.0]
+intensity = 0.35
+
+[[entity]]
+name = "sky"
+[entity.Sky]
+material = "#sky.material"
+
+# ------------------------------------------------------------------------
+# On the hill ahead, a ring of standing stones.
+
+[[entity]]
+name = "stones"
+[entity.Transform]
+translation = [0, 27, -50]
+
+[[entity]]
+name = "stone 1"
+parent = "stones"
+[entity.Transform]
+translation = [3.09, 1.09, 8.45]
+rotation_degrees = [-4.7, 14.4, 3.4]
+scale = [1.25, 2.78, 0.68]
+[entity.MeshDraw]
+mesh = "blocks/block.mesh.toml"
+material = "#stone.material"
+[entity.Collider]
+shape = { box = { size = [1, 1, 1] } }
+
+[[entity]]
+name = "stone 2"
+parent = "stones"
+[entity.Transform]
+translation = [7.80, 1.05, 4.49]
+rotation_degrees = [1.2, 58.0, 0.1]
+scale = [1.06, 2.70, 0.78]
+[entity.MeshDraw]
+mesh = "blocks/block.mesh.toml"
+material = "#stone.material"
+[entity.Collider]
+shape = { box = { size = [1, 1, 1] } }
+
+[[entity]]
+name = "stone 3"
+parent = "stones"
+[entity.Transform]
+translation = [8.86, 1.46, -1.57]
+rotation_degrees = [2.9, 102.8, 0.1]
+scale = [1.14, 3.53, 0.54]
+[entity.MeshDraw]
+mesh = "blocks/block.mesh.toml"
+material = "#stone.material"
+[entity.Collider]
+shape = { box = { size = [1, 1, 1] } }
+
+[[entity]]
+name = "stone 4"
+parent = "stones"
+[entity.Transform]
+translation = [5.78, 1.57, -6.90]
+rotation_degrees = [-3.0, 140.9, -0.1]
+scale = [1.27, 3.74, 0.79]
+[entity.MeshDraw]
+mesh = "blocks/block.mesh.toml"
+material = "#stone.material"
+[entity.Collider]
+shape = { box = { size = [1, 1, 1] } }
+
+[[entity]]
+name = "stone 5"
+parent = "stones"
+[entity.Transform]
+translation = [-0.01, 1.25, -9.00]
+rotation_degrees = [3.0, 185.9, -3.0]
+scale = [1.30, 3.09, 0.57]
+[entity.MeshDraw]
+mesh = "blocks/block.mesh.toml"
+material = "#stone.material"
+[entity.Collider]
+shape = { box = { size = [1, 1, 1] } }
+
+[[entity]]
+name = "stone 6"
+parent = "stones"
+[entity.Transform]
+translation = [-5.79, 1.33, -6.89]
+rotation_degrees = [4.0, 218.9, -2.8]
+scale = [1.14, 3.25, 0.52]
+[entity.MeshDraw]
+mesh = "blocks/block.mesh.toml"
+material = "#stone.material"
+[entity.Collider]
+shape = { box = { size = [1, 1, 1] } }
+
+[[entity]]
+name = "stone 7"
+parent = "stones"
+[entity.Transform]
+translation = [-8.86, 1.47, -1.55]
+rotation_degrees = [-2.8, 252.6, -2.4]
+scale = [1.10, 3.54, 0.77]
+[entity.MeshDraw]
+mesh = "blocks/block.mesh.toml"
+material = "#stone.material"
+[entity.Collider]
+shape = { box = { size = [1, 1, 1] } }
+
+[[entity]]
+name = "stone 8"
+parent = "stones"
+[entity.Transform]
+translation = [-7.79, 1.24, 4.51]
+rotation_degrees = [2.0, 297.5, -3.9]
+scale = [1.23, 3.08, 0.77]
+[entity.MeshDraw]
+mesh = "blocks/block.mesh.toml"
+material = "#stone.material"
+[entity.Collider]
+shape = { box = { size = [1, 1, 1] } }
+
+[[entity]]
+name = "stone 9"
+parent = "stones"
+[entity.Transform]
+translation = [-3.07, 1.11, 8.46]
+rotation_degrees = [1.9, 332.9, -3.7]
+scale = [1.50, 2.82, 0.64]
+[entity.MeshDraw]
+mesh = "blocks/block.mesh.toml"
+material = "#stone.material"
+[entity.Collider]
+shape = { box = { size = [1, 1, 1] } }
+
+# Nobody gets past the mountains' tops.
+
+[[entity]]
+name = "edge"
+[entity.Transform]
+
+[[entity]]
+name = "west edge"
+parent = "edge"
+[entity.Transform]
+translation = [-251, 100, 0]
+[entity.Collider]
+shape = { box = { size = [2, 300, 512] } }
+
+[[entity]]
+name = "east edge"
+parent = "edge"
+[entity.Transform]
+translation = [251, 100, 0]
+[entity.Collider]
+shape = { box = { size = [2, 300, 512] } }
+
+[[entity]]
+name = "north edge"
+parent = "edge"
+[entity.Transform]
+translation = [0, 100, -251]
+[entity.Collider]
+shape = { box = { size = [512, 300, 2] } }
+
+[[entity]]
+name = "south edge"
+parent = "edge"
+[entity.Transform]
+translation = [0, 100, 251]
+[entity.Collider]
+shape = { box = { size = [512, 300, 2] } }
+
+# Boulders, here and there.
+
+[[entity]]
+name = "boulders"
+[entity.Transform]
+
+[[entity]]
+name = "boulder 1"
+parent = "boulders"
+[entity.Transform]
+translation = [103.77, 27.53, 26.36]
+scale = [2.57, 2.57, 2.57]
+[entity.MeshDraw]
+mesh = "engine:meshes/ball.mesh.toml"
+material = "#stone.material"
+[entity.Collider]
+shape = { sphere = { radius = 0.5 } }
+
+[[entity]]
+name = "boulder 2"
+parent = "boulders"
+[entity.Transform]
+translation = [-54.79, 12.98, -123.23]
+scale = [2.06, 2.06, 2.06]
+[entity.MeshDraw]
+mesh = "engine:meshes/ball.mesh.toml"
+material = "#stone.material"
+[entity.Collider]
+shape = { sphere = { radius = 0.5 } }
+
+[[entity]]
+name = "boulder 3"
+parent = "boulders"
+[entity.Transform]
+translation = [-142.62, 22.49, 101.74]
+scale = [3.17, 3.17, 3.17]
+[entity.MeshDraw]
+mesh = "engine:meshes/ball.mesh.toml"
+material = "#stone.material"
+[entity.Collider]
+shape = { sphere = { radius = 0.5 } }
+
+[[entity]]
+name = "boulder 4"
+parent = "boulders"
+[entity.Transform]
+translation = [-111.84, 13.61, 71.77]
+scale = [2.14, 2.14, 2.14]
+[entity.MeshDraw]
+mesh = "engine:meshes/ball.mesh.toml"
+material = "#stone.material"
+[entity.Collider]
+shape = { sphere = { radius = 0.5 } }
+
+[[entity]]
+name = "boulder 5"
+parent = "boulders"
+[entity.Transform]
+translation = [-131.42, 15.81, 29.52]
+scale = [4.8, 4.8, 4.8]
+[entity.MeshDraw]
+mesh = "engine:meshes/ball.mesh.toml"
+material = "#stone.material"
+[entity.Collider]
+shape = { sphere = { radius = 0.5 } }
+
+[[entity]]
+name = "boulder 6"
+parent = "boulders"
+[entity.Transform]
+translation = [-141.92, 20.00, 91.54]
+scale = [2.12, 2.12, 2.12]
+[entity.MeshDraw]
+mesh = "engine:meshes/ball.mesh.toml"
+material = "#stone.material"
+[entity.Collider]
+shape = { sphere = { radius = 0.5 } }
+
+[[entity]]
+name = "boulder 7"
+parent = "boulders"
+[entity.Transform]
+translation = [-122.13, 16.48, -144.61]
+scale = [2.51, 2.51, 2.51]
+[entity.MeshDraw]
+mesh = "engine:meshes/ball.mesh.toml"
+material = "#stone.material"
+[entity.Collider]
+shape = { sphere = { radius = 0.5 } }
+
+[[entity]]
+name = "boulder 8"
+parent = "boulders"
+[entity.Transform]
+translation = [68.13, 24.46, -2.05]
+scale = [4.64, 4.64, 4.64]
+[entity.MeshDraw]
+mesh = "engine:meshes/ball.mesh.toml"
+material = "#stone.material"
+[entity.Collider]
+shape = { sphere = { radius = 0.5 } }
+
+[[entity]]
+name = "boulder 9"
+parent = "boulders"
+[entity.Transform]
+translation = [-84.84, 17.46, -55.45]
+scale = [2.38, 2.38, 2.38]
+[entity.MeshDraw]
+mesh = "engine:meshes/ball.mesh.toml"
+material = "#stone.material"
+[entity.Collider]
+shape = { sphere = { radius = 0.5 } }
+
+[[entity]]
+name = "boulder 10"
+parent = "boulders"
+[entity.Transform]
+translation = [143.49, 24.55, 132.30]
+scale = [2.69, 2.69, 2.69]
+[entity.MeshDraw]
+mesh = "engine:meshes/ball.mesh.toml"
+material = "#stone.material"
+[entity.Collider]
+shape = { sphere = { radius = 0.5 } }
+
+[[entity]]
+name = "boulder 11"
+parent = "boulders"
+[entity.Transform]
+translation = [73.95, 21.89, -138.00]
+scale = [1.66, 1.66, 1.66]
+[entity.MeshDraw]
+mesh = "engine:meshes/ball.mesh.toml"
+material = "#stone.material"
+[entity.Collider]
+shape = { sphere = { radius = 0.5 } }
+
+[[entity]]
+name = "boulder 12"
+parent = "boulders"
+[entity.Transform]
+translation = [-28.79, 15.69, -76.47]
+scale = [4.61, 4.61, 4.61]
+[entity.MeshDraw]
+mesh = "engine:meshes/ball.mesh.toml"
+material = "#stone.material"
+[entity.Collider]
+shape = { sphere = { radius = 0.5 } }
+
+[[entity]]
+name = "boulder 13"
+parent = "boulders"
+[entity.Transform]
+translation = [72.54, 25.37, 13.74]
+scale = [3.91, 3.91, 3.91]
+[entity.MeshDraw]
+mesh = "engine:meshes/ball.mesh.toml"
+material = "#stone.material"
+[entity.Collider]
+shape = { sphere = { radius = 0.5 } }
+
+[[entity]]
+name = "boulder 14"
+parent = "boulders"
+[entity.Transform]
+translation = [57.68, 24.77, 84.32]
+scale = [4.92, 4.92, 4.92]
+[entity.MeshDraw]
+mesh = "engine:meshes/ball.mesh.toml"
+material = "#stone.material"
+[entity.Collider]
+shape = { sphere = { radius = 0.5 } }
+
+# ------------------------------------------------------------------------
+[generators.ground]
+# Grass where it's flat, rock where it's steep, snow on the mountains, all
+# broken up by noise; paler with distance, as through air.
+
+[generators.ground.parameters]
+grass = { type = "vec3", default = [0.13, 0.24, 0.06] }
+dry   = { type = "vec3", default = [0.27, 0.28, 0.1] }
+rock  = { type = "vec3", default = [0.27, 0.25, 0.23] }
+snow  = { type = "vec3", default = [0.8, 0.84, 0.92] }
+air   = { type = "vec3", default = [0.62, 0.74, 0.88] }   # the sky's at the horizon
+snow_line = { type = "f32", default = 58.0 }   # how high the snow begins
+thickness = { type = "f32", default = 0.0016 }   # of the air, a metre
+
+[generators.ground.nodes]
+at      = { op = "vec2", x = "world_position.x", y = "world_position.z" }
+broad   = { op = "engine:functions/fbm", p = { op = "mul", a = "at", b = 0.04 } }
+fine    = { op = "engine:functions/fbm", p = { op = "mul", a = "at", b = 0.6 } }
+blades  = { op = "engine:functions/fbm", p = { op = "mul", a = "at", b = 9.0 } }
+away    = { op = "distance", a = "world_position", b = "camera_position" }
+near    = { op = "smoothstep", low = 45.0, high = 5.0, x = "away" }
+meadow  = { op = "mix", a = "grass", b = "dry", t = "broad.value" }
+steep   = { op = "smoothstep", low = 0.16, high = 0.32, x = { op = "add", a = { op = "sub", a = 1.0, b = "world_normal.y" }, b = { op = "mul", a = "fine.gradient", b = 0.08 } } }
+high    = { op = "smoothstep", low = 0.0, high = 12.0, x = { op = "add", a = { op = "sub", a = "world_position.y", b = "snow_line" }, b = { op = "mul", a = "broad.gradient", b = 20.0 } } }
+bare    = { op = "mix", a = "meadow", b = "rock", t = "steep" }
+covered = { op = "mix", a = "bare", b = "snow", t = { op = "mul", a = "high", b = { op = "sub", a = 1.0, b = { op = "mul", a = "steep", b = 0.7 } } } }
+patchy  = { op = "add", a = 0.75, b = { op = "mul", a = "fine.value", b = 0.5 } }
+close   = { op = "mix", a = 1.0, b = { op = "add", a = 0.55, b = { op = "mul", a = "blades.value", b = 0.9 } }, t = "near" }
+colour  = { op = "mul", a = "covered", b = { op = "mul", a = "patchy", b = "close" } }
+lit     = { op = "engine:functions/lambert", base_color = "colour", normal = "world_normal", position = "world_position" }
+clear   = { op = "exp", x = { op = "mul", a = "away", b = { op = "sub", a = 0.0, b = "thickness" } } }
+
+[generators.ground.comments]
+close = { text = "Blades of grass, only near by: far off they'd flicker.", node = "close" }
+air = { text = "How much of it is seen through the air between.", node = "clear" }
+
+[generators.ground.outputs.material]
+op = "material"
+domain = "terrain"
+color = { op = "mix", a = "air", b = "lit", t = "clear" }
+
+# ------------------------------------------------------------------------
+[generators.stone]
+# Weathered stone, mossy on top.
+
+[generators.stone.nodes]
+along   = { op = "vec2", x = { op = "add", a = "world_position.x", b = "world_position.z" }, y = "world_position.y" }
+worn    = { op = "engine:functions/fbm", p = { op = "mul", a = "along", b = 2.5 } }
+base    = { op = "mix", a = [0.2, 0.19, 0.18], b = [0.42, 0.4, 0.37], t = "worn.value" }
+mossy   = { op = "smoothstep", low = 0.55, high = 0.95, x = { op = "add", a = "world_normal.y", b = { op = "mul", a = "worn.gradient", b = 0.3 } } }
+colour  = { op = "mix", a = "base", b = [0.14, 0.2, 0.07], t = "mossy" }
+lit     = { op = "engine:functions/lambert", base_color = "colour" }
+
+[generators.stone.outputs.material]
+op = "material"
+domain = "mesh"
+color = "lit"
+
+# ------------------------------------------------------------------------
+[generators.sky]
+# Blue, paler towards the horizon, and the sun where the light `sun` comes from.
+
+[generators.sky.parameters]
+sun_dir = { type = "vec3", default = [0.635, 0.559, 0.533] }   # towards the sun
+horizon = { type = "vec3", default = [0.62, 0.74, 0.88] }
+zenith  = { type = "vec3", default = [0.16, 0.33, 0.66] }
+
+[generators.sky.nodes]
+base = { op = "mix", a = "horizon", b = "zenith", t = { op = "pow", a = { op = "clamp", x = "sky_dir.y", low = 0.0, high = 1.0 }, b = 0.6 } }
+sun  = { op = "max", a = { op = "dot", a = "sky_dir", b = { op = "normalize", x = "sun_dir" } }, b = 0.0 }
+glow = { op = "add", a = { op = "mul", a = { op = "pow", a = "sun", b = 1500.0 }, b = 4.0 }, b = { op = "mul", a = { op = "pow", a = "sun", b = 12.0 }, b = 0.2 } }
+
+[generators.sky.outputs.material]
+op = "material"
+domain = "sky"
+color = { op = "add", a = "base", b = { op = "mul", a = [1.0, 0.9, 0.7], b = "glow" } }
