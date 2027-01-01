@@ -13,7 +13,7 @@ use okami_ecs::{Entity, WorldTransform};
 use okami_examples::headless::{Headless, Pace, STEP};
 use okami_sim::{CHANGE_SCENE, ChangeScene, KinematicMotion};
 use okami_visual::{
-    Light, TextureCollection, Transform,
+    GroundCover, Light, TextureCollection, Transform,
     glam::{Vec2, Vec3},
     terrain::Terrain,
 };
@@ -57,12 +57,14 @@ impl Walk {
         panic!("nobody to play");
     }
 
-    /// No shadows: most of a step's time without a graphics card, and nobody's looking.
+    /// No shadows or grass: most of a step's time without a graphics card, and nobody's looking.
     fn unlit(mut self) -> Self {
         {
             let mut world = self.game.sim().world_mut();
             let (sun, light) = world.storage::<Light>().unwrap().iter().map(|(e, l)| (e, *l)).next().unwrap();
             world.insert(sun, Light { shadows: false, ..light });
+            let land = world.storage::<Terrain>().unwrap().iter().next().unwrap().0;
+            world.insert(land, GroundCover::default());
         }
         self.rounds(1);
         self
