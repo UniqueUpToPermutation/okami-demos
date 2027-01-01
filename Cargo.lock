@@ -2252,6 +2252,7 @@ dependencies = [
  "base64",
  "bytemuck",
  "fdsm",
+ "flate2",
  "glam 0.34.2",
  "gltf",
  "image",
