@@ -3,7 +3,7 @@
 # entity with a `ParticleEmitter`:
 #
 # - the campfire: `flame` and `embers`; its light flickers (an animation);
-# - the brazier: the same two effects, blue: `values` of its emitters' own;
+# - the brazier: `blue_flame` and `blue_embers`, the same two in other colours;
 # - the hut's chimney: `smoke`, blended rather than added;
 # - the fountain: `fountain`, thrown up and pulled down;
 # - the wisp: `wisp`, a trail left by an emitter an animation moves.
@@ -484,18 +484,14 @@ name = "brazier fire"
 [entity.Transform]
 translation = [-3.4, 0.95, 0.4]
 [entity.ParticleEmitter]
-particles = "particles/flame.particles.toml"
-rate = 90.0
-values = { color = [0.15, 0.5, 1.0, 0.35], end_color = [0.25, 0.05, 0.9, 0.0], radius = 0.16 }
+particles = "particles/blue_flame.particles.toml"
 
 [[entity]]
 name = "brazier embers"
 [entity.Transform]
 translation = [-3.4, 1.1, 0.4]
 [entity.ParticleEmitter]
-particles = "particles/embers.particles.toml"
-rate = 25.0
-values = { color = [0.4, 0.85, 1.0, 1.0], end_color = [0.3, 0.1, 1.0, 0.0], radius = 0.15, heat = 0.6 }
+particles = "particles/blue_embers.particles.toml"
 
 [[entity]]
 name = "brazier light"

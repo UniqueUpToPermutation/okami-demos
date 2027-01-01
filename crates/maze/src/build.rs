@@ -7,7 +7,7 @@
 use std::sync::Arc;
 
 use okami_block::{Block, In, Io, Out, Ports};
-use okami_ecs::{Changed, Query, Server};
+use okami_ecs::{Changed, Client, Query, Server};
 use okami_sim::{
     Collider, KinematicBody,
     brush::{BrushSets, BuildChunk, MadeEntity, VOXEL_EVENTS, VoxelChange, VoxelEvents, VoxelGrid, BrushOutputs},
@@ -19,7 +19,7 @@ use okami_visual::{
     static_mesh::MeshDraw,
 };
 
-use crate::components::{Falls, Goal, Maze, Shuttle};
+use crate::components::{Falls, Goal, GoalRing, Maze, Shuttle};
 
 /// The palette's types the maze knows, in its text form's legend
 /// ([`legend`]); the static ones are its chunk generator's, the others
@@ -220,7 +220,10 @@ impl MazeBrush {
             ],
             "goal" => {
                 let at = floor + Vec3::Y * (maze.plateau_height + 0.03);
-                vec![a.block("goal", at, Vec3::new(0.8, 0.06, 0.8), Vec4::new(1.0, 0.75, 0.1, 1.0), true, false).with(Goal {})]
+                vec![
+                    a.block("goal", at, Vec3::new(0.8, 0.06, 0.8), Vec4::new(1.0, 0.75, 0.1, 1.0), true, false).with(Goal::default()),
+                    MadeEntity::new("ring").under("goal").with(Transform::default()).with(Client {}).with(GoalRing {}),
+                ]
             }
             _ => Vec::new(),
         }

@@ -11,7 +11,8 @@ use std::{
 };
 
 use blocks::{
-    components::{GoalPulse, Paint, PathHint, Player, PlayerBody, PlayerState, Tile, TileFace, Way},
+    controller::CharacterController,
+    components::{GoalPulse, Paint, Player, PlayerBody, PlayerState, Tile, TileFace, Way},
     grid::{BlockFace, Face},
     signals::Signal,
     ways,
@@ -247,8 +248,8 @@ fn join(port: &str) {
     let from = IVec3::new(-1, 1, 0);
     until(&mut game, "its way is shown", |game| {
         let world = game.sim().world();
-        let mut ways = world.storage::<PathHint>().into_iter().flat_map(|s| s.iter());
-        ways.any(|(_, way)| way.rolls.first().is_some_and(|roll| roll.from == from))
+        let mut ways = world.storage::<CharacterController>().into_iter().flat_map(|s| s.iter());
+        ways.any(|(_, shows)| shows.way.first().is_some_and(|roll| roll.from == from))
     });
     wait(&mut game, 0.2); // (drawn a few frames later)
     save(&game, "blocks-guest-way");

@@ -1,14 +1,14 @@
 //! The level: its blocks are a voxel grid's cells (okami's voxel brushes),
 //! each made by the `block` brush ([`BlockBrush`]) with a [`Tile`] entity
-//! on every face a player could reach; [`Level`] keeps each tile drawn in
-//! its paint and watches the goals.
+//! on every face a player could reach; [`Tiles`] keeps each tile drawn in
+//! its paint, and [`Goals`], a behaviour, watches the goals.
 
 use std::{collections::HashMap, sync::Arc};
 
 use okami_block::{Block as OkamiBlock, In, Io, Out, Ports};
 use okami_ecs::{Despawn, Entity, Parent, Query, Spawn, Store, WorldTransform};
 use okami_sim::{
-    Collider,
+    Collider, Cx, behaviour,
     brush::{MadeEntity, PaintedVoxels, VOXEL_EVENTS, VoxelChange, VoxelEvents, BrushOutputs},
 };
 use okami_visual::{
@@ -20,7 +20,7 @@ use okami_visual::{
 
 use crate::{
     level_layer,
-    components::{Block, GoalPulse, LevelProgress, Paint, Tile, TileFace},
+    components::{Block, GoalPulse, Paint, Tile, TileFace},
     grid::Face,
 };
 
@@ -226,31 +226,26 @@ impl OkamiBlock for Tiles {
     }
 }
 
-/// Each scene's level: says once when every goal is met (a
-/// [`LevelProgress`] on the scene's root). Only when played.
-#[derive(Ports, Default)]
-pub struct Level {
-    #[input]
-    pub tiles: In<Query<(Tile,)>>,
-    #[input]
-    pub progress: In<Query<(LevelProgress,)>>,
-    #[output]
-    pub set_progress: Out<Store<LevelProgress>>,
+/// Says once when every goal of its scene's level is met.
+#[behaviour]
+#[derive(Copy, Debug, Default)]
+pub struct Goals {
+    #[state]
+    pub complete: bool,
 }
 
-#[okami_block::block]
-impl OkamiBlock for Level {
-    fn process(&mut self, io: &Io) {
-        let (tiles, progress) = (io.read(self.tiles), io.read(self.progress));
-        let progress = progress.view();
-        for (scene, tiles) in tiles.view().by_scene() {
-            let goals = tiles.iter().filter_map(|(_, (tile,))| tile.goal.paint().map(|want| tile.paint == want));
-            let (goals, met) = goals.fold((0, 0), |(n, met), done| (n + 1, met + done as usize));
-            let complete = progress.get(scene).is_some_and(|(p,)| p.complete);
-            if goals > 0 && met == goals && !complete {
-                io.write(self.set_progress).set(scene, LevelProgress { complete: true });
-                log::info!("level complete: all {goals} goals painted");
-            }
+#[behaviour]
+impl Goals {
+    #[on(tick)]
+    fn watch(&mut self, cx: &mut Cx) {
+        if self.complete {
+            return;
+        }
+        let goals = cx.in_scene::<Tile>().filter_map(|(_, tile)| tile.goal.paint().map(|want| tile.paint == want));
+        let (goals, met) = goals.fold((0, 0), |(n, met), done| (n + 1, met + usize::from(done)));
+        if goals > 0 && met == goals {
+            self.complete = true;
+            log::info!("level complete: all {goals} goals painted");
         }
     }
 }

@@ -6,19 +6,20 @@ fn embers_update(
     time: f32,
     heat: f32,
     swirls: f32,
-    color: vec4<f32>,
-    end_color: vec4<f32>,
+    size: TrackF32,
+    color: TrackVec4,
 ) -> Particle {
     var q = p;
     let push = vec3<f32>(0.0, 0.8 * heat, 0.0) + swirls * okami_swirl(q.position * 4.0, time);
     q.velocity = (q.velocity + push * dt) * exp(-0.8 * dt);
     q.position += q.velocity * dt;
 
-    let burnt = q.age / q.life;
-    q.size = mix(0.09, 0.02, burnt);
+    // Both keyed over its life in the effect's timeline.
+    let burnt = okami_life(q);
+    q.size = okami_track_f32(size, burnt);
     // Each at a pace of its own (0 to 7 are what the engine's `start` used).
     let flicker = 0.7 + 0.3 * sin(q.age * mix(10.0, 25.0, okami_random(q.seed, 8u)));
-    q.color = mix(color, end_color, burnt);
+    q.color = okami_track_vec4(color, burnt);
     q.color.a *= flicker;
     return q;
 }

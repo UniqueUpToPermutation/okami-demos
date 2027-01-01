@@ -93,6 +93,7 @@ name = "blocks"
 [entity.Tags]
 navigation = true   # how the player finds it
 [entity.RollGraph]  # gets a NavGraph: every way to roll over the blocks
+[entity.Goals]      # says when every goal is met
 
 # The blocks are a voxel grid's cells (okami's voxel brushes): each cell
 # painted `block` makes a block (crates/blocks/src/level.rs, `block`). The

@@ -1,19 +1,16 @@
-//! Running: what its player says becomes each [`Runner`]'s velocity (and gravity, and
-//! jumps); a [`Restart`] takes it back to where it began; its [`Look`]
+//! Running: what its player says becomes a [`Runner`]'s velocity (and gravity, and
+//! jumps); spikes, a fall and the level's rules take it back to where it began; its [`Look`]
 //! shows it standing or jumping, facing the way it runs; a [`Follow`]
 //! (the camera) keeps it in view.
 //!
-//! The game's part of okami's kinematic bodies: read last step's
-//! `KinematicMotion` (what the velocity became, whether it's on the
-//! ground), send this step's change to it (`BodyCommands`). It's moved by its
+//! Behaviours in Rust (okami's docs/design/rust-behaviours.md) on okami's kinematic bodies:
+//! read last step's `KinematicMotion` (what the velocity became, whether it's on the
+//! ground), ask for this step's change to it (`Cx::add_velocity`). It's moved by its
 //! average velocity over the step ([`Stride`]), so it goes the same way
 //! however long the steps are (tests/rates.rs).
 
-use std::collections::HashMap;
-
-use okami_block::{Block, In, Io, Out, Ports};
-use okami_ecs::{Component, Entity, Parent, PlayedBy, Query, Store, WorldTransform};
-use okami_sim::{BehaviourValue, BodyCommands, KinematicBody, KinematicMotion, PLAYER_INPUT, PlayerSignals, SIM_STEP, SimStep};
+use okami_ecs::PlayedBy;
+use okami_sim::{Cx, Keep, KinematicBody, KinematicMotion, behaviour};
 use okami_visual::{
     Transform,
     glam::{Vec2, Vec3, Vec4},
@@ -21,15 +18,12 @@ use okami_visual::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::components::{Follow, Look, Runner};
+use crate::components::{Hazard, Look};
+use crate::level::touches;
 use crate::signals::Signal;
 
-/// Put on a [`Runner`] (by its behaviour, when the rules say `restart`) to take it back to where it began;
-/// [`Run`] takes it off once it's there.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Restart {}
-
-impl Component for Restart {}
+/// Below this, a runner has fallen off the level.
+const FALLEN: f32 = -12.0;
 
 /// The atlas's cells of the runner: standing, jumping.
 pub const STANDING: u32 = 11;
@@ -150,7 +144,7 @@ impl Running {
     }
 }
 
-impl Component for Running {}
+impl Keep for Running {}
 
 /// What a [`Runner`]'s player wants, until they say otherwise.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -161,166 +155,199 @@ pub struct Controls {
     pub jump: bool,
 }
 
-impl Component for Controls {}
+impl Keep for Controls {}
 
-type Bodies = Query<(
-    Runner,
-    KinematicBody,
-    Transform,
-    Option<KinematicMotion>,
-    Option<Restart>,
-    Option<Running>,
-    Option<Controls>,
-)>;
-
-/// Every [`Runner`] run by its player's signals; each [`Restart`]ed one taken back to
-/// its start, standing still; each [`Look`] showing its runner, in its [`PlayedBy`]'s colour. Velocities
-/// and the teleport go to the body solver (`BodyCommands`), which moves the
-/// runner by them this step.
-#[derive(Ports, Default)]
-pub struct Run {
-    #[input(requests = SIM_STEP)]
-    pub step: In<SimStep>,
-    /// What the players said ([`Signal::Run`], [`Signal::Jump`]).
-    #[input(requests = PLAYER_INPUT)]
-    pub input: In<PlayerSignals>,
-    #[input]
-    pub bodies: In<Bodies>,
-    #[input]
-    pub looks: In<Query<(Look, Parent, SpriteDraw)>>,
-    #[input]
-    pub players: In<Query<(PlayedBy,)>>,
-    #[output]
-    pub commands: Out<BodyCommands>,
-    #[output]
-    pub restarted: Out<Store<Restart>>,
-    #[output]
-    pub set_looks: Out<Store<SpriteDraw>>,
-    #[output]
-    pub runnings: Out<Store<Running>>,
-    #[output]
-    pub set_controls: Out<Store<Controls>>,
+/// The player: a `KinematicBody` run and jumped by the signals of the
+/// platformer's controller, beside a `Collider2D` (so it never moves along z). A jump goes higher the longer it's
+/// held (let go early: it falls `cut` times as hard while rising); a jump
+/// pressed a little before landing, or a little after running off an edge
+/// (`grace` seconds), still counts. Spikes and falling off the level take it back to where it began.
+///
+/// ```toml
+/// [entity.Runner]
+/// speed = 7.0          # running, units per second
+/// acceleration = 210.0 # up to it (in the air: half)
+/// braking = 280.0      # down from it, to stop or turn round (in the air: half)
+/// jump_speed = 12.0    # up, when it jumps
+/// gravity = 34.0       # down, units per second per second
+/// ```
+#[behaviour]
+#[derive(Copy, Debug)]
+pub struct Runner {
+    pub speed: f32,
+    pub acceleration: f32,
+    pub braking: f32,
+    pub jump_speed: f32,
+    pub gravity: f32,
+    /// Gravity's multiple while rising with the jump let go.
+    pub cut: f32,
+    /// Coyote time and the jump buffer, in seconds.
+    pub grace: f32,
+    /// How its run goes; none until its first step.
+    #[state]
+    pub running: Option<Running>,
+    /// What its player wants.
+    #[state]
+    pub controls: Controls,
+    /// The jump was pressed since the last step.
+    #[state]
+    pub pressed: bool,
+    /// It goes back to where it began in the next step.
+    #[state]
+    pub restart: bool,
 }
 
-#[okami_block::block]
-impl Block for Run {
-    fn process(&mut self, io: &Io) {
-        let dt = io.read(self.step).dt;
-        let input = io.read(self.input);
-        let bodies = io.read(self.bodies);
-        let bodies = bodies.view();
-        let (mut commands, mut restarted) = (io.write(self.commands), io.write(self.restarted));
-        let (mut runnings, mut set_controls) = (io.write(self.runnings), io.write(self.set_controls));
-        // How each goes now, for the looks.
-        let mut now: HashMap<Entity, Running> = HashMap::new();
-        let none = KinematicMotion::default();
-        for (entity, (runner, body, transform, last, restart, running, controls)) in bodies.iter() {
-            let mut controls = controls.copied().unwrap_or_default();
-            let mut pressed = false;
-            for (signal, value) in input.heard_by::<Signal>(entity) {
-                match (signal, value) {
-                    (Signal::Run, BehaviourValue::Number(run)) => controls.run = run.clamp(-1.0, 1.0),
-                    (Signal::Jump, BehaviourValue::Bool(jump)) => {
-                        controls.jump = *jump;
-                        pressed |= jump;
-                    }
-                    _ => {}
-                }
-            }
-            let last = last.unwrap_or(&none);
-            let mut state = running.copied().unwrap_or(Running {
-                start: transform.translation,
-                since_press: f32::INFINITY,
-                since_ground: 0.0,
-                left: false,
-                velocity: Vec3::ZERO,
-                average: Vec3::ZERO,
-            });
-            if restart.is_some() {
-                // Back to the start, standing still.
-                restarted.remove(entity);
-                commands.teleport(entity, state.start).add_velocity(entity, -body.velocity);
-                state = Running { since_press: f32::INFINITY, since_ground: 0.0, left: false, velocity: Vec3::ZERO, average: Vec3::ZERO, ..state };
-                runnings.set(entity, state);
-                now.insert(entity, state);
-                set_controls.set(entity, controls);
-                continue;
-            }
-            state.since_press = if pressed { 0.0 } else { state.since_press + dt };
-            state.since_ground = if last.grounded { 0.0 } else { state.since_ground + dt };
-            let intent = Intent { run: controls.run, holding: controls.jump, since_press: state.since_press, since_ground: state.since_ground };
-            let stride = run(runner, state.going(last), last.grounded, intent, dt);
-            (state.velocity, state.average) = (stride.velocity, stride.average);
-            if stride.jumped {
-                // One jump a press; none again until it's left the ground.
-                (state.since_press, state.since_ground) = (f32::INFINITY, f32::INFINITY);
-            }
-            // The way its player wants, at once, still sliding the other way or not.
-            if controls.run != 0.0 {
-                state.left = controls.run < 0.0;
-            }
-            commands.add_velocity(entity, stride.average - body.velocity);
-            runnings.set(entity, state);
-            now.insert(entity, state);
-            set_controls.set(entity, controls);
-        }
-        // The looks: standing or jumping, facing the way it runs.
-        let (looks, players) = (io.read(self.looks), io.read(self.players));
-        let players = players.view();
-        let mut set_looks = io.write(self.set_looks);
-        for (entity, (_, parent, sprite)) in looks.view().iter() {
-            let Some(state) = now.get(&parent.get()) else { continue };
-            // Jumping from the step it jumps in: the ground is still the step before's, and only a jump goes
-            // up from it.
-            let grounded = bodies.get(parent.get()).and_then(|(_, _, _, m, ..)| m).is_some_and(|m| m.grounded);
-            let standing = grounded && state.velocity.y <= 0.0;
-            let [u0, v0, u1, v1] = uv_rect(if standing { STANDING } else { JUMPING });
-            let uv_rect = if state.left { [u1, v0, u0, v1] } else { [u0, v0, u1, v1] };
-            let color = tint(players.get(parent.get()).map(|(p,)| p));
-            if sprite.uv_rect != uv_rect || sprite.color != color {
-                set_looks.set(entity, SpriteDraw { uv_rect, color, ..sprite.clone() });
-            }
+impl Default for Runner {
+    fn default() -> Self {
+        Self {
+            speed: 7.0,
+            acceleration: 210.0,
+            braking: 280.0,
+            jump_speed: 12.0,
+            gravity: 34.0,
+            cut: 2.5,
+            grace: 0.1,
+            running: None,
+            controls: Controls::default(),
+            pressed: false,
+            restart: false,
         }
     }
 }
 
-/// Each [`Follow`] (the camera) eased towards its player's [`Runner`], in its own
-/// scene: the first the keys here reach, which among several players is its own only.
-/// Somebody who only watches sees the first there is.
-#[derive(Ports, Default)]
-pub struct FollowRunner {
-    #[input(requests = SIM_STEP)]
-    pub step: In<SimStep>,
-    #[input]
-    pub runners: In<Query<(Runner, WorldTransform)>>,
-    #[input]
-    pub followers: In<Query<(Follow, Transform)>>,
-    #[output]
-    pub transforms: Out<Store<Transform>>,
+#[behaviour]
+impl Runner {
+    #[on(Signal::Run)]
+    fn told_to_run(&mut self, _cx: &mut Cx, way: f32) {
+        self.controls.run = way.clamp(-1.0, 1.0);
+    }
+
+    /// `held`: pressed, or let go.
+    #[on(Signal::Jump)]
+    fn told_to_jump(&mut self, _cx: &mut Cx, held: bool) {
+        self.controls.jump = held;
+        self.pressed |= held;
+    }
+
+    /// The level starts again.
+    #[on(Signal::Restart)]
+    fn told_to_restart(&mut self, _cx: &mut Cx) {
+        self.restart = true;
+    }
+
+    /// (After its player's signals of the same step: it goes at once.)
+    #[on(tick)]
+    fn tick(&mut self, cx: &mut Cx) {
+        let me = cx.me();
+        let (Some(body), Some(place)) = (cx.get::<KinematicBody>(me), cx.get::<Transform>(me)) else { return };
+        let last = cx.get::<KinematicMotion>(me).cloned().unwrap_or_default();
+        let pressed = std::mem::take(&mut self.pressed);
+        let began = Running {
+            start: self.running.map_or(place.translation, |running| running.start),
+            since_press: f32::INFINITY,
+            since_ground: 0.0,
+            left: false,
+            velocity: Vec3::ZERO,
+            average: Vec3::ZERO,
+        };
+        if std::mem::take(&mut self.restart) {
+            // Back to the start, standing still.
+            cx.teleport(me, began.start);
+            cx.add_velocity(me, -body.velocity);
+            self.running = Some(began);
+            self.show(cx, &began, last.grounded);
+            return;
+        }
+        let dt = cx.dt();
+        let mut now = self.running.unwrap_or(began);
+        now.since_press = if pressed { 0.0 } else { now.since_press + dt };
+        now.since_ground = if last.grounded { 0.0 } else { now.since_ground + dt };
+        let Controls { run: way, jump: holding } = self.controls;
+        let intent = Intent { run: way, holding, since_press: now.since_press, since_ground: now.since_ground };
+        let stride = run(self, now.going(&last), last.grounded, intent, dt);
+        (now.velocity, now.average) = (stride.velocity, stride.average);
+        if stride.jumped {
+            // One jump a press; none again until it's left the ground.
+            (now.since_press, now.since_ground) = (f32::INFINITY, f32::INFINITY);
+        }
+        // The way its player wants, at once, still sliding the other way or not.
+        if way != 0.0 {
+            now.left = way < 0.0;
+        }
+        cx.add_velocity(me, stride.average - body.velocity);
+        self.running = Some(now);
+        self.show(cx, &now, last.grounded);
+
+        // (Its own to say, not the level's: played with others, one's own runner is ahead of the host.)
+        let Some(feet) = cx.world(me).map(|w| w.w_axis.truncate()) else { return };
+        // Spikes: their lower part.
+        let spiked = cx.in_scene::<Hazard>().filter_map(|(e, _)| cx.world(e)).any(|spikes| {
+            touches(feet, spikes.w_axis.truncate() - Vec3::Y * 0.2, Vec2::new(0.35, 0.25))
+        });
+        if spiked || feet.y < FALLEN {
+            log::info!("platformer: {} — back to the start", if spiked { "spiked" } else { "fell off" });
+            self.restart = true;
+        }
+    }
 }
 
-#[okami_block::block]
-impl Block for FollowRunner {
-    fn process(&mut self, io: &Io) {
-        let dt = io.read(self.step).dt;
-        let runners = io.read(self.runners);
-        let runners = runners.view();
-        let followers = io.read(self.followers);
-        let followers = followers.view();
-        let mut transforms = io.write(self.transforms);
-        for (entity, (follow, transform)) in followers.iter() {
-            let scene = followers.scene_of(entity);
-            let own = |&(e, _): &(Entity, _)| runners.world().is_some_and(|w| w.is_controlled_here(e));
-            let first = runners.in_scene(scene).find(own).or_else(|| runners.in_scene(scene).next());
-            let Some(at) = first.map(|(_, (_, w))| w.matrix().w_axis.truncate()) else { continue };
-            let want = at.truncate() + Vec2::from(follow.offset);
-            let now = transform.translation.truncate();
-            // The gap left after `dt` seconds: (1 − ease)^dt of it.
-            let keep = (1.0 - follow.ease.clamp(0.0, 0.999_999)).powf(dt);
-            let next = want + (now - want) * keep;
-            if next.distance(now) > 1e-5 {
-                transforms.set(entity, Transform { translation: next.extend(transform.translation.z), ..*transform });
-            }
+impl Runner {
+    /// Its [`Look`]: standing or jumping, facing the way it runs, in its [`PlayedBy`]'s colour.
+    fn show(&self, cx: &mut Cx, now: &Running, grounded: bool) {
+        let me = cx.me();
+        let Some(look) = cx.children(me).find(|&child| cx.get::<Look>(child).is_some()) else { return };
+        let Some(sprite) = cx.get::<SpriteDraw>(look) else { return };
+        // Jumping from the step it jumps in: the ground is still the step before's, and only a jump goes
+        // up from it.
+        let standing = grounded && now.velocity.y <= 0.0;
+        let [u0, v0, u1, v1] = uv_rect(if standing { STANDING } else { JUMPING });
+        let uv_rect = if now.left { [u1, v0, u0, v1] } else { [u0, v0, u1, v1] };
+        let color = tint(cx.get::<PlayedBy>(me));
+        if sprite.uv_rect != uv_rect || sprite.color != color {
+            cx.set(look, SpriteDraw { uv_rect, color, ..sprite.clone() });
+        }
+    }
+}
+
+/// Keeps its entity (the camera) on its player's [`Runner`], smoothly: `ease` is
+/// how much of the gap it closes in a second (the gap left after a second
+/// is `1 − ease` of it). Its z stays. Its player's is the first in its scene the keys here reach, which
+/// among several players is its own only; somebody who only watches sees the first there is.
+///
+/// ```toml
+/// [entity.Follow]
+/// ease = 0.99
+/// offset = [0, 2]   # where the runner is kept, from the middle
+/// ```
+#[behaviour]
+#[derive(Copy, Debug)]
+pub struct Follow {
+    pub ease: f32,
+    pub offset: Vec2,
+}
+
+impl Default for Follow {
+    fn default() -> Self {
+        Self { ease: 0.99, offset: Vec2::new(0.0, 2.0) }
+    }
+}
+
+#[behaviour]
+impl Follow {
+    #[on(tick)]
+    fn tick(&mut self, cx: &mut Cx) {
+        let me = cx.me();
+        let runners = || cx.in_scene::<Runner>().map(|(e, _)| e);
+        let own = runners().find(|&e| cx.is_controlled_here(e)).or_else(|| runners().next());
+        let Some(at) = own.and_then(|e| cx.world(e)) else { return };
+        let Some(&place) = cx.get::<Transform>(me) else { return };
+        let want = at.w_axis.truncate().truncate() + self.offset;
+        let now = place.translation.truncate();
+        // The gap left after `dt` seconds: (1 − ease)^dt of it.
+        let keep = (1.0 - self.ease.clamp(0.0, 0.999_999)).powf(cx.dt());
+        let next = want + (now - want) * keep;
+        if next.distance(now) > 1e-5 {
+            cx.set(me, Transform { translation: next.extend(place.translation.z), ..place });
         }
     }
 }

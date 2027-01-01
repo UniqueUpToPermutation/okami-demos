@@ -1,0 +1,28 @@
+[generators.blue_embers]
+# The brazier's embers: `embers`, fewer, slower and blue.
+
+[generators.blue_embers.parameters]
+# embers_update's.
+heat      = { type = "f32", default = 0.6 }  # how fast they rise
+swirls    = { type = "f32", default = 2.5 }  # how hard the air pushes them
+# The engine's `start`'s.
+speed  = { type = "vec2", default = [0.3, 0.9] }
+spread = { type = "f32", default = 40.0 }
+radius = { type = "f32", default = 0.15 }
+
+[generators.blue_embers.outputs.particles]
+op = "particles"
+rate = 25.0
+lifetime = [1.5, 3.0]
+update = "particles/embers_update"
+material = "particles/glow.material.toml"
+
+[generators.blue_embers.outputs.particles.tracks]
+size = [
+  { time = 0.0, value = 0.09, interpolation = "linear" },
+  { time = 1.0, value = 0.02, interpolation = "linear" },
+]
+color = [
+  { time = 0.0, value = [0.4, 0.85, 1.0, 1.0], interpolation = "linear" },
+  { time = 1.0, value = [0.3, 0.1, 1.0, 0.0], interpolation = "linear" },
+]

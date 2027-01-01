@@ -132,14 +132,14 @@ pub fn contacts(cell: IVec3, solid: impl Fn(IVec3) -> bool) -> impl Iterator<Ite
 }
 
 /// How a move goes (see the module's documentation).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum MoveKind {
     Flat,
     Over,
 }
 
 /// One roll from a cell.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Move {
     pub from: IVec3,
     /// The normal of the face it rolls over the edge of.

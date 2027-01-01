@@ -10,12 +10,11 @@
 //!   its corners and edges chosen by its neighbours); the coins, spikes and flag
 //!   this crate's `pickup`, `hazard` and `goal`, marked for the rules
 //!   ([`components::Coin`], [`components::Hazard`], [`components::Goal`]);
-//! - [`run::Run`] turns the keys into the [`components::Runner`]'s velocity
-//!   on okami's kinematic bodies (gravity the game's) and shows it;
-//!   [`run::FollowRunner`] keeps the camera on it;
-//! - [`level::Rules`]: a coin touched is taken (its cell erased at run
-//!   time, `SignalMail::paint`), spikes or falling off start again, the flag wins
-//!   (then the level starts again, the coins back).
+//! - the rest are behaviours in Rust: [`run::Runner`] turns its player's keys into its velocity
+//!   on okami's kinematic bodies (gravity the game's) and shows it, and spikes or falling off
+//!   take it back to its start; [`run::Follow`] keeps the camera on it;
+//! - [`level::Level`]: a coin touched is taken (its cell erased at run
+//!   time, `Cx::paint`), the flag wins (then the level starts again, the coins back).
 //!
 //! Scene: `content/scenes/platformer.scene.toml` (an orthographic camera,
 //! `Scene2D`, the grid, a runner for each of four players,
@@ -33,9 +32,8 @@ pub mod signals;
 use okami_engine::ModuleError;
 use okami_sim::Game;
 use okami_sim::brush::{MadeEntity, PixelEvent, Tile};
-use okami_visual::okami_asset::{Asset, ContentPort, Material, Resource, registry};
 
-use components::{Coin, Goal, Hazard};
+use components::{Coin, Follow, Goal, Hazard, Level, Runner};
 
 /// The level's brush set: `platformer/tiles.brushes.toml`'s tileset, its tiles the
 /// brushes (okami's docs/design/content-brushes.md). The level's grid
@@ -62,17 +60,16 @@ pub struct NoProperties {}
 
 /// What the sim runs for the platformer: its components, the brush types
 /// its tiles are (`pickup`, `hazard`, `goal`; ground, dirt and brick are
-/// the engine's `collider`), and its blocks.
+/// the engine's `collider`), and its behaviours.
 pub fn game(game: &mut Game<'_>) -> Result<(), ModuleError> {
     register_components()?;
-    signals::register(game)?;
+    game.signals::<signals::Signal>();
     game.pixel_brush_type::<Pickup>("pickup", |p, tile, event| marked(tile, event, Coin { value: p.value }));
     game.pixel_brush_type::<NoProperties>("hazard", |_, tile, event| marked(tile, event, Hazard {}));
     game.pixel_brush_type::<NoProperties>("goal", |_, tile, event| marked(tile, event, Goal {}));
-    game.add("run", run::Run::default);
-    game.add("follow runner", run::FollowRunner::default);
-    let rings = load::<Material>(game, "platformer/rings.material.toml")?;
-    game.add("rules", move || level::Rules::new(rings.clone()));
+    game.behaviour::<Runner>("Runner")?;
+    game.behaviour::<Follow>("Follow")?;
+    game.behaviour::<Level>("Level")?;
     Ok(())
 }
 
@@ -86,27 +83,12 @@ fn marked<C: okami_ecs::Component>(tile: &Tile<'_>, event: &PixelEvent, mark: C)
     tile.sprite(event).with(mark).into()
 }
 
-/// The asset at `path`, through content (which comes before the sim).
-fn load<T: Asset>(game: &Game<'_>, path: &str) -> Result<Resource<T>, ModuleError> {
-    let port = ContentPort::<T>::from_engine(&game.context().engine())
-        .map_err(|err| -> ModuleError { format!("{path}: nothing loads a {} ({err})", T::KIND).into() })?;
-    Ok(registry().load(&port, path))
-}
-
-/// The components scene files can hold, and those made while playing.
+/// The components scene files can hold, but for the behaviours.
 fn register_components() -> Result<(), ModuleError> {
     use components::*;
     let mut registry = okami_ecs::ComponentRegistry::global().write().unwrap_or_else(|p| p.into_inner());
     let err = |e: okami_ecs::ComponentError| -> ModuleError { e.to_string().into() };
-    registry.add_with_defaults::<Runner>("Runner").map_err(err)?;
     registry.add_with_defaults::<Look>("Look").map_err(err)?;
-    registry.add_with_defaults::<Level>("Level").map_err(err)?;
-    registry.add_with_defaults::<Follow>("Follow").map_err(err)?;
-    registry.add_state::<run::Running>("Running").map_err(err)?;
-    registry.add_state::<run::Controls>("Controls").map_err(err)?;
-    registry.add_state::<run::Restart>("Restart").map_err(err)?;
-    registry.add_state::<level::LevelState>("LevelState").map_err(err)?;
-    registry.add_state::<level::Rings>("Rings").map_err(err)?;
     Ok(())
 }
 

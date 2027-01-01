@@ -11,6 +11,7 @@ layers = ["player"]   # hits the level and other players (the project's collisio
 [entity.KinematicBody]
 mass = 80.0
 [entity.Walker]
+[entity.Digger]   # F and G, in a maze
 [entity.Server]
 predicted = true   # its keys move it at once
 

@@ -1,11 +1,10 @@
 //! The game's own blocks for behaviours (the scenes' `[behaviours.*]`
 //! graphs; okami's docs/design/behaviours.md): what those graphs can't say
 //! with the engine's. The controller's and the camera's graphs are in their
-//! scenes; these know the rules of moving ([`grid`]). The player's behaviour is in Rust: [`roller`](crate::roller).
+//! scenes; these know the rules of moving ([`grid`]). Behaviours in Rust ask for a [`way`] here: the player's,
+//! [`roller`](crate::roller), and the controller's, [`controller`](crate::controller).
 //!
 //! - `face_at { point, normal }` → `face`: the block face a `raycast` hit.
-//! - `draw_path { path?, onto? }`: show the way along a path, until the next
-//!   `draw_path` (with no path: nothing).
 //! - `quarter_turn { in, axis, time }`: make the timeline turning this entity a
 //!   quarter about one of its own axes (the camera's); `then` when it's there.
 //!
@@ -15,16 +14,16 @@
 
 use std::f32::consts::FRAC_PI_2;
 
+use okami_ecs::Entity;
 use okami_engine::ModuleError;
 use okami_sim::{
-    BehaviourValue as Value, BlockArgs, BlockContext, BlockWrites, Game, NewTimeline, SceneCollision,
-    behaviour_catalogue::{OpInfo, data, maybe},
+    BehaviourValue as Value, BlockArgs, BlockContext, Game, NavAlgorithm, NavCosts, NavSearch, NewTimeline, SceneCollision,
+    behaviour_catalogue::{OpInfo, data},
 };
 use okami_visual::glam::{IVec3, Mat3, Quat, Vec3};
 
 use crate::{
     level_layer,
-    components::PathHint,
     grid::{self, BlockFace, Face, Move},
     signals::Signal,
     ways::Rolls,
@@ -35,11 +34,6 @@ static FACE_AT: OpInfo = OpInfo::pure(
     &[data("point"), data("normal")],
     &["face"],
     "The block face at a point on it, its normal pointing out (a raycast's point and normal).",
-);
-static DRAW_PATH: OpInfo = OpInfo::action(
-    "draw_path",
-    &[maybe("path"), maybe("onto")],
-    "Show the way the player would roll along `path` (from `find_path`), the last roll onto the face `onto` if one can be, until the next `draw_path`. No path: show none.",
 );
 static QUARTER_TURN: OpInfo = OpInfo::timeline(
     "quarter_turn",
@@ -55,7 +49,6 @@ pub fn register(game: &mut Game<'_>) -> Result<(), ModuleError> {
     game.signals::<Signal>();
     game.nav_costs::<Rolls>()?;
     game.behaviour_value(&FACE_AT, face_at)?;
-    game.behaviour_action(&DRAW_PATH, draw_path)?;
     game.behaviour_timeline(&QUARTER_TURN, quarter_turn)?;
     Ok(())
 }
@@ -79,20 +72,16 @@ pub fn hit_face(point: Vec3, normal: Vec3) -> Option<BlockFace> {
     Some(BlockFace { block, face })
 }
 
-/// A path's cells, in order (`find_path` gives their middles).
-fn cells(args: &BlockArgs<'_>) -> Option<Vec<IVec3>> {
-    args.points("path")?.iter().map(|&p| grid::cell_at(p)).collect()
-}
-
-/// The way, kept on the controller (whose behaviour this is in) as a
-/// [`PathHint`].
-fn draw_path(cx: &BlockContext<'_>, args: &BlockArgs<'_>, writes: &mut BlockWrites) {
-    let way = (|| {
-        let cells = cells(args)?;
-        let onto = args.vec3("onto").and_then(BlockFace::from_point);
-        rolls(*cells.first()?, &cells, onto, solid(cx.scene_collision()))
-    })();
-    writes.set(cx.me(), PathHint { rolls: way.unwrap_or_default() });
+/// The rolls that take `player` from where it is to the face `to` ([`BlockFace::to_point`]), through its
+/// level's navigation graph (on the entity tagged `navigation`), around the other cubes and their ways
+/// ([`Rolls::Unoccupied`]). `None`: there's no way, or it's there already.
+pub fn way(cx: &BlockContext<'_>, player: Entity, to: Vec3) -> Option<Vec<Move>> {
+    let at = cx.world(player)?.w_axis.truncate();
+    let graph = cx.child(cx.parent(player)?, "navigation")?;
+    let costs = Rolls::Unoccupied.begin(cx, &NavSearch { mover: player });
+    let (path, _) = cx.find_path(graph, at, to, NavAlgorithm::AStar, costs)?;
+    let path: Vec<IVec3> = path.iter().map(|&p| grid::cell_at(p)).collect::<Option<_>>()?;
+    rolls(grid::cell_at(at)?, &path, BlockFace::from_point(to), solid(cx.scene_collision()))
 }
 
 fn quarter_turn(cx: &BlockContext<'_>, args: &BlockArgs<'_>) -> Option<NewTimeline> {
@@ -124,8 +113,7 @@ fn turn(turned: Quat, axis: Vec3, time: f32) -> Vec<(f32, Quat)> {
 
 /// The rolls from `cell` through `path`'s cells in order, the last one onto
 /// `onto` if one is. `None` if there are none, or one isn't a roll from the
-/// last. (A path starts with the cell it's in: no roll.) The controller shows
-/// these before the click ([`draw_path`]).
+/// last. (A path starts with the cell it's in: no roll.)
 pub fn rolls(mut cell: IVec3, path: &[IVec3], onto: Option<BlockFace>, solid: impl Fn(IVec3) -> bool) -> Option<Vec<Move>> {
     let mut rolls = Vec::new();
     for (i, &to) in path.iter().enumerate() {
@@ -233,13 +221,12 @@ mod tests {
     /// unknown, nor a signal (a scene with one wouldn't load).
     #[test]
     fn the_scenes_behaviours_read() {
-        for info in [&FACE_AT, &DRAW_PATH, &QUARTER_TURN] {
+        for info in [&FACE_AT, &QUARTER_TURN] {
             okami_sim::behaviour_catalogue::register(info).unwrap();
         }
         let scenes = [
             ("turn", include_str!("../../../content/prefabs/camera.prefab.toml")),
             ("steer", include_str!("../../../content/prefabs/controller.prefab.toml")),
-            ("hints", include_str!("../../../content/prefabs/controller.prefab.toml")),
         ];
         for (name, text) in scenes {
             let scene: toml::Table = text.parse().unwrap();
