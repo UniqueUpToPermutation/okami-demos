@@ -13,7 +13,7 @@ use okami_ecs::{Entity, WorldTransform};
 use okami_examples::headless::{Headless, Pace, STEP};
 use okami_sim::{CHANGE_SCENE, ChangeScene, KinematicMotion};
 use okami_visual::{
-    Light, Transform,
+    Light, TextureCollection, Transform,
     glam::{Vec2, Vec3},
     terrain::Terrain,
 };
@@ -78,12 +78,12 @@ impl Walk {
         self.game.sim().world().get::<WorldTransform>(self.player).unwrap().matrix().w_axis.truncate()
     }
 
-    /// How high the land is under `at`, from its heightmap.
+    /// How high the land is under `at`, from its heights as they are now.
     fn land(&self, at: Vec3) -> f32 {
         let world = self.game.sim().world();
-        let (_, terrain) = world.storage::<Terrain>().unwrap().iter().next().unwrap();
-        let map = terrain.heightmap.get().unwrap();
-        map.height((Vec2::new(at.x, at.z) / terrain.size + 0.5) * map.cells().as_vec2()) * terrain.height
+        let (land, terrain) = world.storage::<Terrain>().unwrap().iter().next().unwrap();
+        let heights = world.get::<TextureCollection>(land).unwrap().heights().unwrap();
+        heights.between((Vec2::new(at.x, at.z) / terrain.size + 0.5) * (heights.size() - 1).as_vec2()) * terrain.height
     }
 
     /// Puts it at `at`, looking `yaw` radians to the left of straight ahead.
@@ -125,6 +125,35 @@ fn one_walks_up_to_the_stones() {
     let feet = walk.feet();
     assert!(feet.z < -25.0 && feet.y > 25.0, "up the hill to the stones: {feet}");
     assert!(flying < 20, "on the ground all the way, but for {flying} steps");
+}
+
+/// A crater dug where one stands: one falls to its bottom, and walks out of it.
+#[test]
+fn the_ground_can_be_dug_away() {
+    let mut walk = Walk::start("terrain-crater-content", (64, 36)).unlit();
+    let start = walk.feet();
+    {
+        let mut world = walk.game.sim().world_mut();
+        let land = world.storage::<Terrain>().unwrap().iter().next().unwrap().0;
+        // A sample a metre, the first at -256; 4 m deep in the middle, white being 90 m.
+        let middle = Vec2::new(start.x, start.z) + 256.0;
+        let (from, to) = ((middle - 16.0).as_uvec2(), (middle + 16.0).as_uvec2());
+        let dug = world.get_mut::<TextureCollection>(land).unwrap().edit_heights(from, to, |at, was| {
+            let out = (at.as_vec2().distance(middle) / 14.0).min(1.0);
+            was - ((1.0 - out * out).powi(2) * 4.0 / 90.0 * 65535.0) as u16
+        });
+        assert!(dug);
+    }
+    walk.rounds(120);
+    let fell = start.y - walk.feet().y;
+    assert!((3.5..4.3).contains(&fell) && walk.grounded(), "{fell}");
+    walk.game.key(Key::KeyW, true);
+    for _ in 0..4 * 60 {
+        walk.step();
+    }
+    walk.game.key(Key::KeyW, false);
+    let feet = walk.feet();
+    assert!(feet.z < start.z - 16.0, "out of it: {feet}");
 }
 
 /// The mountains are all there is to keep one in: nobody gets over them, whichever side.

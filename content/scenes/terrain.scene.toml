@@ -8,8 +8,9 @@
 [[entity]]
 name = "land"
 [entity.Transform]
+[entity.TextureCollection]
+textures.height = { file = "terrain/hills.heightmap.png", use = "height" }
 [entity.Terrain]
-heightmap = "terrain/hills.heightmap.png"
 material = "#ground.material"
 size = [512.0, 512.0]
 height = 90.0
