@@ -254,6 +254,11 @@ a metre, 16 bits each, white 90 m over black. Its entity has a `Terrain`, which 
 it solid. The shadows reach as far as the hills by the render profile `outdoors` (`config/profiles/render/outdoors.toml`). (How it works: okami's
 `docs/design/terrain.md`.)
 
+The pines and boulders are points of the terrain's (`Points`), and what each makes is in its `PointBrushes`: the prefabs
+`content/terrain/pine.prefab.toml` and `boulder.prefab.toml`. To place more, select the terrain in the scene editor, press B, take the
+toolbar's *Place* and pick one in the Brush Palette; Ctrl or Cmd takes them away. They go with the ground when it's sculpted.
+(okami's `docs/design/terrain-brushes.md` §6.)
+
 `crates/app/tests/terrain.rs` walks up to the stones, and tries to climb out over the mountains on each side;
 `OKAMI_PICTURES=<folder> cargo test --test terrain pictures` saves what it sees on the way.
 

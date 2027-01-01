@@ -2252,6 +2252,7 @@ dependencies = [
  "base64",
  "bytemuck",
  "fdsm",
+ "flate2",
  "glam 0.34.2",
  "gltf",
  "image",
@@ -2262,6 +2263,7 @@ dependencies = [
  "okami-core",
  "okami-geometry",
  "okami-material-derive",
+ "okami-material-rust",
  "rayon",
  "serde",
  "symphonia",
@@ -2407,6 +2409,7 @@ version = "0.1.0"
 dependencies = [
  "base64",
  "glam 0.34.2",
+ "image",
  "log",
  "okami-animation",
  "okami-audio",
@@ -2483,6 +2486,16 @@ dependencies = [
 
 [[package]]
 name = "okami-material-derive"
+version = "0.1.0"
+dependencies = [
+ "okami-material-rust",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
+name = "okami-material-rust"
 version = "0.1.0"
 dependencies = [
  "proc-macro2",

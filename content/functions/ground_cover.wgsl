@@ -1,5 +1,5 @@
-// The colour of the land at a point, before it's lit: grass where it's flat,
-// rock where it's steep, snow on the mountains
+// The colour of the land at a point, before it's lit: what's painted where it's
+// flat, rock where it's steep, snow on the mountains
 // (`scenes/terrain.scene.toml`'s `ground`). Noise moves the lines between
 // them, so none follows the slope or the height exactly.
 // Lengths are in metres. A noise's `value` is 0..1, its `gradient` about -1..1.
@@ -22,14 +22,12 @@ fn blades_light(blades: f32, away: f32) -> f32 {
 }
 
 fn ground_cover(
-    grass: vec3<f32>,
-    dry: vec3<f32>,         // grass too, here and there
+    meadow: vec3<f32>,      // what's painted
     rock: vec3<f32>,
     snow: vec3<f32>,
     snow_line: f32,         // how high the snow begins
-    broad: f32,             // noise as wide as a meadow: its value
-    broad_gradient: f32,
-    fine: f32,              // as wide as a boulder
+    broad: f32,             // noise as wide as a meadow: its gradient
+    fine: f32,              // as wide as a boulder: its value
     fine_gradient: f32,
     blades: f32,            // as wide as a tuft
     position: vec3<f32>,    //= world_position
@@ -37,9 +35,8 @@ fn ground_cover(
     camera: vec3<f32>,      //= camera_position
 ) -> vec3<f32> {            //= color
     let steep = steepness(normal, fine_gradient);
-    let high = snowiness(position.y, snow_line, broad_gradient);
+    let high = snowiness(position.y, snow_line, broad);
 
-    let meadow = mix(grass, dry, broad);
     let bare = mix(meadow, rock, steep);
     // Snow slides off what's steep.
     let covered = mix(bare, snow, high * (1.0 - steep * 0.7));
