@@ -1,0 +1,176 @@
+//! The terrain demo (content/scenes/terrain.scene.toml) walked over, in the whole project without a window:
+//! okami's first person character on a heightmap (its docs/design/terrain.md §6).
+
+use std::{
+    path::PathBuf,
+    sync::{Mutex, MutexGuard},
+    time::{Duration, Instant},
+};
+
+use okami_character::FirstPersonState;
+use okami_core::Key;
+use okami_ecs::{Entity, WorldTransform};
+use okami_examples::headless::{Headless, Pace, STEP};
+use okami_sim::{CHANGE_SCENE, ChangeScene, KinematicMotion};
+use okami_visual::{
+    Light, Transform,
+    glam::{Vec2, Vec3},
+    terrain::Terrain,
+};
+
+/// One game at a time: okami's asset registry is the process's, and two games
+/// in one would wait for each other's assets for ever.
+fn alone() -> MutexGuard<'static, ()> {
+    static RUNNING: Mutex<()> = Mutex::new(());
+    RUNNING.lock().unwrap_or_else(|e| e.into_inner()) // a test that failed before is no matter
+}
+
+struct Walk {
+    game: Headless,
+    player: Entity,
+    /// Given back last: fields are dropped in order, the game first.
+    _alone: MutexGuard<'static, ()>,
+}
+
+impl Walk {
+    fn start(name: &str, size: (u32, u32)) -> Self {
+        let alone = alone();
+        let project = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let out = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(name);
+        let pace = Pace::Rounds { step: STEP, deltas: 2 };
+        let mut game = Headless::start_at(&project, app::game, app::controllers, size, &out, pace).expect("the project starts");
+        for _ in 0..60 {
+            game.round().unwrap();
+        }
+        game.send(CHANGE_SCENE, ChangeScene::to("scenes/terrain.scene.toml")).unwrap();
+        // By the clock: it's read from files meanwhile, however many rounds go by.
+        let asked = Instant::now();
+        while asked.elapsed() < Duration::from_secs(120) {
+            game.round().unwrap();
+            let player = game.sim().world().storage::<FirstPersonState>().and_then(|s| s.entities().first().copied());
+            if let Some(player) = player {
+                let mut walk = Self { game, player, _alone: alone };
+                walk.rounds(30);
+                return walk;
+            }
+        }
+        panic!("nobody to play");
+    }
+
+    /// No shadows: most of a step's time without a graphics card, and nobody's looking.
+    fn unlit(mut self) -> Self {
+        {
+            let mut world = self.game.sim().world_mut();
+            let (sun, light) = world.storage::<Light>().unwrap().iter().map(|(e, l)| (e, *l)).next().unwrap();
+            world.insert(sun, Light { shadows: false, ..light });
+        }
+        self.rounds(1);
+        self
+    }
+
+    fn rounds(&mut self, n: usize) {
+        for _ in 0..n {
+            self.game.round().unwrap();
+        }
+    }
+
+    fn feet(&self) -> Vec3 {
+        self.game.sim().world().get::<WorldTransform>(self.player).unwrap().matrix().w_axis.truncate()
+    }
+
+    /// How high the land is under `at`, from its heightmap.
+    fn land(&self, at: Vec3) -> f32 {
+        let world = self.game.sim().world();
+        let (_, terrain) = world.storage::<Terrain>().unwrap().iter().next().unwrap();
+        let map = terrain.heightmap.get().unwrap();
+        map.height((Vec2::new(at.x, at.z) / terrain.size + 0.5) * map.cells().as_vec2()) * terrain.height
+    }
+
+    /// Puts it at `at`, looking `yaw` radians to the left of straight ahead.
+    fn put(&mut self, at: Vec2, yaw: f32) {
+        let mut translation = Vec3::new(at.x, 0.0, at.y);
+        translation.y = self.land(translation) + 0.3;
+        let mut world = self.game.sim().world_mut();
+        let transform = *world.get::<Transform>(self.player).unwrap();
+        world.insert(self.player, Transform { translation, ..transform });
+        let state = *world.get::<FirstPersonState>(self.player).unwrap();
+        world.insert(self.player, FirstPersonState { yaw, ..state });
+    }
+
+    fn grounded(&self) -> bool {
+        self.game.sim().world().get::<KinematicMotion>(self.player).is_some_and(|m| m.grounded)
+    }
+
+    /// A round, its feet on the land after it.
+    fn step(&mut self) {
+        self.rounds(1);
+        let feet = self.feet();
+        let over = feet.y - self.land(feet);
+        assert!((-0.1..0.4).contains(&over), "{feet} is {over} over the land");
+    }
+}
+
+#[test]
+fn one_walks_up_to_the_stones() {
+    let mut walk = Walk::start("terrain-content", (64, 36)).unlit();
+    let start = walk.feet();
+    assert!(start.distance(Vec3::new(0.0, 16.0, 60.0)) < 0.5 && walk.grounded(), "{start}");
+    walk.game.key(Key::KeyW, true);
+    let mut flying = 0;
+    for _ in 0..14 * 60 {
+        walk.step();
+        flying += usize::from(!walk.grounded());
+    }
+    walk.game.key(Key::KeyW, false);
+    let feet = walk.feet();
+    assert!(feet.z < -25.0 && feet.y > 25.0, "up the hill to the stones: {feet}");
+    assert!(flying < 20, "on the ground all the way, but for {flying} steps");
+}
+
+/// The mountains are all there is to keep one in: nobody gets over them, whichever side.
+#[test]
+fn nobody_climbs_out() {
+    let mut walk = Walk::start("terrain-edge-content", (64, 36)).unlit();
+    for (at, key) in [
+        (Vec2::new(0.0, -192.0), Key::KeyW),
+        (Vec2::new(-192.0, 20.0), Key::KeyA),
+        (Vec2::new(192.0, 20.0), Key::KeyD),
+        (Vec2::new(40.0, 192.0), Key::KeyS),
+    ] {
+        walk.put(at, 0.0);
+        walk.rounds(30);
+        assert!(walk.grounded());
+        walk.game.key(key, true);
+        for _ in 0..4 * 60 {
+            walk.step();
+        }
+        walk.game.key(key, false);
+        walk.rounds(20);
+        let feet = walk.feet();
+        let out = feet.x.abs().max(feet.z.abs());
+        assert!((185.0..235.0).contains(&out), "{key:?} from {at}: {feet}");
+    }
+}
+
+/// Pictures to look at: `OKAMI_PICTURES=<folder> cargo test --test terrain pictures`.
+#[test]
+fn pictures() {
+    let Some(folder) = std::env::var_os("OKAMI_PICTURES").map(PathBuf::from) else { return };
+    let size = (1280, 720);
+    let mut walk = Walk::start("terrain-pictures-content", size);
+    let save = |walk: &Walk, name: &str| {
+        let pixels = walk.game.pixels().unwrap();
+        image::save_buffer(folder.join(format!("terrain-{name}.png")), &pixels, size.0, size.1, image::ColorType::Rgba8).unwrap();
+    };
+    save(&walk, "start");
+    for (name, x, z, yaw) in [
+        ("hill", 0.0, -22.0, 0.0),
+        ("stones", 6.0, -35.0, 0.5),
+        ("valley", -5.0, -52.0, 0.7),
+        ("mountains", -40.0, 40.0, 0.9),
+    ] {
+        walk.put(Vec2::new(x, z), yaw);
+        walk.rounds(20);
+        save(&walk, name);
+    }
+}

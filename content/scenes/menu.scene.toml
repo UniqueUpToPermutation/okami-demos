@@ -518,6 +518,73 @@ color = [0.6, 0.66, 0.8, 1]
 [entity.TextString]
 text = "WASD, mouse  ·  Space jumps  ·  Ctrl crouches"
 
+[[entity]]
+name = "terrain"
+parent = "menu"
+[entity.Transform]
+translation = [-7.7, 0.9, 0]
+scale = [0.7, 0.7, 1]
+[entity.SpriteDraw]
+material = "#frame.material"
+size = [8, 6.0]
+anchor = [0.5, 0.5]
+color = [0.03, 0.035, 0.07, 1]
+[entity.Collider2D]
+shape = { rect = { size = [8, 6.0] } }
+[entity.Card]
+scene = "scenes/terrain.scene.toml"
+place = 6.0
+
+[[entity]]
+name = "terrain picture"
+parent = "terrain"
+[entity.Transform]
+translation = [0, 2.9, 0.1]
+[entity.SpriteDraw]
+material = "#terrain.material"
+size = [7.8, 4.3875]
+anchor = [0.5, 1]
+[entity.CardPicture]
+
+[[entity]]
+name = "terrain title"
+parent = "terrain"
+[entity.Transform]
+translation = [-3.7, -2.0, 0.1]
+[entity.TextDraw]
+font = "fonts/NotoSans-Regular.ttf"
+material = "#text.material"
+size = 0.48
+color = [1, 1, 1, 1]
+[entity.TextString]
+text = "Terrain"
+
+[[entity]]
+name = "terrain line"
+parent = "terrain"
+[entity.Transform]
+translation = [-3.7, -2.4, 0.1]
+[entity.TextDraw]
+font = "fonts/NotoSans-Regular.ttf"
+material = "#text.material"
+size = 0.29
+color = [0.85, 0.88, 0.95, 1]
+[entity.TextString]
+text = "Hills to walk over, with mountains all round."
+
+[[entity]]
+name = "terrain controls"
+parent = "terrain"
+[entity.Transform]
+translation = [-3.7, -2.78, 0.1]
+[entity.TextDraw]
+font = "fonts/NotoSans-Regular.ttf"
+material = "#text.material"
+size = 0.25
+color = [0.6, 0.66, 0.8, 1]
+[entity.TextString]
+text = "WASD, mouse  ·  Space jumps  ·  Ctrl crouches"
+
 # ------------------------------------------------------------------------
 # Played alone, or with others.
 
@@ -803,6 +870,18 @@ color = { op = "mul", a = { op = "sample", texture = "image", uv = "uv" }, b = "
 image = { type = "texture", default = "menu/first_person.png" }
 
 [generators.first_person.outputs.material]
+op = "material"
+domain = "sprite"
+blend = "opaque"
+color = { op = "mul", a = { op = "sample", texture = "image", uv = "uv" }, b = "vertex_color" }
+
+[generators.terrain]
+# The terrain card's picture.
+
+[generators.terrain.parameters]
+image = { type = "texture", default = "menu/terrain.png" }
+
+[generators.terrain.outputs.material]
 op = "material"
 domain = "sprite"
 blend = "opaque"
