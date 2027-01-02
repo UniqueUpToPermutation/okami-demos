@@ -1,0 +1,18 @@
+[package]
+name = "ruins"
+description = "The third person demo's rules: crystals to collect, the beacon they light, and a ferry."
+edition.workspace = true
+version.workspace = true
+publish = false
+
+[dependencies]
+okami-engine.workspace = true
+okami-ecs.workspace = true
+# Who collects: okami's third person character.
+okami-character.workspace = true
+# Named by the code `#[derive(BehaviourEnum)]` writes (the game's signals).
+okami-behaviour.workspace = true
+okami-sim.workspace = true
+okami-visual.workspace = true
+serde.workspace = true
+log.workspace = true

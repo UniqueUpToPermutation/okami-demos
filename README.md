@@ -4,7 +4,8 @@ An okami project holding demos of the engine: **blocks**, a puzzle game,
 **maze**, a character walked around a block maze, a room made of **CSG**
 shapes to walk around in, **platformer**, a 2D platformer,
 **particles**, a camp at night to look at, **first person**, okami's
-first person character in a small course, and **terrain**, hills to walk over.
+first person character in a small course, **terrain**, hills to walk over, and
+**third person**, ruins to climb about in with okami's third person character.
 
 **Download:** the newest build for Windows, macOS (Apple silicon) and Linux is under
 [Releases](https://github.com/UniqueUpToPermutation/okami-demos/releases/latest):
@@ -261,6 +262,24 @@ toolbar's *Place* and pick one in the Brush Palette; Ctrl or Cmd takes them away
 
 `crates/app/tests/terrain.rs` walks up to the stones, and tries to climb out over the mountains on each side;
 `OKAMI_PICTURES=<folder> cargo test --test terrain pictures` saves what it sees on the way.
+
+## third person
+
+okami's third person character (its `docs/design/third-person.md`) in ruins (`content/scenes/third_person.scene.toml`). WASD and the
+mouse; Space jumps, a tap of Shift switches between running and walking, and the right mouse button held makes it strafe, facing where the
+camera looks. Eight crystals are about: on the blocks beside the start, among the columns, up the pillars, over the ferry. Each one
+touched flies to the beacon in the middle, and when it has them all it burns for a while, then sends them home.
+
+- **How it moves** is the `ThirdPerson` on each player (Properties): speeds, how high it jumps, how fast it turns.
+- **How it looks moving** is its animation tree, `content/ruins/person.animation.toml`: which clip of the mannequin's plays at which speed
+  and in which direction, and when its feet are held on the ground.
+- **The rules** are three behaviours in Rust, `crates/ruins`: `Crystal`, `Beacon` and `Ferry`, components of the scene's entities.
+- **The ruins** are one CSG object: select it and press B to push its walls about.
+
+`crates/app/tests/third_person.rs` plays it, every crystal in turn, the jumps and the ferry too;
+`OKAMI_PICTURES=<folder> cargo test --test third_person pictures` saves what it sees on the way. `third_person_network.rs` has a guest take one.
+
+The mannequin and its clips are from Quaternius' Universal Animation Library (CC0, `content/ruins/LICENSE-mannequin.md`).
 
 ## The project
 

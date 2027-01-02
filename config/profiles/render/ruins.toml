@@ -1,0 +1,5 @@
+# For scenes with a `RenderProfile` naming it (third_person.scene.toml): what it changes of config/render.toml.
+
+[shadows]   # across the whole ruins, from one's shoulder
+distance = 60.0
+map_size = 2048

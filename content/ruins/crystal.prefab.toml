@@ -1,0 +1,37 @@
+# A crystal to collect (crates/ruins/src/crystal.rs): touched, it flies to the beacon.
+# Placed in scenes/third_person.scene.toml, each with a `place` of its own in the ring there.
+
+[[entity]]
+name = "crystal"
+[entity.Transform]
+[entity.Crystal]
+[entity.Server]   # with others playing: taken when the host says so
+[entity.ParticleEmitter]
+particles = "ruins/sparkle.particles.toml"
+
+[[entity]]
+name = "gem"
+parent = "crystal"
+[entity.Transform]
+scale = [0.2, 0.42, 0.2]
+[entity.MeshDraw]
+mesh = "ruins/gem.gen.toml#gem.mesh"
+material = "ruins/gem.gen.toml#gem.material"
+color = [0.1, 0.75, 1.0, 1]
+
+[[animation]]
+name = "turning"
+length = 4
+loop = true
+
+[[track]]
+animation = "turning"
+entity = "gem"
+field = "Transform"
+keys = [
+  { time = 0, translation = [0, 0, 0], rotation_degrees = [0, 0, 0] },
+  { time = 1, translation = [0, 0.05, 0], rotation_degrees = [0, 90, 0], interpolation = "linear" },
+  { time = 2, translation = [0, 0, 0], rotation_degrees = [0, 180, 0], interpolation = "linear" },
+  { time = 3, translation = [0, -0.05, 0], rotation_degrees = [0, 270, 0], interpolation = "linear" },
+  { time = 4, translation = [0, 0, 0], rotation_degrees = [0, 360, 0] },
+]
