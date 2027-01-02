@@ -1,0 +1,80 @@
+# A pine, standing on its origin: placed on the land (its PointBrushes; B, Place).
+# One walks into its trunk, and through its branches.
+
+[[entity]]
+name = "pine"
+[entity.Transform]
+[entity.Collider]
+shape = { capsule = { radius = 0.25, half_height = 1.5 } }
+offset = [0, 1.5, 0]
+
+[[entity]]
+name = "trunk"
+parent = "pine"
+[entity.Transform]
+translation = [0, 0.9, 0]
+scale = [0.32, 2.4, 0.32]   # a little of it in the ground, which may slope
+[entity.MeshDraw]
+mesh = "#pine.trunk"
+material = "#pine.bark"
+
+[[entity]]
+name = "low branches"
+parent = "pine"
+[entity.Transform]
+translation = [0, 2.7, 0]
+scale = [3.6, 3.0, 3.6]
+[entity.MeshDraw]
+mesh = "#pine.branches"
+material = "#pine.needles"
+
+[[entity]]
+name = "middle branches"
+parent = "pine"
+[entity.Transform]
+translation = [0, 4.1, 0]
+scale = [2.8, 2.7, 2.8]
+[entity.MeshDraw]
+mesh = "#pine.branches"
+material = "#pine.needles"
+
+[[entity]]
+name = "top"
+parent = "pine"
+[entity.Transform]
+translation = [0, 5.5, 0]
+scale = [1.9, 2.5, 1.9]
+[entity.MeshDraw]
+mesh = "#pine.branches"
+material = "#pine.needles"
+
+[generators.pine.parameters]
+air = { type = "vec3", default = [0.62, 0.74, 0.88] }   # as the land's: paler with distance
+thickness = { type = "f32", default = 0.0016 }
+
+[generators.pine.nodes]
+# A ball drawn in to a cone: as wide at each height as a cone is there.
+out    = { op = "sqrt", x = { op = "max", a = { op = "sub", a = 0.25, b = { op = "mul", a = "position.y", b = "position.y" } }, b = 0.0001 } }
+cone   = { op = "mul", a = 0.5, b = { op = "sub", a = 0.5, b = "position.y" } }
+narrow = { op = "sub", a = { op = "div", a = "cone", b = "out" }, b = 1.0 }
+around = { op = "vec2", x = { op = "add", a = "world_position.x", b = "world_position.y" }, y = { op = "add", a = "world_position.z", b = "world_position.y" } }
+rough  = { op = "engine:functions/fbm", p = { op = "mul", a = "around", b = 3.0 } }
+green  = { op = "mix", a = [0.02, 0.055, 0.02], b = [0.085, 0.15, 0.045], t = "rough.value" }
+lit    = { op = "engine:functions/lambert", base_color = "green" }
+brown  = { op = "mix", a = [0.06, 0.04, 0.025], b = [0.17, 0.115, 0.07], t = "rough.value" }
+bare   = { op = "engine:functions/lambert", base_color = "brown" }
+
+[generators.pine.outputs]
+trunk = { op = "cube", size = 1.0 }
+branches = { op = "sphere", radius = 0.5, segments = 11, rings = 8 }
+
+[generators.pine.outputs.needles]
+op = "material"
+domain = "mesh"
+offset = { op = "vec3", x = { op = "mul", a = "position.x", b = "narrow" }, y = 0.0, z = { op = "mul", a = "position.z", b = "narrow" } }
+color = { op = "functions/through_air", color = "lit", air = "air", thickness = "thickness" }
+
+[generators.pine.outputs.bark]
+op = "material"
+domain = "mesh"
+color = { op = "functions/through_air", color = "bare", air = "air", thickness = "thickness" }

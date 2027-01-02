@@ -1,0 +1,22 @@
+# The crystals and the beacon's gem: one mesh, one material.
+
+[generators.gem]
+# A double pyramid of six sides, its faces flat, glowing in the draw's colour.
+
+[generators.gem.parameters]
+glow = { type = "f32", default = 0.8, per = "instance" }   # 0 dark glass, 1 alight (the beacon's own says)
+
+[generators.gem.nodes]
+flat = { op = "functions/facets" }
+lit  = { op = "engine:functions/cook_torrance", base_color = "vertex_color.rgb", roughness = 0.2, normal = "flat" }
+# Faces seen head on shine brightest, as if lit from inside.
+facing = { op = "max", a = { op = "dot", a = "flat", b = "view_dir" }, b = 0.0 }
+inside = { op = "mul", a = "vertex_color.rgb", b = { op = "mul", a = "glow", b = { op = "add", a = 0.1, b = { op = "mul", a = { op = "pow", a = "facing", b = 3.0 }, b = 1.3 } } } }
+
+[generators.gem.outputs]
+mesh = { op = "sphere", radius = 1.0, segments = 6, rings = 2 }
+
+[generators.gem.outputs.material]
+op = "material"
+domain = "mesh"
+color = { op = "add", a = "lit", b = "inside" }

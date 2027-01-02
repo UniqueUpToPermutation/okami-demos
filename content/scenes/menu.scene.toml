@@ -585,6 +585,73 @@ color = [0.6, 0.66, 0.8, 1]
 [entity.TextString]
 text = "WASD, mouse  ·  Space jumps  ·  Ctrl crouches"
 
+[[entity]]
+name = "third person"
+parent = "menu"
+[entity.Transform]
+translation = [-7.7, 0.9, 0]
+scale = [0.7, 0.7, 1]
+[entity.SpriteDraw]
+material = "#frame.material"
+size = [8, 6.0]
+anchor = [0.5, 0.5]
+color = [0.03, 0.035, 0.07, 1]
+[entity.Collider2D]
+shape = { rect = { size = [8, 6.0] } }
+[entity.Card]
+scene = "scenes/third_person.scene.toml"
+place = 7.0
+
+[[entity]]
+name = "third person picture"
+parent = "third person"
+[entity.Transform]
+translation = [0, 2.9, 0.1]
+[entity.SpriteDraw]
+material = "#third_person.material"
+size = [7.8, 4.3875]
+anchor = [0.5, 1]
+[entity.CardPicture]
+
+[[entity]]
+name = "third person title"
+parent = "third person"
+[entity.Transform]
+translation = [-3.7, -2.0, 0.1]
+[entity.TextDraw]
+font = "fonts/NotoSans-Regular.ttf"
+material = "#text.material"
+size = 0.48
+color = [1, 1, 1, 1]
+[entity.TextString]
+text = "Third person"
+
+[[entity]]
+name = "third person line"
+parent = "third person"
+[entity.Transform]
+translation = [-3.7, -2.4, 0.1]
+[entity.TextDraw]
+font = "fonts/NotoSans-Regular.ttf"
+material = "#text.material"
+size = 0.29
+color = [0.85, 0.88, 0.95, 1]
+[entity.TextString]
+text = "Ruins to climb about in, and crystals to find."
+
+[[entity]]
+name = "third person controls"
+parent = "third person"
+[entity.Transform]
+translation = [-3.7, -2.78, 0.1]
+[entity.TextDraw]
+font = "fonts/NotoSans-Regular.ttf"
+material = "#text.material"
+size = 0.25
+color = [0.6, 0.66, 0.8, 1]
+[entity.TextString]
+text = "WASD, mouse  ·  Space  ·  Shift walks  ·  right button strafes"
+
 # ------------------------------------------------------------------------
 # Played alone, or with others.
 
@@ -882,6 +949,18 @@ color = { op = "mul", a = { op = "sample", texture = "image", uv = "uv" }, b = "
 image = { type = "texture", default = "menu/terrain.png" }
 
 [generators.terrain.outputs.material]
+op = "material"
+domain = "sprite"
+blend = "opaque"
+color = { op = "mul", a = { op = "sample", texture = "image", uv = "uv" }, b = "vertex_color" }
+
+[generators.third_person]
+# The third person card's picture.
+
+[generators.third_person.parameters]
+image = { type = "texture", default = "menu/third_person.png" }
+
+[generators.third_person.outputs.material]
 op = "material"
 domain = "sprite"
 blend = "opaque"

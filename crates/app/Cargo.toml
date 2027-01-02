@@ -20,6 +20,8 @@ blocks = { path = "../blocks" }
 maze = { path = "../maze" }
 # The 2D demo (being built): a pixel grid painted with tiles.
 platformer = { path = "../platformer" }
+# The third person demo: crystals and their beacon.
+ruins = { path = "../ruins" }
 # The main menu's behaviours in Rust.
 menu = { path = "../menu" }
 

@@ -31,7 +31,7 @@ okami-behaviour = { path = ".okami/crates/okami-behaviour" }
 # starts it (`OKAMI_EDITOR`).
 # Playing together: hosting a game, and joining one (`network` module).
 okami-net = { path = ".okami/crates/okami-net" }
-# The first person character (content/scenes/first_person.scene.toml).
+# The first and third person characters (content/scenes/first_person.scene.toml, third_person.scene.toml).
 okami-character = { path = ".okami/crates/okami-character" }
 okami-editor = { path = ".okami/crates/okami-editor" }
 okami-protocol = { path = ".okami/crates/okami-protocol" }

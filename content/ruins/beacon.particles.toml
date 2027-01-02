@@ -1,0 +1,25 @@
+[generators.beacon]
+# Thrown up from the beacon while it burns.
+
+[generators.beacon.parameters]
+speed   = { type = "vec2", default = [3.0, 6.0] }
+spread  = { type = "f32", default = 22.0 }
+gravity = { type = "vec3", default = [0.0, -2.5, 0.0] }
+radius  = { type = "f32", default = 0.3 }
+
+[generators.beacon.outputs.particles]
+op = "particles"
+rate = 160.0
+update = "engine:particles/over_life"
+lifetime = [1.5, 2.8]
+material = "particles/glow.material.toml"
+
+[generators.beacon.outputs.particles.tracks]
+size = [
+  { time = 0.0, value = 0.16, interpolation = "linear" },
+  { time = 1.0, value = 0.02, interpolation = "linear" },
+]
+color = [
+  { time = 0.0, value = [0.6, 1.0, 1.0, 1.0], interpolation = "linear" },
+  { time = 1.0, value = [0.1, 0.3, 1.0, 0.0], interpolation = "linear" },
+]
