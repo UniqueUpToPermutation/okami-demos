@@ -39,6 +39,27 @@ fn feet(world: &World, player: u32) -> Vec3 {
     all.find_map(|(e, _)| world.get::<WorldTransform>(e)).map_or(Vec3::NEG_Y * 1e3, |at| at.matrix().w_axis.truncate())
 }
 
+/// Holds the key `way` says for where the guest stands, until it says none.
+fn steer(game: &mut Headless, way: impl Fn(Vec3) -> Option<Key>) {
+    let start = Instant::now();
+    let mut held = None;
+    loop {
+        let at = feet(&game.sim().world(), 2);
+        let key = way(at);
+        if key != held {
+            held.into_iter().for_each(|key| game.key(key, false));
+            key.into_iter().for_each(|key| game.key(key, true));
+            held = key;
+        }
+        if key.is_none() {
+            return;
+        }
+        assert!(start.elapsed() < PATIENCE, "never there; the guest is at {at}");
+        game.round().unwrap();
+        std::thread::sleep(Duration::from_millis(4));
+    }
+}
+
 /// The second crystal, among the columns: taken, and come to the beacon.
 fn at_the_beacon(world: &World) -> bool {
     let crystals = world.storage::<Crystal>().into_iter().flat_map(|all| all.iter());
@@ -72,16 +93,16 @@ fn part() {
     let in_step = |world: &World| world.storage::<ScenePlay>().is_some_and(|plays| plays.iter().any(|(_, play)| play.in_step));
     until(&mut game, "joined", |world| world.role() == Role::Client { player: 2 } && in_step(world) && feet(world, 2).y > -1.0);
     until(&mut game, "it stands", |world| world.storage::<KinematicMotion>().is_some_and(|all| all.iter().any(|(_, m)| m.grounded)));
-    // Between the columns' rows.
-    for (key, there) in [
-        (Key::KeyD, (|at| at.x > 9.3) as fn(Vec3) -> bool),
-        (Key::KeyW, |at| at.z < 13.4),
-        (Key::KeyD, |at| at.x > 10.6),
-    ] {
-        game.key(key, true);
-        until(&mut game, "it goes", |world| there(feet(world, 2)));
-        game.key(key, false);
-    }
+    // Between the columns' rows, then across to it. Steered as a player does, back again if it went
+    // too far: how far it runs before a key let go is heard depends on the computer's speed.
+    steer(&mut game, |at| match at {
+        at if at.z > 13.6 && at.x < 9.2 => Some(Key::KeyD),
+        at if at.z > 13.6 && at.x > 10.3 => Some(Key::KeyA),
+        at if at.z > 13.6 => Some(Key::KeyW),
+        at if at.z < 12.4 => Some(Key::KeyS),
+        at if at.x < 10.6 => Some(Key::KeyD),
+        _ => None,
+    });
     until(&mut game, "its crystal", at_the_beacon);
     // Until the host has seen it.
     let start = Instant::now();
