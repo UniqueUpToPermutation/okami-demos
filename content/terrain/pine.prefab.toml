@@ -63,8 +63,6 @@ green  = { op = "mix", a = [0.02, 0.055, 0.02], b = [0.085, 0.15, 0.045], t = "r
 lit    = { op = "engine:functions/lambert", base_color = "green" }
 brown  = { op = "mix", a = [0.06, 0.04, 0.025], b = [0.17, 0.115, 0.07], t = "rough.value" }
 bare   = { op = "engine:functions/lambert", base_color = "brown" }
-away   = { op = "distance", a = "world_position", b = "camera_position" }
-clear  = { op = "exp", x = { op = "mul", a = "away", b = { op = "sub", a = 0.0, b = "thickness" } } }
 
 [generators.pine.outputs]
 trunk = { op = "cube", size = 1.0 }
@@ -74,9 +72,9 @@ branches = { op = "sphere", radius = 0.5, segments = 11, rings = 8 }
 op = "material"
 domain = "mesh"
 offset = { op = "vec3", x = { op = "mul", a = "position.x", b = "narrow" }, y = 0.0, z = { op = "mul", a = "position.z", b = "narrow" } }
-color = { op = "mix", a = "air", b = "lit", t = "clear" }
+color = { op = "functions/through_air", color = "lit", air = "air", thickness = "thickness" }
 
 [generators.pine.outputs.bark]
 op = "material"
 domain = "mesh"
-color = { op = "mix", a = "air", b = "bare", t = "clear" }
+color = { op = "functions/through_air", color = "bare", air = "air", thickness = "thickness" }

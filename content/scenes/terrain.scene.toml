@@ -406,11 +406,15 @@ color = { op = "functions/through_air", color = "lit", air = "air", thickness = 
 op = "material"
 domain = "mesh"
 double_sided = true
-color = "bloom"
+color = { op = "functions/through_air", color = "bloom", air = "air", thickness = "thickness" }
 
 # ------------------------------------------------------------------------
 [generators.stone]
 # Weathered stone, mossy on top.
+
+[generators.stone.parameters]
+air = { type = "vec3", default = [0.62, 0.74, 0.88] }   # as the land's: paler with distance
+thickness = { type = "f32", default = 0.0016 }
 
 [generators.stone.nodes]
 along   = { op = "vec2", x = { op = "add", a = "world_position.x", b = "world_position.z" }, y = "world_position.y" }
@@ -423,7 +427,7 @@ lit     = { op = "engine:functions/lambert", base_color = "colour" }
 [generators.stone.outputs.material]
 op = "material"
 domain = "mesh"
-color = "lit"
+color = { op = "functions/through_air", color = "lit", air = "air", thickness = "thickness" }
 
 # ------------------------------------------------------------------------
 [generators.sky]

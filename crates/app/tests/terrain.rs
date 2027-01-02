@@ -246,6 +246,7 @@ fn pictures() {
         ("mountains", -40.0, 40.0, 0.9),
         ("wood", 22.0, 38.0, -0.9),
         ("boulder", 59.0, 93.0, 0.1),
+        ("far-stones", 0.0, 90.0, 0.0), // seen through the air
     ] {
         walk.put(Vec2::new(x, z), yaw);
         walk.rounds(20);
