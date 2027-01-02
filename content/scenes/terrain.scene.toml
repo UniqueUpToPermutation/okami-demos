@@ -14,10 +14,11 @@ textures.height = { file = "terrain/hills.heightmap.png", use = "height" }
 material = "#ground.material"
 size = [512.0, 512.0]
 height = 90.0
-[entity.GroundCover]   # what grows on it: by itself on the layers named, and where it's planted (B, Plant)
+[entity.GroundCover]   # what grows on it: by itself on the layers named, and where it's planted (B, Plant);
+# planting one of a `group` takes the others of it away
 kinds = [
-    { name = "grass", mesh = "#plants.tuft", material = "#plants.grass", grows_on = ["grass"], spacing = 0.32, distance = 45.0, size = [0.6, 1.3], steepest = 33.0 },
-    { name = "tall grass", mesh = "#plants.tall", material = "#plants.grass", spacing = 0.4, distance = 60.0, size = [0.7, 1.2], steepest = 33.0 },
+    { name = "grass", group = "grass", mesh = "#plants.tuft", material = "#plants.grass", grows_on = ["grass"], spacing = 0.32, distance = 45.0, size = [0.6, 1.3], steepest = 33.0 },
+    { name = "tall grass", group = "grass", mesh = "#plants.tall", material = "#plants.grass", spacing = 0.4, distance = 60.0, size = [0.7, 1.2], steepest = 33.0 },
     { name = "poppies", mesh = "#plants.poppy", material = "#plants.petals", spacing = 0.4, distance = 60.0, size = [0.7, 1.2], color = [0.8, 0.07, 0.03, 1.0] },
     { name = "pebbles", mesh = "#plants.pebble", material = "#stone.material", grows_on = ["gravel", "dirt"], spacing = 0.5, distance = 35.0, size = [0.3, 1.2], steepest = 60.0, lean = 1.0 },
 ]
@@ -394,6 +395,12 @@ tuft   = { op = "tuft", height = 0.38, width = 0.03, spread = 0.24, blades = 10 
 tall   = { op = "tuft", height = 0.85, width = 0.035, spread = 0.35, blades = 9, seed = 3 }
 poppy  = { op = "tuft", height = 0.5, width = 0.09, spread = 0.07, blades = 5, seed = 1 }
 pebble = { op = "sphere", radius = 0.08, segments = 7, rings = 4 }
+
+[generators.plants.preview]   # what each is drawn in in its picture (red, green, blue)
+tuft   = [0.24, 0.44, 0.08]
+tall   = [0.42, 0.50, 0.14]
+poppy  = [0.80, 0.05, 0.02]
+pebble = [0.42, 0.40, 0.37]
 
 [generators.plants.outputs.grass]
 op = "material"
